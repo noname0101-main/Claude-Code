@@ -126,6 +126,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      # Caches Gradle dependencies, so runs do not hit Maven Central each time
+      # (it answers 429 to busy runners).
+      - uses: gradle/actions/setup-gradle@v4
       - name: Android NDK and gomobile
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" >/dev/null
@@ -134,7 +137,7 @@ jobs:
         run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" apps/android/scripts/build-engine.sh
       - name: Build, unit tests, lint
         working-directory: nover/apps/android
-        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+        run: ./gradlew assembleDebug testDebugUnitTest lintDebug
       - uses: actions/upload-artifact@v4
         with:
           name: nover-android-debug
