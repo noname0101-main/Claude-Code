@@ -88,18 +88,29 @@ internal static class ScreenshotRunner
             problems += await CaptureAsync(window, directory, "account", log);
 
             // A wide window: pages are capped and centred, and must still fit.
+            // Windows keeps a window within the screen, so on a small screen
+            // (a CI runner's default is 1024x768) these are skipped, not faked.
             window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1456, 900));
             await Task.Delay(1500);
-            problems += await CaptureAsync(window, directory, "wide_account", log);
-            await daemon.PushStateAsync(TestData.State(
-                "connected", isProtected: true, server: server, since: since, exitIp: "203.0.113.10",
-                killSwitchActive: true, rx: 48_300_000, tx: 6_200_000, tunnelIpv4: "10.64.0.2"));
-            shell.ShowDashboardCommand.Execute(null);
-            await Task.Delay(1500);
-            problems += await CaptureAsync(window, directory, "wide_dashboard_connected", log);
-            shell.ShowServersCommand.Execute(null);
-            await Task.Delay(1200);
-            problems += await CaptureAsync(window, directory, "wide_servers", log);
+            var wideWidth = ((FrameworkElement)window.Content).ActualWidth;
+            if (wideWidth < 1300)
+            {
+                File.AppendAllText(log, $"wide: skipped, the window could only grow to {wideWidth:0} px\n");
+            }
+            else
+            {
+                problems += await CaptureAsync(window, directory, "wide_account", log);
+                await daemon.PushStateAsync(TestData.State(
+                    "connected", isProtected: true, server: server, since: since, exitIp: "203.0.113.10",
+                    killSwitchActive: true, rx: 48_300_000, tx: 6_200_000, tunnelIpv4: "10.64.0.2"));
+                shell.ShowDashboardCommand.Execute(null);
+                await Task.Delay(1500);
+                problems += await CaptureAsync(window, directory, "wide_dashboard_connected", log);
+                shell.ShowServersCommand.Execute(null);
+                await Task.Delay(1200);
+                problems += await CaptureAsync(window, directory, "wide_servers", log);
+            }
+
             window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1040, 720));
             await Task.Delay(1200);
 

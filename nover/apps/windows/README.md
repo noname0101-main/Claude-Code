@@ -166,7 +166,7 @@ The account session lives in noverd, not in the app.
 
 A separate screenshot build renders the main screens (dashboard in each
 state, servers, settings, account, sign-in, and three of them again in a
-wide window) into PNG files. It runs the real
+1440 px window when the screen allows it) into PNG files. It runs the real
 window against the in-memory fake `noverd` from the tests, which serves test
 data; nothing in it talks to a real service.
 

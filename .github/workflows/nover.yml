@@ -189,6 +189,9 @@ jobs:
         shell: pwsh
         working-directory: nover/apps/windows
         run: |
+          # The runner's screen is 1024x768, too small for the wide-window
+          # pictures; the screenshot build skips them if this does not work.
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "display resolution unchanged: $_" }
           $build = Join-Path $env:RUNNER_TEMP 'nover-screenshot-build'
           dotnet build src/Nover.App/Nover.App.csproj -c Release -p:Platform=x64 -p:NoverScreenshots=true -o $build
           if ($LASTEXITCODE -ne 0) { throw 'screenshot build failed' }
