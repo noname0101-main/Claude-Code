@@ -89,6 +89,18 @@ type Config struct {
 
 	// OnHandshake is called (client) after each completed handshake.
 	OnHandshake func()
+
+	// HideEndpoints keeps peers' network addresses (their real IP
+	// addresses) out of the log. Servers of a VPN service set it.
+	HideEndpoints bool
+}
+
+// logAddr formats a peer's network address for the log.
+func (d *Device) logAddr(ep netip.AddrPort) string {
+	if d.cfg.HideEndpoints {
+		return "hidden"
+	}
+	return ep.String()
 }
 
 // PeerConfig describes a remote peer.

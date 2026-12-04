@@ -163,7 +163,7 @@ func (p *Peer) setEndpoint(ep netip.AddrPort) {
 	}
 	old := p.endpoint.Swap(&ep)
 	if old != nil {
-		p.dev.log.Info("peer endpoint changed", "peer", p.name, "endpoint", ep.String())
+		p.dev.log.Info("peer endpoint changed", "peer", p.name, "endpoint", p.dev.logAddr(ep))
 	}
 }
 
@@ -242,7 +242,7 @@ func (p *Peer) promoteNext(kp *Keypair) {
 	if p.lastHandshake.Swap(p.dev.now()) == 0 || prev == nil {
 		ep := ""
 		if e := p.endpoint.Load(); e != nil {
-			ep = e.String()
+			ep = p.dev.logAddr(*e)
 		}
 		p.dev.log.Info("peer connected", "peer", p.name, "endpoint", ep)
 	}

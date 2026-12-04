@@ -109,7 +109,7 @@ func (d *Device) handleInitiation(msg []byte, src netip.AddrPort) {
 	}
 	p := d.peerByKey(rs)
 	if p == nil {
-		d.log.Debug("initiation from unknown key", "key", rs.Short(), "src", src.String())
+		d.log.Debug("initiation from unknown key", "key", rs.Short(), "src", d.logAddr(src))
 		return
 	}
 	ts, err := consumeInitiationFinish(&st, noiseMsg, &p.ss)
@@ -213,7 +213,7 @@ func (d *Device) initiateHandshake(p *Peer) {
 	d.sendRaw(out[:total], *ep)
 	p.lastSent.Store(now)
 	if attempts == 1 || attempts%6 == 0 {
-		d.log.Debug("handshake initiated", "peer", p.name, "endpoint", ep.String(), "attempt", attempts)
+		d.log.Debug("handshake initiated", "peer", p.name, "endpoint", d.logAddr(*ep), "attempt", attempts)
 	}
 }
 
@@ -260,7 +260,7 @@ func (d *Device) handleResponse(msg []byte, src netip.AddrPort) {
 	d.sendKeepalive(p)
 	p.flushStaged()
 	if first || attempts > 1 || prev == nil {
-		d.log.Info("tunnel established", "peer", p.name, "endpoint", src.String())
+		d.log.Info("tunnel established", "peer", p.name, "endpoint", d.logAddr(src))
 	} else {
 		d.log.Debug("rekeyed", "peer", p.name)
 	}

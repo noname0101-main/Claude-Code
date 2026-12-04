@@ -233,6 +233,8 @@ check "DNS points to the NOVER resolver" grep -q "nameserver 10.64.0.1" /etc/net
 c ping -c2 -W1 192.0.2.53 >/dev/null 2>&1
 c curl -s -m 3 http://198.51.100.1:9/ >/dev/null 2>&1
 check "no packet left the client outside the tunnel" test "$(leaks)" = 0
+check_not "server log holds no client IP address" grep -q "10\.0\.1\.2" "$WORK/server.log"
+check "server log shows the peer, with its address hidden" grep -q "peer connected.*endpoint=hidden" "$WORK/server.log"
 
 echo "== server loss"
 kill -TERM "$SRV_PID"; wait "$SRV_PID" 2>/dev/null

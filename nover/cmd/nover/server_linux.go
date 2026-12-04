@@ -59,6 +59,7 @@ type workerConfig struct {
 	PadMultiple   int            `json:"pad_multiple"`
 	RandomPadding int            `json:"random_padding"`
 	LogLevel      string         `json:"log_level"`
+	HideEndpoints bool           `json:"hide_endpoints"`
 	Started       time.Time      `json:"started"`
 	NumUDP        int            `json:"num_udp"`
 	Peers         []workerPeer   `json:"peers"`
@@ -158,7 +159,11 @@ func cmdServer(args []string) error {
 		PadMultiple:   cfg.PadMultiple(),
 		RandomPadding: s.RandomPadding,
 		LogLevel:      s.LogLevel,
+		HideEndpoints: cfg.Managed != nil,
 		Started:       time.Now(),
+	}
+	if s.LogPeerAddresses != nil {
+		wc.HideEndpoints = !*s.LogPeerAddresses
 	}
 	if m := cfg.Managed; m != nil {
 		wm := &workerManaged{APIURL: m.APIURL, Token: m.Token, SyncInterval: m.SyncInterval,
@@ -395,6 +400,7 @@ func runServerEngine(log *slog.Logger, priv *core.PrivateKey, tdev *tunnel.Devic
 		MTU:           wc.MTU,
 		PadMultiple:   wc.PadMultiple,
 		RandomPadding: wc.RandomPadding,
+		HideEndpoints: wc.HideEndpoints,
 	})
 	priv.Zero()
 	if err != nil {

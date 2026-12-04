@@ -73,6 +73,9 @@ type ServerSection struct {
 	LogLevel        string   `toml:"log_level"`
 	PadMultiple     *int     `toml:"pad_multiple"`
 	RandomPadding   int      `toml:"random_padding"`
+	// LogPeerAddresses writes clients' real IP addresses to the log.
+	// Default: false in managed mode (a VPN service), true otherwise.
+	LogPeerAddresses *bool `toml:"log_peer_addresses"`
 
 	Addresses []netip.Prefix `toml:"-"`
 	Listen    []netip.Addr   `toml:"-"`
