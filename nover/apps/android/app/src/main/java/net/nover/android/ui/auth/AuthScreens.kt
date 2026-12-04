@@ -1,5 +1,6 @@
 package net.nover.android.ui.auth
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -93,13 +94,49 @@ fun LoginScreen(c: AppContainer, onRegister: () -> Unit, onForgot: () -> Unit, o
     val reason by vm.signOutReason.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
     val endpoint by c.apiConfig.endpoint.collectAsStateWithLifecycle()
+    LoginContent(
+        form = f,
+        signOutReason = reason,
+        notice = notice,
+        developerApi = if (onDeveloper != null) endpoint.root?.toString() ?: "—" else null,
+        actions = LoginActions(
+            onEmail = vm::onEmail,
+            onPassword = vm::onPassword,
+            onSignIn = vm::login,
+            onForgot = onForgot,
+            onRegister = onRegister,
+            onDeveloper = onDeveloper ?: {},
+        ),
+    )
+}
 
+data class LoginActions(
+    val onEmail: (String) -> Unit = {},
+    val onPassword: (String) -> Unit = {},
+    val onSignIn: () -> Unit = {},
+    val onForgot: () -> Unit = {},
+    val onRegister: () -> Unit = {},
+    val onDeveloper: () -> Unit = {},
+)
+
+/**
+ * The sign-in form. [developerApi] is the API in use, shown with a link to
+ * the developer settings, or null in builds without them.
+ */
+@Composable
+fun LoginContent(
+    form: FormState,
+    signOutReason: SignOutReason?,
+    @StringRes notice: Int?,
+    developerApi: String?,
+    actions: LoginActions,
+) {
     AuthLayout(title = stringResource(R.string.login_title), subtitle = stringResource(R.string.login_subtitle)) {
         notice?.let {
             MessageBanner(stringResource(it), tone = Tone.Success)
             Gap(NoverDimens.md)
         }
-        when (reason) {
+        when (signOutReason) {
             SignOutReason.Expired -> stringResource(R.string.signed_out_expired)
             SignOutReason.AccountDeleted -> stringResource(R.string.signed_out_deleted)
             SignOutReason.ApiChanged -> stringResource(R.string.signed_out_api_changed)
@@ -109,39 +146,39 @@ fun LoginScreen(c: AppContainer, onRegister: () -> Unit, onForgot: () -> Unit, o
             Gap(NoverDimens.md)
         }
         NoverTextField(
-            value = f.email,
-            onValueChange = vm::onEmail,
+            value = form.email,
+            onValueChange = actions.onEmail,
             label = stringResource(R.string.field_email),
-            error = f.emailError?.let { stringResource(it) },
+            error = form.emailError?.let { stringResource(it) },
             keyboardType = KeyboardType.Email,
         )
         Gap(NoverDimens.sm)
         NoverTextField(
-            value = f.password,
-            onValueChange = vm::onPassword,
+            value = form.password,
+            onValueChange = actions.onPassword,
             label = stringResource(R.string.field_password),
-            error = f.passwordError?.let { stringResource(it) },
+            error = form.passwordError?.let { stringResource(it) },
             password = true,
             imeAction = ImeAction.Done,
-            onImeAction = vm::login,
+            onImeAction = actions.onSignIn,
         )
         Gap(NoverDimens.md)
-        FormError(f.error)
-        PrimaryButton(stringResource(R.string.action_sign_in), vm::login, loading = f.submitting)
+        FormError(form.error)
+        PrimaryButton(stringResource(R.string.action_sign_in), actions.onSignIn, loading = form.submitting)
         Gap(NoverDimens.xs)
-        LinkButton(stringResource(R.string.action_forgot_password), onForgot, modifier = Modifier.align(Alignment.CenterHorizontally))
+        LinkButton(stringResource(R.string.action_forgot_password), actions.onForgot, modifier = Modifier.align(Alignment.CenterHorizontally))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.login_no_account), style = MaterialTheme.typography.bodyMedium, color = NoverColors.TextSecondary)
-            LinkButton(stringResource(R.string.action_create_account), onRegister, color = NoverColors.TextPrimary)
+            LinkButton(stringResource(R.string.action_create_account), actions.onRegister, color = NoverColors.TextPrimary)
         }
-        if (onDeveloper != null) {
+        if (developerApi != null) {
             Gap(NoverDimens.lg)
             Text(
-                stringResource(R.string.developer_api_in_use, endpoint.root?.toString() ?: "—"),
+                stringResource(R.string.developer_api_in_use, developerApi),
                 style = MaterialTheme.typography.bodySmall,
                 color = NoverColors.TextSecondary,
             )
-            LinkButton(stringResource(R.string.developer_title), onDeveloper)
+            LinkButton(stringResource(R.string.developer_title), actions.onDeveloper)
         }
     }
 }

@@ -87,7 +87,6 @@ import net.nover.android.vpn.VpnNotifications
 fun DashboardScreen(c: AppContainer, onServers: () -> Unit, onAccount: () -> Unit, onSettings: () -> Unit) {
     val vm = viewModel { DashboardViewModel(c) }
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -110,14 +109,46 @@ fun DashboardScreen(c: AppContainer, onServers: () -> Unit, onAccount: () -> Uni
     }
     LaunchedEffect(Unit) { if (vm.takeAutoConnect()) startConnect() }
 
+    DashboardContent(
+        ui = ui,
+        actions = DashboardActions(
+            onServers = onServers,
+            onAccount = onAccount,
+            onSettings = onSettings,
+            onConnect = startConnect,
+            onDisconnect = vm::disconnect,
+            onUse = vm::use,
+            onRetryServers = vm::refresh,
+            onRetryDevice = vm::retryDevice,
+            onDismissNotice = vm::dismissNotice,
+        ),
+    )
+}
+
+/** Everything the dashboard can ask for; [DashboardContent] holds no state of its own. */
+data class DashboardActions(
+    val onServers: () -> Unit = {},
+    val onAccount: () -> Unit = {},
+    val onSettings: () -> Unit = {},
+    /** Asks for VPN consent if needed, then connects. */
+    val onConnect: () -> Unit = {},
+    val onDisconnect: () -> Unit = {},
+    val onUse: (Server) -> Unit = {},
+    val onRetryServers: () -> Unit = {},
+    val onRetryDevice: () -> Unit = {},
+    val onDismissNotice: () -> Unit = {},
+)
+
+@Composable
+fun DashboardContent(ui: DashboardUi, actions: DashboardActions) {
     val phase = ui.vpn.phase
     Column(Modifier.fillMaxSize()) {
         NoverTopBar(
             leading = { NoverLogo(height = 20.dp) },
             actions = {
                 StatusIndicator(phase, modifier = Modifier.padding(end = NoverDimens.xs))
-                IconButton(onClick = onAccount) { NoverIcon(R.drawable.ic_account, stringResource(R.string.account_title)) }
-                IconButton(onClick = onSettings) { NoverIcon(R.drawable.ic_settings, stringResource(R.string.settings_title)) }
+                IconButton(onClick = actions.onAccount) { NoverIcon(R.drawable.ic_account, stringResource(R.string.account_title)) }
+                IconButton(onClick = actions.onSettings) { NoverIcon(R.drawable.ic_settings, stringResource(R.string.settings_title)) }
             },
         )
         Column(
@@ -128,22 +159,22 @@ fun DashboardScreen(c: AppContainer, onServers: () -> Unit, onAccount: () -> Uni
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Banners(ui, vm, onAccount, startConnect)
+                Banners(ui, actions)
                 Gap(NoverDimens.lg)
-                StatusBlock(ui, onDismissError = vm::disconnect)
+                StatusBlock(ui, onDismissError = actions.onDisconnect)
                 Gap(NoverDimens.xl)
                 ConnectButton(
                     phase = phase,
                     enabled = ui.hasDevice && phase != VpnPhase.Disconnecting,
                     onClick = {
                         when (phase) {
-                            VpnPhase.Disconnected, VpnPhase.Error -> startConnect()
-                            else -> vm.disconnect()
+                            VpnPhase.Disconnected, VpnPhase.Error -> actions.onConnect()
+                            else -> actions.onDisconnect()
                         }
                     },
                 )
                 Gap(NoverDimens.xl)
-                ServerSection(ui, onChange = onServers, onUse = vm::use, onRetry = vm::refresh)
+                ServerSection(ui, onChange = actions.onServers, onUse = actions.onUse, onRetry = actions.onRetryServers)
                 Gap(NoverDimens.md)
                 ConnectionSection(ui)
                 Gap(NoverDimens.xl)
@@ -153,7 +184,7 @@ fun DashboardScreen(c: AppContainer, onServers: () -> Unit, onAccount: () -> Uni
 }
 
 @Composable
-private fun Banners(ui: DashboardUi, vm: DashboardViewModel, onAccount: () -> Unit, connect: () -> Unit) {
+private fun Banners(ui: DashboardUi, actions: DashboardActions) {
     val context = LocalContext.current
     if (ui.endpoint?.source == ApiSource.Developer) {
         Gap(NoverDimens.xs)
@@ -167,7 +198,7 @@ private fun Banners(ui: DashboardUi, vm: DashboardViewModel, onAccount: () -> Un
                 text = stringResource(R.string.device_setup_failed, errorMessage(context, setup.error)),
                 tone = Tone.Error,
                 actionLabel = stringResource(if (isLimit) R.string.action_manage_devices else R.string.action_retry),
-                onAction = if (isLimit) onAccount else vm::retryDevice,
+                onAction = if (isLimit) actions.onAccount else actions.onRetryDevice,
             )
         }
         DeviceSetup.InProgress -> if (!ui.hasDevice) {
@@ -176,17 +207,17 @@ private fun Banners(ui: DashboardUi, vm: DashboardViewModel, onAccount: () -> Un
         }
         else -> if (!ui.hasDevice) {
             Gap(NoverDimens.xs)
-            MessageBanner(stringResource(R.string.device_not_registered), actionLabel = stringResource(R.string.action_register_device), onAction = vm::retryDevice)
+            MessageBanner(stringResource(R.string.device_not_registered), actionLabel = stringResource(R.string.action_register_device), onAction = actions.onRetryDevice)
         }
     }
     when (val n = ui.notice) {
         DashboardNotice.PermissionDenied -> {
             Gap(NoverDimens.xs)
-            MessageBanner(stringResource(R.string.vpn_permission_denied), tone = Tone.Error, actionLabel = stringResource(R.string.action_retry), onAction = connect)
+            MessageBanner(stringResource(R.string.vpn_permission_denied), tone = Tone.Error, actionLabel = stringResource(R.string.action_retry), onAction = actions.onConnect)
         }
         is DashboardNotice.CannotConnect -> {
             Gap(NoverDimens.xs)
-            MessageBanner(vpnErrorText(context, n.error), tone = Tone.Error, actionLabel = stringResource(R.string.action_dismiss), onAction = vm::dismissNotice)
+            MessageBanner(vpnErrorText(context, n.error), tone = Tone.Error, actionLabel = stringResource(R.string.action_dismiss), onAction = actions.onDismissNotice)
         }
         null -> Unit
     }

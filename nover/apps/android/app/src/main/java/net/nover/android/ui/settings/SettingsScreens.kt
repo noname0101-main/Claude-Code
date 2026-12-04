@@ -122,26 +122,90 @@ fun SettingsScreen(
         blocked = !granted
     }
 
-    SettingsPage(stringResource(R.string.settings_title), onBack) {
+    SettingsContent(
+        ui = SettingsUi(
+            autoConnect = autoConnect,
+            connectionAlerts = alerts && context.notificationsAllowed(),
+            notificationsBlocked = blocked,
+            customDns = if (dnsMode == DnsMode.Custom && customDns.isNotEmpty()) customDns else null,
+            email = (session as? net.nover.android.data.SessionState.SignedIn)?.email,
+            showLanguage = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+            showDeveloper = onDeveloper != null,
+            version = BuildConfig.VERSION_NAME,
+        ),
+        actions = SettingsActions(
+            onBack = onBack,
+            onAutoConnect = c.prefs::setAutoConnect,
+            onAlwaysOn = onAlwaysOn,
+            onDns = onDns,
+            onAlerts = { on ->
+                when {
+                    !on -> c.prefs.setConnectionAlerts(false)
+                    context.notificationsAllowed() -> c.prefs.setConnectionAlerts(true)
+                    else -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
+            onOpenNotificationSettings = {
+                context.openSafely(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+            },
+            onLanguage = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    context.openSafely(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                }
+            },
+            onAccount = onAccount,
+            onDeveloper = onDeveloper ?: {},
+        ),
+    )
+}
+
+data class SettingsUi(
+    val autoConnect: Boolean = false,
+    /** On, and the system lets the app post notifications. */
+    val connectionAlerts: Boolean = false,
+    /** The user refused the notification permission. */
+    val notificationsBlocked: Boolean = false,
+    /** Custom DNS servers, or null when NOVER's resolver is used. */
+    val customDns: List<String>? = null,
+    val email: String? = null,
+    /** Per-app language settings exist (Android 13+). */
+    val showLanguage: Boolean = false,
+    val showDeveloper: Boolean = false,
+    val version: String = "",
+)
+
+data class SettingsActions(
+    val onBack: () -> Unit = {},
+    val onAutoConnect: (Boolean) -> Unit = {},
+    val onAlwaysOn: () -> Unit = {},
+    val onDns: () -> Unit = {},
+    val onAlerts: (Boolean) -> Unit = {},
+    val onOpenNotificationSettings: () -> Unit = {},
+    val onLanguage: () -> Unit = {},
+    val onAccount: () -> Unit = {},
+    val onDeveloper: () -> Unit = {},
+)
+
+@Composable
+fun SettingsContent(ui: SettingsUi, actions: SettingsActions) {
+    SettingsPage(stringResource(R.string.settings_title), actions.onBack) {
         SectionLabel(stringResource(R.string.settings_connection))
         NoverCard {
             SwitchRow(
                 title = stringResource(R.string.settings_auto_connect),
                 subtitle = stringResource(R.string.settings_auto_connect_detail),
-                checked = autoConnect,
-                onCheckedChange = c.prefs::setAutoConnect,
+                checked = ui.autoConnect,
+                onCheckedChange = actions.onAutoConnect,
             )
             CardDivider()
-            ChevronRow(stringResource(R.string.always_on_title), stringResource(R.string.always_on_row_detail), onAlwaysOn)
+            ChevronRow(stringResource(R.string.always_on_title), stringResource(R.string.always_on_row_detail), actions.onAlwaysOn)
             CardDivider()
             ChevronRow(
                 stringResource(R.string.dns_title),
-                if (dnsMode == DnsMode.Custom && customDns.isNotEmpty()) {
-                    stringResource(R.string.dns_custom_summary, customDns.joinToString(", "))
-                } else {
-                    stringResource(R.string.dns_nover)
-                },
-                onDns,
+                ui.customDns?.let { stringResource(R.string.dns_custom_summary, it.joinToString(", ")) } ?: stringResource(R.string.dns_nover),
+                actions.onDns,
             )
         }
         Gap(NoverDimens.lg)
@@ -150,60 +214,40 @@ fun SettingsScreen(
             SwitchRow(
                 title = stringResource(R.string.settings_alerts),
                 subtitle = stringResource(R.string.settings_alerts_detail),
-                checked = alerts && context.notificationsAllowed(),
-                onCheckedChange = { on ->
-                    when {
-                        !on -> c.prefs.setConnectionAlerts(false)
-                        context.notificationsAllowed() -> c.prefs.setConnectionAlerts(true)
-                        else -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                },
+                checked = ui.connectionAlerts,
+                onCheckedChange = actions.onAlerts,
             )
         }
-        if (blocked) {
+        if (ui.notificationsBlocked) {
             Gap(NoverDimens.xs)
             MessageBanner(
                 stringResource(R.string.settings_notifications_blocked),
                 tone = Tone.Error,
                 actionLabel = stringResource(R.string.action_open_settings),
-                onAction = {
-                    context.openSafely(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                    )
-                },
+                onAction = actions.onOpenNotificationSettings,
             )
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (ui.showLanguage) {
             Gap(NoverDimens.lg)
             SectionLabel(stringResource(R.string.settings_language))
             NoverCard {
-                ChevronRow(
-                    stringResource(R.string.settings_language),
-                    stringResource(R.string.settings_language_detail),
-                    onClick = {
-                        context.openSafely(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                    },
-                )
+                ChevronRow(stringResource(R.string.settings_language), stringResource(R.string.settings_language_detail), onClick = actions.onLanguage)
             }
         }
         Gap(NoverDimens.lg)
         SectionLabel(stringResource(R.string.account_title))
         NoverCard {
-            ChevronRow(
-                stringResource(R.string.account_title),
-                (session as? net.nover.android.data.SessionState.SignedIn)?.email,
-                onAccount,
-            )
+            ChevronRow(stringResource(R.string.account_title), ui.email, actions.onAccount)
         }
-        if (onDeveloper != null) {
+        if (ui.showDeveloper) {
             Gap(NoverDimens.lg)
             SectionLabel(stringResource(R.string.developer_section))
-            NoverCard { ChevronRow(stringResource(R.string.developer_title), stringResource(R.string.developer_row_detail), onDeveloper) }
+            NoverCard { ChevronRow(stringResource(R.string.developer_title), stringResource(R.string.developer_row_detail), actions.onDeveloper) }
         }
         Gap(NoverDimens.lg)
         SectionLabel(stringResource(R.string.settings_about))
         NoverCard {
-            InfoRow(stringResource(R.string.settings_version), BuildConfig.VERSION_NAME)
+            InfoRow(stringResource(R.string.settings_version), ui.version)
         }
     }
 }

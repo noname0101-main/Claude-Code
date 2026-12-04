@@ -54,19 +54,46 @@ import net.nover.android.ui.theme.NoverDimens
 fun ServersScreen(c: AppContainer, onBack: () -> Unit) {
     val vm = viewModel { ServersViewModel(c) }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    ServersContent(
+        ui = ui,
+        actions = ServersActions(
+            onBack = onBack,
+            onRefresh = { vm.refresh(forceProbe = true) },
+            onRetry = { vm.refresh() },
+            onQuery = vm::onQuery,
+            onSelect = { s ->
+                vm.select(s)
+                onBack()
+            },
+            onFavorite = vm::toggleFavorite,
+            onDismissError = vm::dismissError,
+        ),
+    )
+}
+
+/** Everything the server list can ask for; [ServersContent] holds no state of its own. */
+data class ServersActions(
+    val onBack: () -> Unit = {},
+    val onRefresh: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onQuery: (String) -> Unit = {},
+    val onSelect: (Server) -> Unit = {},
+    val onFavorite: (Server) -> Unit = {},
+    val onDismissError: () -> Unit = {},
+)
+
+@Composable
+fun ServersContent(ui: ServersUi, actions: ServersActions) {
     val context = LocalContext.current
-    val select = { s: Server ->
-        vm.select(s)
-        onBack()
-    }
+    val select = actions.onSelect
 
     Column(Modifier.fillMaxSize()) {
-        NoverTopBar(title = stringResource(R.string.servers_title), onBack = onBack, actions = {
-            IconButton(onClick = { vm.refresh(forceProbe = true) }, enabled = !ui.loading) {
+        NoverTopBar(title = stringResource(R.string.servers_title), onBack = actions.onBack, actions = {
+            IconButton(onClick = actions.onRefresh, enabled = !ui.loading) {
                 NoverIcon(R.drawable.ic_refresh, stringResource(R.string.action_refresh))
             }
         })
-        SearchField(ui.query, vm::onQuery)
+        SearchField(ui.query, actions.onQuery)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = NoverDimens.md, end = NoverDimens.md, bottom = NoverDimens.xl),
@@ -79,10 +106,10 @@ fun ServersScreen(c: AppContainer, onBack: () -> Unit) {
                         ui.probing -> Hint(stringResource(R.string.servers_measuring))
                     }
                     ui.actionError?.let {
-                        MessageBanner(errorMessage(context, it), tone = Tone.Error, actionLabel = stringResource(R.string.action_dismiss), onAction = vm::dismissError)
+                        MessageBanner(errorMessage(context, it), tone = Tone.Error, actionLabel = stringResource(R.string.action_dismiss), onAction = actions.onDismissError)
                     }
                     if (ui.error != null) {
-                        MessageBanner(errorMessage(context, ui.error!!), tone = Tone.Error, actionLabel = stringResource(R.string.action_retry), onAction = { vm.refresh() })
+                        MessageBanner(errorMessage(context, ui.error!!), tone = Tone.Error, actionLabel = stringResource(R.string.action_retry), onAction = actions.onRetry)
                     }
                 }
             }
@@ -93,7 +120,7 @@ fun ServersScreen(c: AppContainer, onBack: () -> Unit) {
                     item { Section(stringResource(R.string.server_recommended)) }
                     item {
                         SectionCard {
-                            ServerRow(rec, ui, showCountry = true, onSelect = select, onFavorite = vm::toggleFavorite)
+                            ServerRow(rec, ui, showCountry = true, onSelect = select, onFavorite = actions.onFavorite)
                         }
                     }
                 }
@@ -103,7 +130,7 @@ fun ServersScreen(c: AppContainer, onBack: () -> Unit) {
                         SectionCard {
                             ui.favorites.forEachIndexed { i, s ->
                                 if (i > 0) CardDivider()
-                                ServerRow(s, ui, showCountry = true, onSelect = select, onFavorite = vm::toggleFavorite)
+                                ServerRow(s, ui, showCountry = true, onSelect = select, onFavorite = actions.onFavorite)
                             }
                         }
                     }
@@ -127,7 +154,7 @@ fun ServersScreen(c: AppContainer, onBack: () -> Unit) {
                     NoverCard {
                         group.servers.forEachIndexed { i, s ->
                             if (i > 0) CardDivider()
-                            ServerRow(s, ui, showCountry = false, onSelect = select, onFavorite = vm::toggleFavorite)
+                            ServerRow(s, ui, showCountry = false, onSelect = select, onFavorite = actions.onFavorite)
                         }
                     }
                 }

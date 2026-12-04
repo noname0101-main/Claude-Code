@@ -72,7 +72,8 @@ NOVER_API_BASE=https://api.example.com scripts/build.sh   # production noverd
 | `go test -fuzz=Fuzz… ./internal/core` | Fuzzers for every parser of untrusted input. |
 | `sudo scripts/netns-test.sh` | Self-hosted client and server in network namespaces: handshake, NAT exit, DNS, throughput, roaming, server restart, path MTU, kill switch (including after a crash), privilege drop, cleanup. |
 | `sudo scripts/e2e-managed.sh` | The service: API over verified TLS with PostgreSQL, a managed node, a production `noverd`. Sign-up, device registration, `no_subscription`, connect → verified, exit IP, **no packet outside the tunnel** (counted on the router), server loss → reconnecting with the kill switch blocking, recovery with re-verification, client IP absent from the node log, disconnect cleanup, logout removing the device. |
-| `cd apps/android && ./gradlew testDebugUnitTest lintDebug` | Android unit tests (state machine with virtual time, verification, API client against a mock server, input validation, sealing) and lint. |
+| `cd apps/android && ./gradlew testDebugUnitTest lintDebug` | Android unit tests (state machine with virtual time, verification, API client against a mock server, input validation, sealing), lint, and a render of every main screen in English and Danish (Paparazzi). |
+| `cd apps/android && ./gradlew recordPaparazziDebug` | Rewrites the screen images in `app/src/test/snapshots/images` (dashboard in each state, servers, settings, sign-in). They are rendered on the JVM with test data, not taken on a device. |
 | Windows | See `apps/windows/README.md`. |
 
 CI (`.github/workflows/nover.yml`) runs gofmt, `go vet` for Linux, Windows
