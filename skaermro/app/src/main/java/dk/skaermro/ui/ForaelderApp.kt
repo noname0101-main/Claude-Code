@@ -1,0 +1,194 @@
+package dk.skaermro.ui
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dk.skaermro.foraelder.ForaelderVM
+import dk.skaermro.foraelder.appensSha1
+import dk.skaermro.model.Placering
+import kotlinx.coroutines.delay
+
+/** Forælderens app: opsætning → login → familie → børn. */
+@Composable
+fun ForaelderApp(onTilbage: () -> Unit, vm: ForaelderVM = viewModel()) {
+    val t by vm.tilstand.collectAsStateWithLifecycle()
+    val parring by vm.parring.collectAsStateWithLifecycle()
+    val haendelser by vm.haendelser.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    val nuMs by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(30_000)
+            value = System.currentTimeMillis()
+        }
+    }
+
+    val vaelgFil = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importerFil(uri)
+    }
+
+    val konfig = t.konfig
+    if (konfig == null) {
+        BackHandler(onBack = onTilbage)
+        OpsaetningSkaerm(
+            sha1 = remember { appensSha1(ctx) },
+            arbejder = t.arbejder,
+            fejl = t.fejl,
+            onVaelgFil = { vaelgFil.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
+            onScan = { vm.scanKonfig(ctx) },
+            onKopier = { titel, tekst -> kopier(ctx, titel, tekst) },
+            onKopierRegler = { kopierRegler(ctx) },
+            onLukFejl = vm::lukFejl,
+            onTilbage = onTilbage,
+        )
+        return
+    }
+
+    val bruger = t.bruger
+    if (bruger == null) {
+        LoginSkaerm(konfig.projektId, t.arbejder, t.fejl, onLogInd = { vm.logInd(ctx) }, onLukFejl = vm::lukFejl, onGlem = vm::glemOpsaetning)
+        return
+    }
+
+    val familie = t.familie
+    if (familie == null) {
+        if (!t.hentet) {
+            if (t.fejl != null) {
+                LoginSkaerm(konfig.projektId, t.arbejder, t.fejl, onLogInd = { vm.hentFamilie() }, onLukFejl = vm::lukFejl, onGlem = vm::glemOpsaetning)
+            } else {
+                Indlaeser()
+            }
+        } else {
+            FamilieStartSkaerm(bruger, t.invitationer, t.arbejder, t.fejl, vm::opretFamilie, vm::tagImod, vm::lukFejl, vm::logUd)
+        }
+        return
+    }
+
+    BedOmNotifikationer()
+
+    var skaerm by rememberSaveable { mutableStateOf("boern") }
+    var valgtId by rememberSaveable { mutableStateOf<String?>(null) }
+    var nytBarn by rememberSaveable { mutableStateOf(false) }
+
+    val p = parring
+    if (p != null) {
+        BackHandler { vm.lukParring() }
+        val barnet = t.boern.firstOrNull { it.id == p.barnId }
+        // Vent på, at barnet først står som ikke forbundet, så en gammel telefon ikke tæller.
+        var saaUforbundet by remember(p.qr) { mutableStateOf(false) }
+        LaunchedEffect(barnet?.parret) { if (barnet?.parret != true) saaUforbundet = true }
+        ParringSkaermForaelder(p, forbundet = saaUforbundet && barnet?.parret == true, onLuk = vm::lukParring)
+        return
+    }
+
+    val valgt = t.boern.firstOrNull { it.id == valgtId }
+    LaunchedEffect(valgt?.id) { vm.lytTilHaendelser(valgt) }
+
+    when {
+        skaerm == "indstillinger" -> {
+            BackHandler { skaerm = "boern" }
+            IndstillingerSkaerm(
+                familie = familie,
+                bruger = bruger,
+                projekt = konfig.projektId,
+                konfigQr = remember(konfig) { vm.konfigQr() },
+                arbejder = t.arbejder,
+                fejl = t.fejl,
+                onInviter = vm::inviter,
+                onFjernInvitation = vm::fjernInvitation,
+                onKopierRegler = { kopierRegler(ctx) },
+                onLogUd = vm::logUd,
+                onGlem = vm::glemOpsaetning,
+                onLukFejl = vm::lukFejl,
+                onTilbage = { skaerm = "boern" },
+            )
+        }
+        valgt != null -> {
+            BackHandler { valgtId = null }
+            BarnDetalje(
+                barn = valgt,
+                haendelser = haendelser,
+                nuMs = nuMs,
+                fejl = t.fejl,
+                onRegler = { vm.gemRegler(valgt, it) },
+                onOpdaterPlacering = { vm.bedOmPlacering(valgt) },
+                onVisKort = { visKort(ctx, it, valgt.navn) },
+                onNyParring = { vm.nyParring(valgt) },
+                onOmdoeb = { navn, emoji -> vm.omdoeb(valgt, navn, emoji) },
+                onFjern = { vm.fjernBarn(valgt); valgtId = null },
+                onLukFejl = vm::lukFejl,
+                onTilbage = { valgtId = null },
+            )
+        }
+        else -> {
+            BoernSkaerm(
+                familie = familie,
+                boern = t.boern,
+                nuMs = nuMs,
+                arbejder = t.arbejder,
+                fejl = t.fejl,
+                onBarn = { valgtId = it.id },
+                onTilfoej = { nytBarn = true },
+                onIndstillinger = { skaerm = "indstillinger" },
+                onLukFejl = vm::lukFejl,
+            )
+        }
+    }
+
+    if (nytBarn) {
+        BarnDialog("Tilføj barn", "Næste", onGem = { navn, emoji -> vm.opretBarn(navn, emoji) }, onLuk = { nytBarn = false })
+    }
+}
+
+/** Forælderen skal kunne få besked, når et barn beder om mere tid. */
+@Composable
+private fun BedOmNotifikationer() {
+    if (Build.VERSION.SDK_INT < 33) return
+    val ctx = LocalContext.current
+    val spoerg = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var spurgt by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!spurgt && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            spurgt = true
+            spoerg.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+}
+
+private fun kopier(ctx: Context, titel: String, tekst: String) {
+    ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(titel, tekst))
+    // Fra Android 13 viser telefonen selv, at noget er kopieret.
+    if (Build.VERSION.SDK_INT < 33) Toast.makeText(ctx, "$titel er kopieret", Toast.LENGTH_SHORT).show()
+}
+
+private fun kopierRegler(ctx: Context) {
+    val regler = ctx.assets.open("firestore.rules").bufferedReader().use { it.readText() }
+    kopier(ctx, "Sikkerhedsreglerne", regler)
+}
+
+private fun visKort(ctx: Context, p: Placering, navn: String) {
+    val geo = Uri.parse("geo:${p.lat},${p.lng}?q=${p.lat},${p.lng}(${Uri.encode(navn)})")
+    val web = Uri.parse("https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}")
+    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, geo)) }
+        .onFailure { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, web)) } }
+}

@@ -1,0 +1,68 @@
+package dk.skaermro
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+
+/** Notifikationer: den faste på barnets telefon og beskeder til forældrene. */
+object Notifikationer {
+
+    const val KANAL_AKTIV = "aktiv"
+    const val KANAL_HAENDELSER = "haendelser"
+    const val ID_AKTIV = 1
+
+    fun opretKanaler(ctx: Context) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(KANAL_AKTIV, "Skærmro er slået til", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Viser på barnets telefon, at Skærmro holder øje med skærmtiden."
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(KANAL_HAENDELSER, "Besked fra børnenes telefoner", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Fx når et barn installerer en ny app, beder om mere tid eller slår beskyttelsen fra."
+            },
+        )
+    }
+
+    private fun aabnApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 0,
+        Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** Barnet skal altid kunne se, at telefonen er under forældrekontrol. */
+    fun aktiv(ctx: Context, navn: String?) = NotificationCompat.Builder(ctx, KANAL_AKTIV)
+        .setSmallIcon(R.drawable.ic_notifikation)
+        .setContentTitle("Skærmro er slået til")
+        .setContentText("${navn?.let { "$it, dine" } ?: "Dine"} forældre kan se din skærmtid, dine apps og hvor telefonen er.")
+        .setStyle(NotificationCompat.BigTextStyle())
+        .setOngoing(true)
+        .setShowWhen(false)
+        .setContentIntent(aabnApp(ctx))
+        .build()
+
+    fun visAktiv(ctx: Context, navn: String?) {
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return
+        runCatching { NotificationManagerCompat.from(ctx).notify(ID_AKTIV, aktiv(ctx, navn)) }
+    }
+
+    fun skjulAktiv(ctx: Context) = NotificationManagerCompat.from(ctx).cancel(ID_AKTIV)
+
+    fun haendelse(ctx: Context, id: Int, titel: String, tekst: String) {
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return
+        val n = NotificationCompat.Builder(ctx, KANAL_HAENDELSER)
+            .setSmallIcon(R.drawable.ic_notifikation)
+            .setContentTitle(titel)
+            .setContentText(tekst)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(tekst))
+            .setAutoCancel(true)
+            .setContentIntent(aabnApp(ctx))
+            .build()
+        runCatching { NotificationManagerCompat.from(ctx).notify(id, n) }
+    }
+}

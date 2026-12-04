@@ -1,0 +1,167 @@
+package dk.skaermro.barn
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.AppOpsManager
+import android.app.admin.DevicePolicyManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import android.provider.Telephony
+import android.view.inputmethod.InputMethodManager
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import dk.skaermro.logik.Brugsbegivenhed
+import dk.skaermro.logik.Brugstype
+import dk.skaermro.logik.forbrugPrApp
+import dk.skaermro.logik.startAfDag
+import dk.skaermro.model.AppInfo
+import dk.skaermro.model.Beskyttelse
+import dk.skaermro.model.Enhed
+import dk.skaermro.model.Placering
+import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
+
+/** Det, Skærmro skal vide om barnets telefon. */
+object Telefon {
+
+    fun harBrugsadgang(ctx: Context): Boolean {
+        val ops = ctx.getSystemService(AppOpsManager::class.java)
+        val tilstand = if (Build.VERSION.SDK_INT >= 29) {
+            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        }
+        return tilstand == AppOpsManager.MODE_ALLOWED
+    }
+
+    fun harTilgaengelighed(ctx: Context): Boolean {
+        val navn = ComponentName(ctx, VagtTjeneste::class.java).flattenToString()
+        val slaaetTil = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+        return slaaetTil.split(':').any { it.equals(navn, ignoreCase = true) }
+    }
+
+    fun adminKomponent(ctx: Context) = ComponentName(ctx, AdminModtager::class.java)
+
+    fun erAdministrator(ctx: Context): Boolean =
+        ctx.getSystemService(DevicePolicyManager::class.java).isAdminActive(adminKomponent(ctx))
+
+    fun harForgrundsPlacering(ctx: Context): Boolean =
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    fun harPlacering(ctx: Context): Boolean = harForgrundsPlacering(ctx) && (
+        Build.VERSION.SDK_INT < 29 ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        )
+
+    fun harNotifikationer(ctx: Context): Boolean = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+
+    fun beskyttelse(ctx: Context) = Beskyttelse(
+        brugsadgang = harBrugsadgang(ctx),
+        tilgaengelighed = harTilgaengelighed(ctx),
+        administrator = erAdministrator(ctx),
+        placering = harPlacering(ctx),
+        notifikationer = harNotifikationer(ctx),
+    )
+
+    /** Millisekunder pr. app i dag. Tom, hvis Skærmro ikke har brugsadgang. */
+    fun forbrugIDag(ctx: Context): Map<String, Long> {
+        if (!harBrugsadgang(ctx)) return emptyMap()
+        val usm = ctx.getSystemService(UsageStatsManager::class.java)
+        val fra = startAfDag(LocalDate.now())
+        val til = System.currentTimeMillis()
+        val liste = ArrayList<Brugsbegivenhed>()
+        val haendelser = usm.queryEvents(fra, til)
+        val e = UsageEvents.Event()
+        while (haendelser.hasNextEvent()) {
+            haendelser.getNextEvent(e)
+            val type = when (e.eventType) {
+                AKTIVITET_FREM -> Brugstype.FREM
+                AKTIVITET_VAEK -> Brugstype.VAEK
+                SKAERM_SLUKKET, SLUKKET -> Brugstype.SKAERM_SLUKKET
+                else -> null
+            } ?: continue
+            liste += Brugsbegivenhed(e.packageName ?: "", type, e.timeStamp)
+        }
+        return forbrugPrApp(liste, fra, til)
+    }
+
+    // UsageEvents.Event: ACTIVITY_RESUMED, ACTIVITY_PAUSED, SCREEN_NON_INTERACTIVE, DEVICE_SHUTDOWN
+    private const val AKTIVITET_FREM = 1
+    private const val AKTIVITET_VAEK = 2
+    private const val SKAERM_SLUKKET = 16
+    private const val SLUKKET = 26
+
+    /** Apps, barnet kan åbne fra startskærmen. */
+    fun installeredeApps(ctx: Context): List<AppInfo> {
+        val pm = ctx.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(intent, 0)
+            .map { it.activityInfo.packageName }
+            .distinct()
+            .filter { it != ctx.packageName }
+            .map { AppInfo(it, appNavn(ctx, it)) }
+            .sortedBy { it.navn.lowercase() }
+    }
+
+    fun appNavn(ctx: Context, pakke: String): String = runCatching {
+        val pm = ctx.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pakke, 0)).toString()
+    }.getOrDefault(pakke)
+
+    private fun pakkerFor(ctx: Context, intent: Intent): List<String> =
+        ctx.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }
+
+    /**
+     * Apps, der aldrig spærres og ikke tæller med i skærmtiden: Skærmro selv,
+     * startskærmen, telefon og SMS (så barnet altid kan ringe og skrive hjem),
+     * tastaturer, Indstillinger og systemets egne vinduer.
+     */
+    fun altidTilladt(ctx: Context): Set<String> = buildSet {
+        add(ctx.packageName)
+        add("android")
+        add("com.android.systemui")
+        add("com.android.settings")
+        add("com.google.android.permissioncontroller")
+        add("com.android.permissioncontroller")
+        add("com.google.android.packageinstaller")
+        add("com.android.packageinstaller")
+        add("com.android.emergency")
+        add("com.google.android.apps.safetyhub")
+        addAll(pakkerFor(ctx, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)))
+        addAll(pakkerFor(ctx, Intent(Intent.ACTION_DIAL)))
+        Telephony.Sms.getDefaultSmsPackage(ctx)?.let { add(it) }
+        ctx.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList?.forEach { add(it.packageName) }
+    }
+
+    fun batteri(ctx: Context): Int? =
+        ctx.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
+
+    @SuppressLint("MissingPermission")
+    suspend fun placering(ctx: Context): Placering? {
+        if (!harForgrundsPlacering(ctx)) return null
+        return runCatching {
+            val klient = LocationServices.getFusedLocationProviderClient(ctx)
+            val l = klient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await()
+                ?: klient.lastLocation.await()
+            l?.let { Placering(it.latitude, it.longitude, it.accuracy, it.time) }
+        }.getOrNull()
+    }
+
+    fun enhed(): Enhed {
+        val maerke = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+        val model = if (Build.MODEL.startsWith(Build.MANUFACTURER, ignoreCase = true)) Build.MODEL else "$maerke ${Build.MODEL}"
+        return Enhed(model, Build.VERSION.SDK_INT)
+    }
+}
