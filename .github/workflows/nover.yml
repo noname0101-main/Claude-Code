@@ -200,6 +200,15 @@ jobs:
             if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode) ($lang)" }
           }
           Get-ChildItem -Recurse screenshots-out
+          # Also in the log (base64 zip between markers), for reviewers whose
+          # network cannot reach the artifact storage.
+          $zip = Join-Path $env:RUNNER_TEMP 'nover-windows-screenshots.zip'
+          Compress-Archive -Path screenshots-out/* -DestinationPath $zip -Force
+          Write-Host '::group::Screenshots (base64 zip)'
+          Write-Host 'NOVER-SCREENSHOTS-BEGIN'
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes($zip), 'InsertLineBreaks') -split "`r?`n" | ForEach-Object { Write-Host $_ }
+          Write-Host 'NOVER-SCREENSHOTS-END'
+          Write-Host '::endgroup::'
       - uses: actions/upload-artifact@v4
         with:
           name: nover-windows-screenshots
