@@ -65,9 +65,12 @@ type env struct {
 	events    chan map[string]any
 	replies   chan map[string]any
 	nextID    int
+	giveUp    time.Duration // reconnecting -> error
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T) *env { return newEnvGiveUp(t, 500*time.Millisecond) }
+
+func newEnvGiveUp(t *testing.T, giveUp time.Duration) *env {
 	st, _ := testdb.New(t)
 	a := api.New(api.Config{Environment: "development", PublicURL: "http://127.0.0.1:1", AllowRegistration: true, TrialDays: 7, Version: "t", DefaultDNS: []string{"10.64.0.1"}}, st)
 	hs := httptest.NewServer(a.Handler())
@@ -83,7 +86,7 @@ func newEnv(t *testing.T) *env {
 	st.RecordHeartbeat(ctx, "dk-cph-1", store.Heartbeat{Load: 10})
 	_ = tok
 	e := &env{t: t, st: st, sessions: make(chan *fakeSession, 10), apiURL: hs.URL,
-		statePath: filepath.Join(t.TempDir(), "state.json")}
+		statePath: filepath.Join(t.TempDir(), "state.json"), giveUp: giveUp}
 	e.checkOK.Store(true)
 	e.start()
 	return e
@@ -109,7 +112,7 @@ func (e *env) start() {
 			return 12 * time.Millisecond, nil
 		},
 		HandshakeTimeout: 2 * time.Second, CheckAttempts: 2, CheckInterval: 50 * time.Millisecond,
-		ReconnectGiveUp: 500 * time.Millisecond, Tick: 20 * time.Millisecond})
+		ReconnectGiveUp: e.giveUp, Tick: 20 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,7 +299,11 @@ func TestVerificationFailureIsNotProtected(t *testing.T) {
 }
 
 func TestDropReconnectAndKillSwitchHold(t *testing.T) {
-	e := newEnv(t)
+	// noverd sends each client only the latest state, so a reconnecting
+	// phase shorter than a scheduling stall of the test process can reach
+	// the client as "error" directly. Give it room (seen on a busy Windows
+	// runner with 500 ms).
+	e := newEnvGiveUp(t, 3*time.Second)
 	e.call("subscribe", nil)
 	e.mustCall("register", map[string]any{"email": "k@example.com", "password": "a long password"})
 	e.mustCall("connect", map[string]any{"server_id": "dk-cph-1"})
