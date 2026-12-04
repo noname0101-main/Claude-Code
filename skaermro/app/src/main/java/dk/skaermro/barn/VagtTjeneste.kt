@@ -11,6 +11,7 @@ import dk.skaermro.Notifikationer
 import dk.skaermro.logik.Afgoerelse
 import dk.skaermro.logik.Grund
 import dk.skaermro.logik.afgoer
+import dk.skaermro.logik.snartBrugt
 import dk.skaermro.model.HaendelsesType
 import dk.skaermro.opsaetning.Lager
 import dk.skaermro.sky.Sky
@@ -135,7 +136,23 @@ class VagtTjeneste : AccessibilityService() {
             forbrugHentet = nu
         }
         val svar = afgoer(pakke, LocalDateTime.now(), nu, forbrug, lager.regler, altidTilladt)
-        if (svar is Afgoerelse.Spaerret) spaer(pakke, svar)
+        if (svar is Afgoerelse.Spaerret) spaer(pakke, svar) else advar(pakke)
+    }
+
+    /** Sig til barnet, når der er 5 minutter tilbage, så det ikke kommer bag på det. */
+    private fun advar(pakke: String) {
+        val idag = LocalDate.now()
+        val (hvad, minutter) = snartBrugt(pakke, idag, forbrug, lager.regler, altidTilladt) ?: return
+        val noegle = "$idag|advarsel|$hvad"
+        if (lager.erMeldt(noegle)) return
+        lager.meld(noegle, idag.toString())
+        val tid = if (minutter == 1) "1 minut" else "$minutter minutter"
+        val tekst = if (hvad == "dagen") {
+            "Du har $tid skærmtid tilbage i dag."
+        } else {
+            "Du har $tid tilbage i ${Telefon.appNavn(this, pakke)} i dag."
+        }
+        Notifikationer.paamindelse(this, "Snart slut for i dag", tekst)
     }
 
     private fun spaer(pakke: String, svar: Afgoerelse.Spaerret) {

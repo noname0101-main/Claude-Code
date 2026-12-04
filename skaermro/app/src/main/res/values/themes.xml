@@ -3,4 +3,12 @@
     <style name="Theme.Skaermro" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/baggrund</item>
     </style>
+
+    <!-- Startskærmen med logoet, mens appen åbner -->
+    <style name="Theme.Skaermro.Start" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/baggrund</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ikon_baggrund</item>
+        <item name="postSplashScreenTheme">@style/Theme.Skaermro</item>
+    </style>
 </resources>

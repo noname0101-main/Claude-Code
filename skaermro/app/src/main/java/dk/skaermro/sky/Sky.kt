@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -71,6 +72,7 @@ object Sky {
     private fun familie(fid: String) = db.collection("familier").document(fid)
     private fun barn(fid: String, bid: String) = familie(fid).collection("boern").document(bid)
     private fun haendelser(fid: String, bid: String) = barn(fid, bid).collection("haendelser")
+    private fun ikoner(fid: String) = familie(fid).collection("ikoner")
 
     private fun nyKode(): String {
         val tegn = "abcdefghjkmnpqrstuvwxyz23456789"
@@ -266,6 +268,30 @@ object Sky {
         }
         barn(fid, bid).update(felter).await()
     }
+
+    /**
+     * Sender appernes logoer, så forældrene kan se dem. Logoerne ligger på
+     * familien, så to børn med samme app deler logoet.
+     */
+    suspend fun sendIkoner(fid: String, bid: String, ikoner: List<Pair<String, ByteArray>>) {
+        for (del in ikoner.chunked(50)) {
+            val batch = db.batch()
+            for ((pakke, billede) in del) {
+                batch.set(
+                    ikoner(fid).document(pakke),
+                    mapOf("billede" to Blob.fromBytes(billede), "tid" to System.currentTimeMillis(), "barn" to bid),
+                )
+            }
+            batch.commit().await()
+        }
+    }
+
+    /**
+     * En apps logo, eller null, hvis barnets telefon ikke har sendt det endnu.
+     * Kaster PERMISSION_DENIED, hvis familiens sikkerhedsregler er fra før logoerne.
+     */
+    suspend fun hentIkon(fid: String, pakke: String): ByteArray? =
+        ikoner(fid).document(pakke).get().await().getBlob("billede")?.toBytes()
 
     suspend fun skrivHaendelse(fid: String, bid: String, type: HaendelsesType, tekst: String) {
         haendelser(fid, bid).add(

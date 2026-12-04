@@ -10,6 +10,7 @@ rules_version = '2';
 // - En telefon bliver barnets ved at vise den hemmelige kode fra QR-koden,
 //   inden den udløber (30 minutter).
 // - En forælder kan invitere den anden forælder med dennes Gmail-adresse.
+// - Børnenes telefoner kan sende appernes logoer, som kun forældrene kan se.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -65,6 +66,18 @@ service cloud.firestore {
       );
 
       allow delete: if medGoogle() && request.auth.uid in resource.data.foraeldre;
+
+      // Appernes logoer. De sendes af børnenes telefoner og deles i familien.
+      match /ikoner/{pakke} {
+        allow read, delete: if erForaelder(fid);
+        allow create, update: if loggetInd()
+          && request.resource.data.keys().hasOnly(['billede', 'tid', 'barn'])
+          && request.resource.data.barn is string
+          && get(/databases/$(database)/documents/familier/$(fid)/boern/$(request.resource.data.barn)).data.enhedUid == request.auth.uid
+          && request.resource.data.billede is bytes
+          && request.resource.data.billede.size() <= 32768
+          && request.resource.data.tid is int;
+      }
 
       match /boern/{bid} {
         function erEnheden() {

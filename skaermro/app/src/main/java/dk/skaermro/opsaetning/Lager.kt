@@ -6,6 +6,8 @@ import dk.skaermro.model.AppInfo
 import dk.skaermro.model.Beskyttelse
 import dk.skaermro.model.Regler
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 enum class Rolle { FORAELDER, BARN }
@@ -53,6 +55,23 @@ class Lager(context: Context) {
     var sidsteBeskyttelse: Beskyttelse?
         get() = prefs.getString("beskyttelse", null)?.let { runCatching { json.decodeFromString(Beskyttelse.serializer(), it) }.getOrNull() }
         set(v) = prefs.edit { putString("beskyttelse", v?.let { json.encodeToString(Beskyttelse.serializer(), it) }) }
+
+    /** Barnets telefon: skærmtid for tidligere dage ("2026-12-03" → 95). De ændrer sig ikke, så de regnes kun ud én gang. */
+    var dagsforbrug: Map<String, Int>
+        get() = prefs.getString("dagsforbrug", null)?.let {
+            runCatching { json.decodeFromString(MapSerializer(String.serializer(), Int.serializer()), it) }.getOrNull()
+        } ?: emptyMap()
+        set(v) = prefs.edit { putString("dagsforbrug", json.encodeToString(MapSerializer(String.serializer(), Int.serializer()), v)) }
+
+    /** Barnets telefon: apps, hvis logo allerede er sendt til familien. Hører til barnet, så en ny parring sender dem igen. */
+    fun sendteIkoner(barnId: String): Set<String> = prefs.getStringSet("ikoner|$barnId", emptySet())!!
+
+    fun gemSendteIkoner(barnId: String, pakker: Set<String>) = prefs.edit { putStringSet("ikoner|$barnId", pakker) }
+
+    /** Farver fra baggrundsbilledet (Material You) på Android 12 og nyere. */
+    var dynamiskeFarver: Boolean
+        get() = prefs.getBoolean("dynamiskeFarver", true)
+        set(v) = prefs.edit { putBoolean("dynamiskeFarver", v) }
 
     /** Hvilke grænser der allerede er meldt til forældrene i dag ("2026-12-04|com.youtube"). */
     fun erMeldt(noegle: String): Boolean = prefs.getStringSet("meldt", emptySet())!!.contains(noegle)

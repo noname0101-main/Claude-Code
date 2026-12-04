@@ -13,13 +13,20 @@ object Notifikationer {
 
     const val KANAL_AKTIV = "aktiv"
     const val KANAL_HAENDELSER = "haendelser"
+    const val KANAL_PAAMINDELSER = "paamindelser"
     const val ID_AKTIV = 1
+    private const val ID_PAAMINDELSE = 4
 
     fun opretKanaler(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(KANAL_AKTIV, "Skærmro er slået til", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "Viser på barnets telefon, at Skærmro holder øje med skærmtiden."
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(KANAL_PAAMINDELSER, "Påmindelser", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "På barnets telefon, fx når der kun er 5 minutter tilbage."
             },
         )
         nm.createNotificationChannel(
@@ -52,6 +59,20 @@ object Notifikationer {
     }
 
     fun skjulAktiv(ctx: Context) = NotificationManagerCompat.from(ctx).cancel(ID_AKTIV)
+
+    /** En påmindelse på barnets telefon, fx at der snart ikke er mere tid. */
+    fun paamindelse(ctx: Context, titel: String, tekst: String) {
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return
+        val n = NotificationCompat.Builder(ctx, KANAL_PAAMINDELSER)
+            .setSmallIcon(R.drawable.ic_notifikation)
+            .setContentTitle(titel)
+            .setContentText(tekst)
+            .setAutoCancel(true)
+            .setTimeoutAfter(10 * 60_000L)
+            .setContentIntent(aabnApp(ctx))
+            .build()
+        runCatching { NotificationManagerCompat.from(ctx).notify(ID_PAAMINDELSE, n) }
+    }
 
     fun haendelse(ctx: Context, id: Int, titel: String, tekst: String) {
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return

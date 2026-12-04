@@ -7,7 +7,28 @@ import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
+import dk.skaermro.ui.tema.Farvevalg
+import dk.skaermro.ui.tema.LocalFarvevalg
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -67,6 +88,11 @@ class Skaermbilleder {
         AppInfo("com.duolingo", "Duolingo"),
     )
 
+    private val ugen = mapOf(
+        "2026-11-28" to 95, "2026-11-29" to 142, "2026-11-30" to 62,
+        "2026-12-01" to 75, "2026-12-02" to 118, "2026-12-03" to 88,
+    )
+
     private val emma = Barn(
         id = "emma", navn = "Emma", emoji = "🦊",
         regler = Regler(
@@ -87,7 +113,8 @@ class Skaermbilleder {
             ),
             batteri = 64,
             beskyttelse = Beskyttelse(true, true, true, true, true),
-            version = "1.0",
+            version = "1.1",
+            uge = ugen + ("2026-12-04" to 84),
         ),
         apps = apps,
         placering = Placering(55.6761, 12.5683, 18f, nu - 9 * 60_000),
@@ -123,7 +150,49 @@ class Skaermbilleder {
     )
 
     private fun vis(moerk: Boolean = false, indhold: @Composable () -> Unit) {
-        compose.setContent { SkaermroTema(moerk = moerk) { Surface { indhold() } } }
+        compose.setContent {
+            SkaermroTema(moerk = moerk) {
+                CompositionLocalProvider(
+                    LocalIkonKilde provides eksempelLogoer(),
+                    LocalFarvevalg provides Farvevalg(dynamisk = true) {},
+                ) { Surface { indhold() } }
+            }
+        }
+    }
+
+    /**
+     * Stand-in-logoer til skærmbillederne. På en rigtig telefon vises appernes
+     * egne logoer; her er der kun et symbol på en farvet cirkel.
+     */
+    @Composable
+    private fun eksempelLogoer(): IkonKilde {
+        val tegninger = listOf(
+            Triple("com.google.android.youtube", Icons.Rounded.PlayArrow, Color(0xFFE53935) to Color.White),
+            Triple("com.zhiliaoapp.musically", Icons.Rounded.MusicNote, Color(0xFF161823) to Color.White),
+            Triple("com.roblox.client", Icons.Rounded.SportsEsports, Color(0xFF455A64) to Color.White),
+            Triple("com.snapchat.android", Icons.Rounded.ChatBubble, Color(0xFFFFEB3B) to Color(0xFF212121)),
+            Triple("com.spotify.music", Icons.Rounded.Headphones, Color(0xFF1DB954) to Color(0xFF0B2E16)),
+            Triple("dk.skoleintra", Icons.Rounded.School, Color(0xFF1E88E5) to Color.White),
+            Triple("com.duolingo", Icons.Rounded.Translate, Color(0xFF58CC02) to Color.White),
+        ).map { (p, ikon, farver) -> Triple(p, rememberVectorPainter(ikon), farver) }
+        val taethed = LocalDensity.current
+        return remember {
+            val billeder = tegninger.associate { (pakke, maler, farver) ->
+                val px = 144f
+                val billede = ImageBitmap(px.toInt(), px.toInt())
+                CanvasDrawScope().draw(taethed, LayoutDirection.Ltr, Canvas(billede), Size(px, px)) {
+                    drawCircle(farver.first)
+                    translate(px * 0.24f, px * 0.24f) {
+                        with(maler) { draw(Size(px * 0.52f, px * 0.52f), colorFilter = ColorFilter.tint(farver.second)) }
+                    }
+                }
+                pakke to billede
+            }
+            object : IkonKilde {
+                override fun straks(pakke: String) = billeder[pakke]
+                override suspend fun hent(pakke: String) = billeder[pakke]
+            }
+        }
     }
 
     private fun gem(navn: String) = compose.onRoot().captureRoboImage("../skaermbilleder/$navn.png")
@@ -209,7 +278,7 @@ class Skaermbilleder {
 
     @Test
     fun spaerret() {
-        vis { SpaerreSkaerm("YouTube", Grund.APP_GRAENSE, null, true, { true }, {}) }
+        vis { SpaerreSkaerm("YouTube", Grund.APP_GRAENSE, null, true, { true }, {}, pakke = "com.google.android.youtube") }
         gem("10-barn-spaerret")
     }
 
@@ -251,6 +320,7 @@ class Skaermbilleder {
                 onTilladelser = {},
                 onBedOmTid = { true },
                 idag = java.time.LocalDate.of(2026, 12, 4),
+                uge = ugen,
             )
         }
         gem("13-barn-forside")

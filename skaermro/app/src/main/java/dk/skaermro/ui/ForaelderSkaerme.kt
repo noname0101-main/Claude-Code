@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.QrCode2
@@ -64,6 +65,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -100,6 +102,9 @@ import dk.skaermro.logik.varighed
 import dk.skaermro.model.Barn
 import dk.skaermro.model.Familie
 import dk.skaermro.ui.tema.Farver
+import dk.skaermro.ui.tema.LocalFarvevalg
+import dk.skaermro.ui.tema.kanDynamiskeFarver
+import dk.skaermro.BuildConfig
 import java.time.Instant
 import java.time.ZoneId
 
@@ -530,6 +535,20 @@ private fun BarnKort(barn: Barn, nuMs: Long, onClick: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     Tidsbjaelke(brugt / graense.toFloat(), hoejde = 10.dp)
                 }
+                // De mest brugte apps i dag med deres logoer.
+                val top = barn.status?.takeIf { brugt > 0 }?.apps.orEmpty().sortedByDescending { it.minutter }.take(3)
+                if (top.isNotEmpty()) {
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        top.forEach { a ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AppLogo(a.pakke, a.navn, stoerrelse = 28.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(varighed(a.minutter), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
             }
             val maerker = buildList {
                 if (erPaaPause(r, nuMs)) {
@@ -755,6 +774,21 @@ fun IndstillingerSkaerm(
                 Raekke("Kopiér sikkerhedsreglerne", undertekst = "Til Firestore → Regler", ikon = Icons.Rounded.ContentCopy, onClick = onKopierRegler)
             }
 
+            val farvevalg = LocalFarvevalg.current
+            if (farvevalg != null && kanDynamiskeFarver) {
+                Sektion("Udseende")
+                Gruppe {
+                    Raekke(
+                        "Farver fra baggrundsbilledet",
+                        undertekst = "Appen får de samme farver som resten af telefonen",
+                        ikon = Icons.Rounded.Palette,
+                        onClick = { farvevalg.saet(!farvevalg.dynamisk) },
+                    ) {
+                        Switch(checked = farvevalg.dynamisk, onCheckedChange = { farvevalg.saet(it) }, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+
             Sektion("Konto")
             Gruppe {
                 Raekke("Log ud", ikon = Icons.AutoMirrored.Rounded.Logout, onClick = onLogUd)
@@ -768,7 +802,7 @@ fun IndstillingerSkaerm(
                 )
             }
             Text(
-                "Skærmro 1.0 · Ingen server, ingen reklamer. Data ligger kun i jeres eget Firebase-projekt.",
+                "Skærmro ${BuildConfig.VERSION_NAME} · Ingen server, ingen reklamer. Data ligger kun i jeres eget Firebase-projekt.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

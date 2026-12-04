@@ -73,6 +73,8 @@ data class Status(
     val batteri: Int? = null,
     val beskyttelse: Beskyttelse = Beskyttelse(),
     val version: String = "",
+    /** Skærmtid i minutter for de seneste dage ("2026-12-03" → 95), også i dag. Dage uden målinger mangler. */
+    val uge: Map<String, Int> = emptyMap(),
 )
 
 @Serializable

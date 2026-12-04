@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
@@ -124,6 +125,7 @@ fun BarnDetalje(
     onFjern: () -> Unit,
     onLukFejl: () -> Unit,
     onTilbage: () -> Unit,
+    onKopierRegler: () -> Unit = {},
 ) {
     val zone = ZoneId.systemDefault()
     val nu = Instant.ofEpochMilli(nuMs).atZone(zone)
@@ -134,7 +136,7 @@ fun BarnDetalje(
     val forbrug = status?.apps?.associate { it.pakke to it.minutter } ?: emptyMap()
     val pause = erPaaPause(r, nuMs)
     // Samme farver som i ringen, så en app har samme farve begge steder.
-    val ringfarver = appFarver(status?.apps.orEmpty().sortedByDescending { it.minutter }.take(4).map { it.pakke })
+    val ringfarver = rememberAppFarver(status?.apps.orEmpty().sortedByDescending { it.minutter }.take(4).map { it.pakke })
 
     var ark by rememberSaveable { mutableStateOf<AabentArk?>(null) }
     var appArk by rememberSaveable { mutableStateOf<String?>(null) }
@@ -217,10 +219,31 @@ fun BarnDetalje(
                 else -> null
             }
             if (advarsel != null) item { Box(Modifier.padding(bottom = 8.dp)) { advarsel() } }
+            if (Logoer.gamleRegler) {
+                item {
+                    Banner(
+                        "Kopiér sikkerhedsreglerne, og sæt dem ind i Firebase-konsollen under Firestore → Regler. Så kan du se appernes rigtige logoer.",
+                        Modifier.padding(bottom = 8.dp),
+                        tone = Tone.INFO, titel = "Nye sikkerhedsregler", ikon = Icons.Rounded.Security,
+                        handling = "Kopiér reglerne" to onKopierRegler,
+                    )
+                }
+            }
 
             // ---- Skærmtid i dag ----
             item {
                 SkaermtidKort(barn, status?.apps.orEmpty().map { Triple(it.pakke, it.navn, it.minutter) }, brugt, r, idag, nuMs)
+            }
+            if (barn.status != null) {
+                item {
+                    UgeKort(
+                        "Seneste 7 dage",
+                        ugeData(barn.status.uge, idag, if (status != null) brugt else null),
+                        r.dagligGraense,
+                        idag,
+                        Modifier.padding(top = 8.dp),
+                    )
+                }
             }
 
             // ---- Genveje ----
@@ -427,7 +450,7 @@ private fun SkaermtidKort(barn: Barn, apps: List<Triple<String, String, Int>>, b
     val graense = r.dagligGraense?.let { it + ekstraMinutter(r, idag) }
     val top = apps.sortedByDescending { it.third }.take(4)
     val andre = (brugt - top.sumOf { it.third }).coerceAtLeast(0)
-    val farver = appFarver(top.map { it.first })
+    val farver = rememberAppFarver(top.map { it.first })
     val dele = top.map { it.third.toFloat() to farver.getValue(it.first) } +
         (if (andre > 0) listOf(andre.toFloat() to MaterialTheme.colorScheme.outline) else emptyList())
     Kort {
@@ -522,7 +545,7 @@ private fun AppRaekke(app: AppInfo, farve: androidx.compose.ui.graphics.Color, m
     Raekke(
         app.navn,
         undertekst = if (minutter != null && minutter > 0) "${varighed(minutter)} i dag" else "Ikke brugt i dag",
-        foran = { BogstavAvatar(app.navn, farve) },
+        foran = { AppLogo(app.pakke, app.navn, farve = farve) },
         form = form,
         onClick = onClick,
     ) {
@@ -673,7 +696,7 @@ fun AppArk(app: AppInfo, minutter: Int?, valg: AppValg, onValg: (AppValg) -> Uni
     val graenseMin = (Math.round(graense / 5) * 5).coerceIn(5, 240)
     Ark(null, onLuk) { luk ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BogstavAvatar(app.navn, appFarve(app.pakke), 56.dp)
+            AppLogo(app.pakke, app.navn, stoerrelse = 56.dp)
             Spacer(Modifier.width(16.dp))
             Column {
                 Text(app.navn, style = MaterialTheme.typography.headlineSmall)

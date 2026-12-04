@@ -67,6 +67,7 @@ fun Status.tilMap(): Map<String, Any?> = mapOf(
         "notifikationer" to beskyttelse.notifikationer,
     ),
     "version" to version,
+    "uge" to uge,
 )
 
 fun statusFra(v: Any?): Status? {
@@ -90,6 +91,7 @@ fun statusFra(v: Any?): Status? {
             notifikationer = b["notifikationer"].somBool(),
         ),
         version = m["version"].somTekst() ?: "",
+        uge = m["uge"].somMap().mapNotNull { (k, v) -> v.somInt()?.let { k to it } }.toMap(),
     )
 }
 

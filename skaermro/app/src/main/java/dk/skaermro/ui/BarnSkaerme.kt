@@ -1,5 +1,6 @@
 package dk.skaermro.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,6 +96,8 @@ fun SpaerreSkaerm(
     kanBedeOmTid: Boolean,
     onBedOmTid: suspend () -> Boolean,
     onHjem: () -> Unit,
+    /** Appens pakkenavn, så dens logo kan vises. */
+    pakke: String? = null,
 ) {
     val (titel, tekst) = grundTekst(grund, appNavn, til)
     var sendt by remember { mutableStateOf<Boolean?>(null) }
@@ -115,8 +118,24 @@ fun SpaerreSkaerm(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Surface(shape = CircleShape, color = f.cirkel, contentColor = f.ikon, modifier = Modifier.size(128.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(ikon, contentDescription = null, modifier = Modifier.size(60.dp)) }
+                if (pakke != null && (grund == Grund.BLOKERET || grund == Grund.APP_GRAENSE)) {
+                    // Appens eget logo med et lille mærke, der viser hvorfor.
+                    Box(Modifier.size(136.dp)) {
+                        Surface(shape = CircleShape, color = f.cirkel, modifier = Modifier.size(128.dp)) {
+                            Box(contentAlignment = Alignment.Center) { AppLogo(pakke, appNavn, stoerrelse = 80.dp) }
+                        }
+                        Surface(
+                            shape = CircleShape, color = f.ikon, contentColor = f.cirkel,
+                            border = BorderStroke(4.dp, f.baggrund),
+                            modifier = Modifier.size(52.dp).align(Alignment.BottomEnd),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) { Icon(ikon, contentDescription = null, modifier = Modifier.size(24.dp)) }
+                        }
+                    }
+                } else {
+                    Surface(shape = CircleShape, color = f.cirkel, contentColor = f.ikon, modifier = Modifier.size(128.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Icon(ikon, contentDescription = null, modifier = Modifier.size(60.dp)) }
+                    }
                 }
                 Spacer(Modifier.height(32.dp))
                 // Teksten fra grundTekst starter med en emoji; her bruges et ikon i stedet.
@@ -277,6 +296,8 @@ private fun TrinRaekke(t: Trin, form: androidx.compose.ui.graphics.Shape) {
 
 // ---------------- Barnets forside ----------------
 
+private data class Regellinje(val ikon: ImageVector, val titel: String, val tekst: String, val pakke: String? = null)
+
 private val ugedagOgDato = DateTimeFormatter.ofPattern("EEEE d. MMMM", dansk)
 
 @Composable
@@ -292,12 +313,14 @@ fun BarnHjem(
     onTilladelser: () -> Unit,
     onBedOmTid: suspend () -> Boolean,
     idag: LocalDate = LocalDate.now(),
+    /** Skærmtid for de seneste dage ("2026-12-03" → 95). */
+    uge: Map<String, Int> = emptyMap(),
 ) {
     var sendt by remember { mutableStateOf<Boolean?>(null) }
     var sender by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sorteret = apps.filter { it.minutter > 0 }.sortedByDescending { it.minutter }
-    val farver = appFarver(sorteret.map { it.pakke })
+    val farver = rememberAppFarver(sorteret.map { it.pakke })
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -397,23 +420,36 @@ fun BarnHjem(
             }
         }
 
+        // ---- Ugen ----
+        if (uge.keys.any { it != idag.toString() }) {
+            item {
+                UgeKort("Din uge", ugeData(uge, idag, brugtMinutter), regler.dagligGraense, idag, Modifier.padding(top = 8.dp))
+            }
+        }
+
         // ---- Reglerne ----
         val regelLinjer = buildList {
             if (regler.sengetidFra != null && regler.sengetidTil != null) {
-                add(Triple(Icons.Rounded.Bedtime, "Sengetid", "${klokkenTekst(regler.sengetidFra)}–${klokkenTekst(regler.sengetidTil)}"))
+                add(Regellinje(Icons.Rounded.Bedtime, "Sengetid", "${klokkenTekst(regler.sengetidFra)}–${klokkenTekst(regler.sengetidTil)}"))
             }
             regler.appGraenser.forEach { (p, m) ->
                 val appNavn = apps.firstOrNull { it.pakke == p }?.navn ?: p.substringAfterLast('.').replaceFirstChar { it.uppercase() }
-                add(Triple(Icons.Rounded.Timer, appNavn, appTilbage[p]?.let { "${varighed(it)} tilbage af ${varighed(m)}" } ?: "${varighed(m)} om dagen"))
+                add(Regellinje(Icons.Rounded.Timer, appNavn, appTilbage[p]?.let { "${varighed(it)} tilbage af ${varighed(m)}" } ?: "${varighed(m)} om dagen", p))
             }
             if (regler.blokerede.isNotEmpty()) {
-                add(Triple(Icons.Rounded.Block, "Spærrede apps", if (regler.blokerede.size == 1) "1 app" else "${regler.blokerede.size} apps"))
+                add(Regellinje(Icons.Rounded.Block, "Spærrede apps", if (regler.blokerede.size == 1) "1 app" else "${regler.blokerede.size} apps"))
             }
         }
         if (regelLinjer.isNotEmpty()) {
             item { Sektion("Dine regler") }
-            itemsIndexed(regelLinjer) { i, (ikon, titel, tekst) ->
-                Raekke(titel, undertekst = tekst, ikon = ikon, form = gruppeForm(i, regelLinjer.size))
+            itemsIndexed(regelLinjer) { i, l ->
+                Raekke(
+                    l.titel,
+                    undertekst = l.tekst,
+                    ikon = if (l.pakke == null) l.ikon else null,
+                    foran = l.pakke?.let { p -> { AppLogo(p, l.titel) } },
+                    form = gruppeForm(i, regelLinjer.size),
+                )
             }
         }
 
@@ -425,7 +461,7 @@ fun BarnHjem(
             itemsIndexed(vist, key = { _, a -> a.pakke }) { i, a ->
                 Raekke(
                     a.navn,
-                    foran = { BogstavAvatar(a.navn, farver.getValue(a.pakke)) },
+                    foran = { AppLogo(a.pakke, a.navn, farve = farver.getValue(a.pakke)) },
                     form = gruppeForm(i, vist.size),
                     under = {
                         Tidsbjaelke(

@@ -16,13 +16,16 @@ Der er ingen server, intet abonnement og ingen reklamer. Telefonerne taler samme
 | | Hvad du kan på din telefon |
 | --- | --- |
 | ⏱️ **Skærmtid** | Se skærmtiden i dag i alt og pr. app. Sæt en daglig grænse og grænser for enkelte apps. Giv ekstra tid i dag med ét tryk (+15 min, +30 min, +1 t) |
+| 📊 **Ugeoversigt** | Søjler for de seneste 7 dage med gennemsnit pr. dag. Dage over grænsen er markeret, og grænsen er en stiplet linje |
+| 🖼️ **Rigtige app-logoer** | Barnets telefon sender appernes logoer til familien, så du ser YouTube, Roblox osv. med deres egne logoer. Ringens farver følger logoerne |
 | 🌙 **Sengetid og pause** | Sengetid, fx 20.30–07.00. Pause med det samme i 30 min, 1 time, 2 timer eller til næste morgen |
 | ⛔ **Spær apps** | Spær en app helt. Gør en app "altid tilladt", fx en skole-app, så den også virker ved sengetid |
 | 📍 **Placering** | Se, hvor telefonen sidst var, og bed om en frisk placering. Åbner i Google Maps |
-| 🔔 **Beskeder** | Du får besked, når barnet beder om mere tid, når en grænse er nået, når der installeres en ny app, og hvis beskyttelsen bliver slået fra |
+| 🔔 **Beskeder** | Du får besked, når barnet beder om mere tid, når en grænse er nået, når der installeres en ny app, og hvis beskyttelsen bliver slået fra. Barnet får selv en påmindelse 5 minutter før tiden er brugt |
+| 🎨 **Design** | Material You: farverne kan følge telefonens baggrundsbillede (Android 12+). Lyst og mørkt tema, animationer og startskærm |
 | 👨‍👩‍👧 **To forældre** | Inviter den anden forælder med deres Gmail-adresse. I ser og styrer det samme |
 
-Når en app ikke er tilladt, ser barnet en venlig spærreskærm med grunden ("Det er sengetid", "Tiden er brugt" …) og en knap til at bede om mere tid. Telefon, SMS, tastatur og Indstillinger virker altid, så barnet kan altid ringe hjem.
+Når en app ikke er tilladt, ser barnet en venlig spærreskærm med appens logo, grunden ("Det er sengetid", "Tiden er brugt" …) og en knap til at bede om mere tid. Telefon, SMS, tastatur og Indstillinger virker altid, så barnet kan altid ringe hjem.
 
 <p>
 <img src="skaermbilleder/05-pause-og-advarsel.png" width="200" alt="Pause og advarsel">
@@ -42,10 +45,14 @@ Når en app ikke er tilladt, ser barnet en venlig spærreskærm med grunden ("De
 ```
 
 - **Reglerne** (grænser, sengetid, spærrede apps) skrives af forælderen og hentes af barnets telefon med det samme. Barnets telefon gemmer dem også lokalt, så de virker uden internet.
-- **Barnets telefon** måler selv skærmtiden og spærrer selv. Hvert kvarter sender den status: skærmtid pr. app, installerede apps, batteri og placering.
+- **Barnets telefon** måler selv skærmtiden og spærrer selv. Hvert kvarter sender den status: skærmtid pr. app, skærmtiden de seneste 7 dage, installerede apps, batteri og placering. Nye apps' logoer sendes én gang (små billeder på højst 32 KB), og forælderens telefon gemmer dem.
 - **Sikkerhedsreglerne** i Firestore ([firebase/firestore.rules](firebase/firestore.rules)) sørger for, at kun familiens forældre kan læse noget, og at barnets telefon ikke kan ændre reglerne.
 
 Firebases gratis plan (Spark) er rigeligt. Et barn giver cirka 100–200 skrivninger om dagen; grænsen er 20.000.
+
+### Opdatering fra version 1.0
+
+Version 1.1 har nye sikkerhedsregler, så logoerne kan sendes. Kopiér reglerne ind igen: **Indstillinger → Kopiér sikkerhedsreglerne** i appen, og indsæt dem under **Firestore Database → Regler** i Firebase-konsollen → **Udgiv**. Indtil da viser appen forbogstaver i stedet for logoer og et banner om de nye regler. Alt andet virker som før.
 
 ## Kom i gang
 
@@ -106,8 +113,8 @@ Skærmro er åben om, hvad den gør. Barnets telefon viser hele tiden en notifik
 
 | Forældrene kan se | Forældrene kan **ikke** se |
 | --- | --- |
-| Skærmtid i alt og pr. app i dag | Beskeder, chats eller opkald |
-| Hvilke apps der er installeret | Hvad barnet skriver |
+| Skærmtid i alt og pr. app i dag og de seneste 7 dage | Beskeder, chats eller opkald |
+| Hvilke apps der er installeret, med deres logoer | Hvad barnet skriver |
 | Hvor telefonen er (hvis placering er tilladt) | Billeder, videoer eller filer |
 | Batteri og telefonmodel | Hjemmesider eller søgninger |
 | Når barnet beder om mere tid | Hvad der står på skærmen |
@@ -126,12 +133,12 @@ Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`can
 ## Sikkerhed
 
 - Kun forældre, der er logget ind med Google og står i familien, kan læse og ændre noget.
-- Barnets telefon logger ind anonymt og kan kun læse sit eget barn og sende status og hændelser. Den kan ikke ændre reglerne.
+- Barnets telefon logger ind anonymt og kan kun læse sit eget barn og sende status, hændelser og app-logoer. Den kan ikke ændre reglerne, og den kan ikke læse logoerne eller andre børns data.
 - En telefon bliver kun barnets med den hemmelige kode i QR-koden (24 tegn). Koden virker i 30 minutter og kun én gang. Laver forælderen en ny QR-kode, mister den gamle telefon forbindelsen.
 - En invitation kræver en bekræftet Google-e-mail, og en inviteret forælder kan kun tilføje sig selv.
 - Firebases "API key" i google-services.json og i QR-koden er ikke en hemmelighed. Den fortæller bare, hvilket projekt appen skal tale med. Sikkerheden ligger i reglerne.
 
-Reglerne er testet i Firebases emulator med 11 tests:
+Reglerne er testet i Firebases emulator med 12 tests:
 
 ```sh
 cd firebase
@@ -149,6 +156,8 @@ cd skaermro
 ./gradlew testDebugUnitTest     # tests af spærring, skærmtid, opsætning og QR-koder
 ./gradlew recordRoborazziDebug  # tegner skærmbillederne i skaermbilleder/ igen
 ```
+
+Skærmbillederne bruger stedfortræder-logoer (ikoner på farvede cirkler). På en rigtig telefon vises appernes egne logoer.
 
 **Om signeringsnøglen:** Google-login virker kun med den nøgle, hvis SHA-1 står i Firebase. Nøglen ligger i `app/noegle/` og er **ikke** i git, fordi den skal holdes hemmelig. Uden den signeres appen med Androids debug-nøgle; så viser appen et andet SHA-1, som du tilføjer i Firebase under Projektindstillinger → din Android-app → **Tilføj fingeraftryk**. Du kan godt have flere.
 
@@ -181,9 +190,11 @@ Kotlin og Jetpack Compose (Material 3), Firebase Authentication og Firestore.
 | `opsaetning/` | Læser google-services.json og QR-koder; husker opsætningen på telefonen |
 | `sky/Sky.kt` | Alt, der læses og skrives i Firestore |
 | `sky/GoogleLogin.kt` | Google-login med Credential Manager |
-| `barn/VagtTjeneste.kt` | Tilgængelighedstjenesten, der spærrer apps |
-| `barn/StatusArbejder.kt` | Sender status hvert kvarter og melder nye apps og slået-fra-beskyttelse |
+| `barn/VagtTjeneste.kt` | Tilgængelighedstjenesten, der spærrer apps og giver en påmindelse 5 minutter før tiden er brugt |
+| `barn/StatusArbejder.kt` | Sender status og ugens skærmtid hvert kvarter, sender nye apps' logoer og melder nye apps og slået-fra-beskyttelse |
 | `barn/SpaerreAktivitet.kt` | Spærreskærmen |
 | `foraelder/` | Forælderens data og notifikationer om nye hændelser |
+| `ui/AppLogo.kt` | Appernes logoer: fra telefonen selv, fra disken eller fra Firebase. Finder logoets farve til ringen |
+| `ui/Diagram.kt` | Ugeoversigten med søjler, gennemsnit og grænse |
 | `ui/` | Skærmene: velkomst, opsætning, børn, barnet, QR-kode, indstillinger og barnets egne skærme |
 | `../firebase/` | Sikkerhedsregler og tests af dem |

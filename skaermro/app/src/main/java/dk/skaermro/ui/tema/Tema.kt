@@ -1,14 +1,22 @@
 package dk.skaermro.ui.tema
 
+import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -127,7 +135,49 @@ object Farver {
     )
 }
 
+/** Farver fra baggrundsbilledet findes fra Android 12. */
+val kanDynamiskeFarver: Boolean get() = Build.VERSION.SDK_INT >= 31
+
+/** Om appen bruger farver fra baggrundsbilledet, og hvordan det ændres. */
+data class Farvevalg(val dynamisk: Boolean, val saet: (Boolean) -> Unit)
+
+val LocalFarvevalg = staticCompositionLocalOf<Farvevalg?> { null }
+
+/**
+ * Appens tema. Med [dynamisk] (Material You) kommer farverne fra telefonens
+ * baggrundsbillede, ligesom i Googles egne apps. Fladerne lægges så, at
+ * indholdet stadig står på lyse kort over en let tonet baggrund.
+ */
 @Composable
-fun SkaermroTema(moerk: Boolean = isSystemInDarkTheme(), indhold: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (moerk) Moerk else Lys, typography = Typografi, shapes = Former, content = indhold)
+fun SkaermroTema(moerk: Boolean = isSystemInDarkTheme(), dynamisk: Boolean = false, indhold: @Composable () -> Unit) {
+    val ctx = LocalContext.current
+    val farver = when {
+        dynamisk && kanDynamiskeFarver && moerk -> dynamiskMoerk(ctx)
+        dynamisk && kanDynamiskeFarver -> dynamiskLys(ctx)
+        moerk -> Moerk
+        else -> Lys
+    }
+    MaterialTheme(colorScheme = farver, typography = Typografi, shapes = Former, content = indhold)
+}
+
+@RequiresApi(31)
+private fun dynamiskLys(ctx: Context): ColorScheme {
+    val d = dynamicLightColorScheme(ctx)
+    return d.copy(
+        background = d.surfaceContainer,
+        surface = d.surfaceContainer,
+        surfaceBright = d.surfaceContainerLowest,
+        surfaceContainerLow = d.surfaceContainerLow,
+    )
+}
+
+@RequiresApi(31)
+private fun dynamiskMoerk(ctx: Context): ColorScheme {
+    val d = dynamicDarkColorScheme(ctx)
+    return d.copy(
+        background = d.surfaceContainerLowest,
+        surface = d.surfaceContainerLowest,
+        surfaceBright = d.surfaceContainer,
+        surfaceContainerLow = d.surfaceContainerLow,
+    )
 }

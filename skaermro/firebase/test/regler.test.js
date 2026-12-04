@@ -6,7 +6,7 @@ const { test, before, after, beforeEach } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs, Bytes } = require('firebase/firestore');
 
 let env;
 const FAR = 'far-uid';
@@ -117,6 +117,26 @@ test('barnets telefon kan skrive hændelser, men ikke læse eller slette dem', a
   await assertFails(addDoc(collection(telefon('anden-telefon'), 'familier/f1/boern/emma/haendelser'), { type: 'ny_app', tekst: 'snyd', tid: NU }));
   // Forælderen kan læse dem.
   await assertSucceeds(getDocs(collection(far(), 'familier/f1/boern/emma/haendelser')));
+});
+
+test('barnets telefon kan sende app-logoer, som kun forældrene kan se', async () => {
+  await parEmma();
+  const billede = Bytes.fromUint8Array(new Uint8Array([82, 73, 70, 70, 1, 2, 3, 4]));
+  const ikon = doc(telefon(), 'familier/f1/ikoner/com.youtube');
+  await assertSucceeds(setDoc(ikon, { billede, tid: NU, barn: 'emma' }));
+  await assertSucceeds(setDoc(ikon, { billede, tid: NU + 1, barn: 'emma' }));
+  // Telefonen kan ikke læse logoerne, og en fremmed telefon kan ikke sende dem.
+  await assertFails(getDoc(ikon));
+  await assertFails(setDoc(doc(telefon('anden-telefon'), 'familier/f1/ikoner/com.tiktok'), { billede, tid: NU, barn: 'emma' }));
+  await assertFails(setDoc(doc(telefon(), 'familier/f1/ikoner/com.tiktok'), { billede, tid: NU, barn: 'findes-ikke' }));
+  // Kun små billeder og ingen andre felter.
+  await assertFails(setDoc(ikon, { billede: 'tekst', tid: NU, barn: 'emma' }));
+  await assertFails(setDoc(ikon, { billede: Bytes.fromUint8Array(new Uint8Array(40000)), tid: NU, barn: 'emma' }));
+  await assertFails(setDoc(ikon, { billede, tid: NU, barn: 'emma', ekstra: 1 }));
+  await assertFails(deleteDoc(ikon));
+  // Forælderen kan se dem, en fremmed kan ikke.
+  await assertSucceeds(getDoc(doc(far(), 'familier/f1/ikoner/com.youtube')));
+  await assertFails(getDoc(doc(fremmed(), 'familier/f1/ikoner/com.youtube')));
 });
 
 test('den inviterede forælder kan tage imod invitationen og derefter se børnene', async () => {

@@ -12,7 +12,18 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +31,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +44,16 @@ import kotlinx.coroutines.delay
 /** Forælderens app: opsætning → login → familie → børn. */
 @Composable
 fun ForaelderApp(onTilbage: () -> Unit, vm: ForaelderVM = viewModel()) {
+    val t by vm.tilstand.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    // Appernes logoer hentes fra familiens Firebase, når familien er kendt.
+    val fid = t.familie?.id
+    val ikoner = remember(fid) { fid?.let { FamiliensIkoner(ctx, it) } }
+    CompositionLocalProvider(LocalIkonKilde provides ikoner) { ForaelderIndhold(onTilbage, vm) }
+}
+
+@Composable
+private fun ForaelderIndhold(onTilbage: () -> Unit, vm: ForaelderVM) {
     val t by vm.tilstand.collectAsStateWithLifecycle()
     val parring by vm.parring.collectAsStateWithLifecycle()
     val haendelser by vm.haendelser.collectAsStateWithLifecycle()
@@ -104,55 +126,75 @@ fun ForaelderApp(onTilbage: () -> Unit, vm: ForaelderVM = viewModel()) {
     val valgt = t.boern.firstOrNull { it.id == valgtId }
     LaunchedEffect(valgt?.id) { vm.lytTilHaendelser(valgt) }
 
-    when {
-        skaerm == "indstillinger" -> {
-            BackHandler { skaerm = "boern" }
-            IndstillingerSkaerm(
-                familie = familie,
-                bruger = bruger,
-                projekt = konfig.projektId,
-                konfigQr = remember(konfig) { vm.konfigQr() },
-                arbejder = t.arbejder,
-                fejl = t.fejl,
-                onInviter = vm::inviter,
-                onFjernInvitation = vm::fjernInvitation,
-                onKopierRegler = { kopierRegler(ctx) },
-                onLogUd = vm::logUd,
-                onGlem = vm::glemOpsaetning,
-                onLukFejl = vm::lukFejl,
-                onTilbage = { skaerm = "boern" },
-            )
-        }
-        valgt != null -> {
-            BackHandler { valgtId = null }
-            BarnDetalje(
-                barn = valgt,
-                haendelser = haendelser,
-                nuMs = nuMs,
-                fejl = t.fejl,
-                onRegler = { vm.gemRegler(valgt, it) },
-                onOpdaterPlacering = { vm.bedOmPlacering(valgt) },
-                onVisKort = { visKort(ctx, it, valgt.navn) },
-                onNyParring = { vm.nyParring(valgt) },
-                onOmdoeb = { navn, emoji -> vm.omdoeb(valgt, navn, emoji) },
-                onFjern = { vm.fjernBarn(valgt); valgtId = null },
-                onLukFejl = vm::lukFejl,
-                onTilbage = { valgtId = null },
-            )
-        }
-        else -> {
-            BoernSkaerm(
-                familie = familie,
-                brugerNavn = bruger.navn,
-                boern = t.boern,
-                nuMs = nuMs,
-                arbejder = t.arbejder,
-                fejl = t.fejl,
-                onBarn = { valgtId = it.id },
-                onTilfoej = { nytBarn = true },
-                onIndstillinger = { skaerm = "indstillinger" },
-                onLukFejl = vm::lukFejl,
-            )
+    // Skærmene glider ind fra højre, når man går et skridt længere ind, og tilbage igen.
+    val side = when {
+        skaerm == "indstillinger" -> "indstillinger"
+        valgt != null -> "barn:" + valgt.id
+        else -> "boern"
+    }
+    AnimatedContent(
+        side,
+        transitionSpec = {
+            val frem = targetState != "boern"
+            val ind = slideInHorizontally(tween(320)) { if (frem) it / 6 else -it / 6 } + fadeIn(tween(220, delayMillis = 60))
+            val ud = slideOutHorizontally(tween(320)) { if (frem) -it / 6 else it / 6 } + fadeOut(tween(120))
+            (ind togetherWith ud).using(SizeTransform(clip = false))
+        },
+        label = "side",
+    ) { s ->
+        val barnet = if (s.startsWith("barn:")) t.boern.firstOrNull { it.id == s.removePrefix("barn:") } else null
+        when {
+            s == "indstillinger" -> {
+                BackHandler { skaerm = "boern" }
+                IndstillingerSkaerm(
+                    familie = familie,
+                    bruger = bruger,
+                    projekt = konfig.projektId,
+                    konfigQr = remember(konfig) { vm.konfigQr() },
+                    arbejder = t.arbejder,
+                    fejl = t.fejl,
+                    onInviter = vm::inviter,
+                    onFjernInvitation = vm::fjernInvitation,
+                    onKopierRegler = { kopierRegler(ctx) },
+                    onLogUd = vm::logUd,
+                    onGlem = vm::glemOpsaetning,
+                    onLukFejl = vm::lukFejl,
+                    onTilbage = { skaerm = "boern" },
+                )
+            }
+            barnet != null -> {
+                BackHandler { valgtId = null }
+                BarnDetalje(
+                    barn = barnet,
+                    haendelser = haendelser,
+                    nuMs = nuMs,
+                    fejl = t.fejl,
+                    onRegler = { vm.gemRegler(barnet, it) },
+                    onOpdaterPlacering = { vm.bedOmPlacering(barnet) },
+                    onVisKort = { visKort(ctx, it, barnet.navn) },
+                    onNyParring = { vm.nyParring(barnet) },
+                    onOmdoeb = { navn, emoji -> vm.omdoeb(barnet, navn, emoji) },
+                    onFjern = { vm.fjernBarn(barnet); valgtId = null },
+                    onLukFejl = vm::lukFejl,
+                    onTilbage = { valgtId = null },
+                    onKopierRegler = { kopierRegler(ctx) },
+                )
+            }
+            s.startsWith("barn:") -> Box(Modifier.fillMaxSize())
+            else -> {
+                BoernSkaerm(
+                    familie = familie,
+                    brugerNavn = bruger.navn,
+                    boern = t.boern,
+                    nuMs = nuMs,
+                    arbejder = t.arbejder,
+                    fejl = t.fejl,
+                    onBarn = { valgtId = it.id },
+                    onTilfoej = { nytBarn = true },
+                    onIndstillinger = { skaerm = "indstillinger" },
+                    onLukFejl = vm::lukFejl,
+                )
+            }
         }
     }
 

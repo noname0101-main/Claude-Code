@@ -169,7 +169,7 @@ class LogikTest {
         assertEquals(r, reglerFra(somFirestore))
         assertEquals(Regler(), reglerFra(null))
 
-        val s = Status(99L, 75, listOf(AppBrug("com.youtube", "YouTube", 40)), 80, Beskyttelse(true, true, false, true, true), "1.0")
+        val s = Status(99L, 75, listOf(AppBrug("com.youtube", "YouTube", 40)), 80, Beskyttelse(true, true, false, true, true), "1.0", mapOf("2026-12-03" to 95, "2026-12-04" to 75))
         assertEquals(s, statusFra(s.tilMap()))
         assertNull(statusFra(null))
 

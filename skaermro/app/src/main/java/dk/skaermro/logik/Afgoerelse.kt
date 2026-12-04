@@ -80,6 +80,29 @@ fun appMinutterTilbage(regler: Regler, pakke: String, dag: LocalDate, brugtMs: L
     return ((graense + ekstraMinutter(regler, dag)) - (brugtMs / MINUT).toInt()).coerceAtLeast(0)
 }
 
+/**
+ * Advarslen, før tiden er brugt: hvilken grænse det gælder (pakkenavnet eller
+ * "dagen") og hvor mange minutter der er tilbage. null, hvis der er mere end
+ * [foer] minutter tilbage, ingen grænse er, eller tiden allerede er brugt.
+ */
+fun snartBrugt(
+    pakke: String,
+    dag: LocalDate,
+    forbrug: Map<String, Long>,
+    regler: Regler,
+    altidTilladt: Set<String>,
+    foer: Int = 5,
+): Pair<String, Int>? {
+    if (pakke in altidTilladt || pakke in regler.altidTilladte) return null
+    val app = appMinutterTilbage(regler, pakke, dag, forbrug[pakke] ?: 0)
+    val dagen = minutterTilbage(regler, dag, samletForbrug(forbrug, altidTilladt + regler.altidTilladte))
+    return when {
+        app != null && app in 1..foer && (dagen == null || app <= dagen) -> pakke to app
+        dagen != null && dagen in 1..foer -> "dagen" to dagen
+        else -> null
+    }
+}
+
 /** Er sengetiden i gang? Sengetid kan gå hen over midnat (20:30–07:00). */
 fun erSengetid(regler: Regler, tid: LocalTime): Boolean {
     val fra = klokken(regler.sengetidFra) ?: return false

@@ -1,5 +1,8 @@
 package dk.skaermro.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -238,8 +242,11 @@ fun Tidsbjaelke(
     advarVedFuld: Boolean = true,
     hoejde: Dp = 8.dp,
 ) {
+    // Bjælken vokser frem første gang og glider, når tiden ændrer sig.
+    val vokser = remember { Animatable(0f) }
+    LaunchedEffect(andel) { vokser.animateTo(andel.coerceIn(0f, 1f), tween(650, easing = FastOutSlowInEasing)) }
     LinearProgressIndicator(
-        progress = { andel.coerceIn(0f, 1f) },
+        progress = { vokser.value },
         modifier = modifier.fillMaxWidth().height(hoejde),
         color = if (advarVedFuld && andel >= 1f) MaterialTheme.colorScheme.tertiary else farve,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -262,6 +269,9 @@ fun Skaermtidsring(
     midte: @Composable () -> Unit = {},
 ) {
     val spor = MaterialTheme.colorScheme.surfaceContainerHighest
+    // Ringen tegnes rundt første gang, den vises.
+    val tegnet = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { tegnet.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val t = tykkelse.toPx()
@@ -269,15 +279,15 @@ fun Skaermtidsring(
             val stoerrelse = Size(size.width - t, size.height - t)
             val start = Offset(inset, inset)
             drawArc(spor, 0f, 360f, false, start, stoerrelse, style = Stroke(t))
-            val sum = helhed.coerceAtLeast(dele.sumOf { it.first.toDouble() }.toFloat()).coerceAtLeast(0.0001f)
+            val sum = helhed.coerceAtLeast(dele.sumOf { it.first.toDouble() }.toFloat()).coerceAtLeast(0.0001f) / tegnet.value.coerceAtLeast(0.0001f)
             // Lidt luft mellem delene, når der er flere.
             val luft = if (dele.count { it.first > 0f } > 1) 8f else 0f
             var vinkel = -90f
             for ((vaerdi, farve) in dele) {
-                if (vaerdi <= 0f) continue
+                if (vaerdi <= 0f || tegnet.value < 0.03f) continue
                 val sweep = 360f * vaerdi / sum
-                val tegnet = (sweep - luft).coerceAtLeast(0.5f)
-                drawArc(farve, vinkel + luft / 2, tegnet, false, start, stoerrelse, style = Stroke(t, cap = StrokeCap.Round))
+                val bue = (sweep - luft).coerceAtLeast(0.5f)
+                drawArc(farve, vinkel + luft / 2, bue, false, start, stoerrelse, style = Stroke(t, cap = StrokeCap.Round))
                 vinkel += sweep
             }
         }

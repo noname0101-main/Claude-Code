@@ -10,6 +10,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Process
@@ -18,17 +19,21 @@ import android.provider.Telephony
 import android.view.inputmethod.InputMethodManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import dk.skaermro.logik.Brugsbegivenhed
 import dk.skaermro.logik.Brugstype
+import dk.skaermro.logik.MINUT
 import dk.skaermro.logik.forbrugPrApp
 import dk.skaermro.logik.startAfDag
 import dk.skaermro.model.AppInfo
 import dk.skaermro.model.Beskyttelse
 import dk.skaermro.model.Enhed
 import dk.skaermro.model.Placering
+import dk.skaermro.opsaetning.Lager
 import kotlinx.coroutines.tasks.await
+import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 
 /** Det, Skærmro skal vide om barnets telefon. */
@@ -76,16 +81,23 @@ object Telefon {
     )
 
     /** Millisekunder pr. app i dag. Tom, hvis Skærmro ikke har brugsadgang. */
-    fun forbrugIDag(ctx: Context): Map<String, Long> {
-        if (!harBrugsadgang(ctx)) return emptyMap()
+    fun forbrugIDag(ctx: Context): Map<String, Long> =
+        forbrug(ctx, startAfDag(LocalDate.now()), System.currentTimeMillis()) ?: emptyMap()
+
+    /**
+     * Millisekunder pr. app i perioden. null, hvis der ingen målinger er (ingen
+     * brugsadgang, eller Android har allerede slettet dem for en gammel dag).
+     */
+    fun forbrug(ctx: Context, fra: Long, til: Long): Map<String, Long>? {
+        if (!harBrugsadgang(ctx)) return null
         val usm = ctx.getSystemService(UsageStatsManager::class.java)
-        val fra = startAfDag(LocalDate.now())
-        val til = System.currentTimeMillis()
         val liste = ArrayList<Brugsbegivenhed>()
-        val haendelser = usm.queryEvents(fra, til)
+        val haendelser = usm.queryEvents(fra, til) ?: return null
         val e = UsageEvents.Event()
+        var noget = false
         while (haendelser.hasNextEvent()) {
             haendelser.getNextEvent(e)
+            noget = true
             val type = when (e.eventType) {
                 AKTIVITET_FREM -> Brugstype.FREM
                 AKTIVITET_VAEK -> Brugstype.VAEK
@@ -94,8 +106,34 @@ object Telefon {
             } ?: continue
             liste += Brugsbegivenhed(e.packageName ?: "", type, e.timeStamp)
         }
-        return forbrugPrApp(liste, fra, til)
+        return if (noget) forbrugPrApp(liste, fra, til) else null
     }
+
+    /**
+     * Skærmtid i minutter for de seneste 6 dage før i dag. Gamle dage ændrer sig
+     * ikke, så de gemmes og regnes kun ud én gang.
+     */
+    fun tidligereDage(ctx: Context, lager: Lager, altid: Set<String>, idag: LocalDate = LocalDate.now()): Map<String, Int> {
+        val dage = (1L..6L).map { idag.minusDays(it) }
+        val gemt = lager.dagsforbrug.filterKeys { k -> dage.any { it.toString() == k } }.toMutableMap()
+        for (d in dage) {
+            if (d.toString() in gemt) continue
+            val f = forbrug(ctx, startAfDag(d), startAfDag(d.plusDays(1))) ?: continue
+            gemt[d.toString()] = (f.filterKeys { it !in altid }.values.sum() / MINUT).toInt()
+        }
+        if (gemt != lager.dagsforbrug) lager.dagsforbrug = gemt
+        return gemt
+    }
+
+    /** Appens logo som et lille WebP-billede, så forældrene kan se det. */
+    fun ikon(ctx: Context, pakke: String, px: Int = 96): ByteArray? = runCatching {
+        val billede = ctx.packageManager.getApplicationIcon(pakke).toBitmap(px, px, Bitmap.Config.ARGB_8888)
+        ByteArrayOutputStream().use { ud ->
+            val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
+            billede.compress(format, 90, ud)
+            ud.toByteArray()
+        }
+    }.getOrNull()
 
     // UsageEvents.Event: ACTIVITY_RESUMED, ACTIVITY_PAUSED, SCREEN_NON_INTERACTIVE, DEVICE_SHUTDOWN
     private const val AKTIVITET_FREM = 1

@@ -61,4 +61,34 @@ class ValgTest {
         val kopi = File("src/main/assets/firestore.rules").readText()
         assertEquals("Kopiér firebase/firestore.rules til app/src/main/assets/", original, kopi)
     }
+
+    @Test
+    fun `advarslen kommer, når der er 5 minutter eller mindre tilbage`() {
+        val dag = java.time.LocalDate.of(2026, 12, 4)
+        val r = Regler(dagligGraense = 60, appGraenser = mapOf("yt" to 30))
+        // 26 minutter i YouTube: 4 minutter tilbage i appen.
+        assertEquals("yt" to 4, snartBrugt("yt", dag, mapOf("yt" to 26 * MINUT), r, emptySet()))
+        // 20 minutter i YouTube og 36 i spil: 4 tilbage af dagen, før appens grænse.
+        assertEquals("dagen" to 4, snartBrugt("yt", dag, mapOf("yt" to 20 * MINUT, "spil" to 36 * MINUT), r, emptySet()))
+        // Masser af tid tilbage, tiden er brugt, eller appen er altid tilladt: ingen advarsel.
+        assertEquals(null, snartBrugt("yt", dag, mapOf("yt" to 10 * MINUT), r, emptySet()))
+        assertEquals(null, snartBrugt("yt", dag, mapOf("yt" to 30 * MINUT), r, emptySet()))
+        assertEquals(null, snartBrugt("yt", dag, mapOf("yt" to 26 * MINUT), r.copy(altidTilladte = listOf("yt")), emptySet()))
+        // Ekstra tid flytter advarslen.
+        assertEquals(null, snartBrugt("yt", dag, mapOf("yt" to 26 * MINUT), r.medEkstraTid(15, dag), emptySet()))
+    }
+
+    @Test
+    fun `ugen har syv dage med i dag til sidst`() {
+        val idag = java.time.LocalDate.of(2026, 12, 4)
+        val uge = mapOf("2026-12-03" to 90, "2026-12-01" to 30, "2026-11-20" to 999)
+        val dage = dk.skaermro.ui.ugeData(uge, idag, 45)
+        assertEquals(7, dage.size)
+        assertEquals(idag.minusDays(6), dage.first().first)
+        assertEquals(idag to 45, dage.last())
+        assertEquals(90, dage[5].second)
+        assertEquals(null, dage[4].second)
+        // Gennemsnittet er kun for hele dage, der er målt.
+        assertEquals(60, dk.skaermro.ui.gennemsnit(dage, idag))
+    }
 }

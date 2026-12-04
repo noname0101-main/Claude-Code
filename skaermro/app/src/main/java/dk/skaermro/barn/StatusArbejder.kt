@@ -18,6 +18,7 @@ import dk.skaermro.model.HaendelsesType
 import dk.skaermro.model.Status
 import dk.skaermro.opsaetning.Lager
 import dk.skaermro.sky.Sky
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 /**
@@ -54,6 +55,8 @@ class StatusArbejder(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 beskyttelse = beskyttelse,
                 version = BuildConfig.VERSION_NAME,
             )
+            val idag = (forbrug.values.sum() / MINUT).toInt()
+            val medUge = status.copy(uge = Telefon.tidligereDage(ctx, lager, altid) + (LocalDate.now().toString() to idag))
 
             // Nye apps siden sidst
             val kendte = lager.kendteApps
@@ -67,13 +70,28 @@ class StatusArbejder(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             meldBeskyttelse(fid, bid, navn, lager.sidsteBeskyttelse, beskyttelse)
 
             val placering = if (beskyttelse.placering) Telefon.placering(ctx) else null
-            Sky.sendStatus(fid, bid, status, apps.takeIf { it != kendte }, placering)
+            Sky.sendStatus(fid, bid, medUge, apps.takeIf { it != kendte }, placering)
             lager.kendteApps = apps
             lager.sidsteBeskyttelse = beskyttelse
+            sendIkoner(lager, fid, bid, apps.map { it.pakke })
             Result.success()
         } catch (e: Exception) {
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
+    }
+
+    /**
+     * Sender logoerne for de apps, forældrene ikke har fået endnu. Går det galt
+     * (fx fordi familiens sikkerhedsregler er fra før logoerne), prøver vi igen
+     * næste gang, uden at resten af status lider under det.
+     */
+    private suspend fun sendIkoner(lager: Lager, fid: String, bid: String, pakker: List<String>) {
+        val sendt = lager.sendteIkoner(bid)
+        val mangler = pakker.filter { it !in sendt }.take(60)
+        if (mangler.isEmpty()) return
+        val ikoner = mangler.mapNotNull { p -> Telefon.ikon(applicationContext, p)?.let { p to it } }
+        runCatching { Sky.sendIkoner(fid, bid, ikoner) }
+            .onSuccess { lager.gemSendteIkoner(bid, sendt + mangler) }
     }
 
     private suspend fun meldBeskyttelse(fid: String, bid: String, navn: String, foer: Beskyttelse?, nu: Beskyttelse) {

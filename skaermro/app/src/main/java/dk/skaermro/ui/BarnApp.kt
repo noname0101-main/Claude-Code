@@ -20,6 +20,8 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,6 +68,8 @@ data class BarnTilstand(
     val brugtMinutter: Int = 0,
     val apps: List<AppBrug> = emptyList(),
     val forbrug: Map<String, Long> = emptyMap(),
+    /** Skærmtid for de seneste dage ("2026-12-03" → 95), uden i dag. */
+    val uge: Map<String, Int> = emptyMap(),
     val beskyttelse: Beskyttelse = Beskyttelse(),
     val batteriFri: Boolean = false,
     val arbejder: Boolean = false,
@@ -98,6 +102,7 @@ class BarnVM(app: Application) : AndroidViewModel(app) {
                         .map { AppBrug(it.key, Telefon.appNavn(ctx, it.key), (it.value / 60_000).toInt()) }
                         .filter { it.minutter > 0 },
                     forbrug = forbrug,
+                    uge = if (lager.familieId != null) Telefon.tidligereDage(ctx, lager, altid) else emptyMap(),
                     beskyttelse = Telefon.beskyttelse(ctx),
                     batteriFri = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName),
                 )
@@ -169,7 +174,8 @@ fun BarnApp(onTilbage: () -> Unit, vm: BarnVM = viewModel()) {
     }
 
     val idag = LocalDate.now()
-    BarnHjem(
+    val ikoner = remember { TelefonensIkoner(ctx) }
+    CompositionLocalProvider(LocalIkonKilde provides ikoner) { BarnHjem(
         navn = t.navn,
         regler = t.regler,
         brugtMinutter = t.brugtMinutter,
@@ -182,7 +188,9 @@ fun BarnApp(onTilbage: () -> Unit, vm: BarnVM = viewModel()) {
         mangler = t.beskyttelse.mangler,
         onTilladelser = { visTilladelser = true },
         onBedOmTid = { vm.bedOmTid() },
-    )
+        idag = idag,
+        uge = t.uge,
+    ) }
 }
 
 @SuppressLint("BatteryLife")
