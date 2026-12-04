@@ -55,7 +55,7 @@ func (s *Server) account(w http.ResponseWriter, r *http.Request, a *authCtx) {
 }
 
 func (s *Server) verifyRequest(w http.ResponseWriter, r *http.Request, a *authCtx) {
-	if ok, wait := s.rl.verifyUser.allow(a.user.ID); !ok {
+	if ok, wait := s.rl.verifyUser.Allow(a.user.ID); !ok {
 		s.rateLimited(w, wait)
 		return
 	}
@@ -72,7 +72,7 @@ func (s *Server) verifyConfirm(w http.ResponseWriter, r *http.Request, a *authCt
 	if !readJSON(w, r, &in) {
 		return
 	}
-	if ok, wait := s.rl.verifyUser.allow(a.user.ID); !ok {
+	if ok, wait := s.rl.verifyUser.Allow(a.user.ID); !ok {
 		s.rateLimited(w, wait)
 		return
 	}
@@ -94,7 +94,7 @@ func (s *Server) verifyConfirm(w http.ResponseWriter, r *http.Request, a *authCt
 
 // checkPassword verifies the caller's current password (rate limited).
 func (s *Server) checkPassword(w http.ResponseWriter, r *http.Request, a *authCtx, password string) bool {
-	if ok, wait := s.rl.loginEmail.allow(a.user.Email); !ok {
+	if ok, wait := s.rl.loginEmail.Allow(a.user.Email); !ok {
 		s.rateLimited(w, wait)
 		return false
 	}

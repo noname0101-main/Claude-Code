@@ -1,0 +1,13 @@
+{{define "content"}}
+<header class="head"><h1>Audit log</h1><span class="muted">latest 200 entries</span></header>
+<section class="card flush">
+<table>
+  <thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+  <tbody>
+  {{range .Data.Entries}}
+  <tr><td class="muted">{{time .At}}</td><td>{{if .Actor}}{{.Actor}}{{else}}<span class="muted">command line</span>{{end}}</td><td class="mono small">{{.Action}}</td><td>{{.Target}}</td><td class="muted small">{{.Detail}}</td></tr>
+  {{else}}<tr><td colspan="5" class="muted">Nothing recorded yet.</td></tr>{{end}}
+  </tbody>
+</table>
+</section>
+{{end}}

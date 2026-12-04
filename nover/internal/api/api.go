@@ -83,6 +83,12 @@ func New(cfg Config, st *store.Store) *Server {
 		check: newCheckCache()}
 }
 
+// PruneExpired deletes expired and idle sessions and old one-time codes.
+// Run it periodically.
+func (s *Server) PruneExpired(ctx context.Context) error {
+	return s.st.PruneExpired(ctx, s.cfg.SessionIdle)
+}
+
 // Close waits for background work (e-mails) to finish.
 func (s *Server) Close() {
 	s.stop()

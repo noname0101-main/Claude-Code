@@ -67,7 +67,7 @@ func (s *Server) connectionCheck(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "bad_request", "Could not determine your address.")
 		return
 	}
-	if ok, wait := s.rl.checkIP.allow(ip.String()); !ok {
+	if ok, wait := s.rl.checkIP.Allow(ip.String()); !ok {
 		s.rateLimited(w, wait)
 		return
 	}

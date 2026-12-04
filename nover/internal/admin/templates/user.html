@@ -1,0 +1,85 @@
+{{define "content"}}
+{{$u := .Data.U}}{{$csrf := .CSRF}}
+<header class="head"><h1>{{$u.Email}}</h1>
+  {{if $u.DisabledAt}}<span class="pill err">disabled</span>{{end}}
+  {{if $u.EmailVerifiedAt}}<span class="pill online">verified</span>{{else}}<span class="pill muted">unverified</span>{{end}}
+  <span class="pill muted">{{$u.Role}}</span>
+</header>
+<div class="grid2">
+<section class="card">
+  <div class="card-head"><h2>Account</h2></div>
+  <dl class="kv">
+    <dt>ID</dt><dd class="mono">{{$u.ID}}</dd>
+    <dt>Created</dt><dd>{{time $u.CreatedAt}}</dd>
+    <dt>E-mail verified</dt><dd>{{time $u.EmailVerifiedAt}}</dd>
+  </dl>
+  <div class="actions">
+    {{if not $u.EmailVerifiedAt}}<form method="post" action="/admin/users/{{$u.ID}}/verify"><input type="hidden" name="csrf" value="{{$csrf}}"><button class="btn ghost small">Mark verified</button></form>{{end}}
+    <form method="post" action="/admin/users/{{$u.ID}}/signout"><input type="hidden" name="csrf" value="{{$csrf}}"><button class="btn ghost small">Sign out everywhere</button></form>
+    {{if not .Data.Self}}
+      {{if $u.DisabledAt}}
+      <form method="post" action="/admin/users/{{$u.ID}}/enable"><input type="hidden" name="csrf" value="{{$csrf}}"><button class="btn ghost small">Enable</button></form>
+      {{else}}
+      <form method="post" action="/admin/users/{{$u.ID}}/disable"><input type="hidden" name="csrf" value="{{$csrf}}"><button class="btn danger small">Disable</button></form>
+      {{end}}
+      <form method="post" action="/admin/users/{{$u.ID}}/role"><input type="hidden" name="csrf" value="{{$csrf}}">
+        {{if eq $u.Role "admin"}}<input type="hidden" name="role" value="user"><button class="btn ghost small">Remove admin role</button>
+        {{else}}<input type="hidden" name="role" value="admin"><button class="btn ghost small">Make administrator</button>{{end}}
+      </form>
+    {{end}}
+  </div>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Subscription</h2></div>
+  {{with .Data.Sub}}
+  <dl class="kv">
+    <dt>Status</dt><dd><span class="pill {{.Status}}">{{.Status}}</span></dd>
+    <dt>Plan</dt><dd>{{.Plan.Name}} · {{.Plan.MaxDevices}} devices</dd>
+    <dt>Ends</dt><dd>{{if .CurrentPeriodEnd}}{{time .CurrentPeriodEnd}}{{else}}no end date{{end}}</dd>
+    <dt>Source</dt><dd>{{.Source}}{{if .Note}} · {{.Note}}{{end}}</dd>
+  </dl>
+  {{else}}<p class="muted">No subscription. The account cannot connect.</p>{{end}}
+  <form method="post" action="/admin/users/{{$u.ID}}/subscription" class="row">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <label>Plan<select name="plan">{{range .Data.Plans}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+    <label>Status<select name="status"><option value="active">active</option><option value="canceled">canceled</option></select></label>
+    <label>Ends (UTC)<input type="date" name="end" value="{{with .Data.Sub}}{{date .CurrentPeriodEnd}}{{end}}"></label>
+    <label class="grow">Note<input name="note" maxlength="500" placeholder="Reason (stored in the audit log)"></label>
+    <button class="btn primary small">Save</button>
+  </form>
+</section>
+</div>
+<section class="card flush">
+  <div class="card-head pad"><h2>Devices</h2></div>
+  <table>
+    <thead><tr><th>Name</th><th>Platform</th><th>Addresses</th><th>Public key</th><th>Added</th><th></th></tr></thead>
+    <tbody>
+    {{range .Data.Devices}}
+    <tr><td>{{.Name}}</td><td>{{.Platform}}</td><td class="mono small">{{.IPv4}}<br>{{.IPv6}}</td><td class="mono small">{{.PublicKey}}</td><td class="muted">{{time .CreatedAt}}</td>
+      <td><form method="post" action="/admin/devices/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="back" value="/admin/users/{{$u.ID}}"><button class="btn danger small">Remove</button></form></td></tr>
+    {{else}}<tr><td colspan="6" class="muted">No devices.</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+<section class="card flush">
+  <div class="card-head pad"><h2>App sessions</h2></div>
+  <table>
+    <thead><tr><th>Client</th><th>Signed in</th><th>Last used</th><th>Expires</th></tr></thead>
+    <tbody>
+    {{range .Data.Sessions}}<tr><td>{{.ClientName}}</td><td class="muted">{{time .CreatedAt}}</td><td class="muted">{{time .LastUsedAt}}</td><td class="muted">{{time .ExpiresAt}}</td></tr>
+    {{else}}<tr><td colspan="4" class="muted">No active sessions.</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+{{if not .Data.Self}}
+<section class="card danger-zone">
+  <div class="card-head"><h2>Delete account</h2></div>
+  <p class="muted">Deletes the account, its subscription, devices and sessions. This cannot be undone.</p>
+  <form method="post" action="/admin/users/{{$u.ID}}/delete" class="row">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <label class="grow">Type <span class="mono">{{$u.Email}}</span> to confirm<input name="confirm" autocomplete="off" required></label>
+    <button class="btn danger">Delete account</button>
+  </form>
+</section>
+{{end}}
+{{end}}

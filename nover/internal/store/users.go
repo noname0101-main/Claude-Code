@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"crypto/subtle"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -227,6 +228,9 @@ func (s *Store) DeleteSessions(ctx context.Context, userID, keepID string) error
 
 // PruneExpired deletes expired sessions and e-mail codes.
 func (s *Store) PruneExpired(ctx context.Context, idle time.Duration) error {
+	if idle < time.Hour {
+		return fmt.Errorf("store: refusing to prune sessions idle for only %v", idle)
+	}
 	if _, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= now() OR last_used_at <= now() - make_interval(secs => $1)`, idle.Seconds()); err != nil {
 		return err
 	}

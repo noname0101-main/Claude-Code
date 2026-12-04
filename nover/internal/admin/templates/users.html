@@ -1,0 +1,29 @@
+{{define "content"}}
+<header class="head"><h1>Users</h1><span class="muted">{{.Data.P.Total}} total</span></header>
+<form class="search" method="get" action="/admin/users"><input type="search" name="q" value="{{.Data.P.Q}}" placeholder="Search e-mail" aria-label="Search e-mail"><button class="btn ghost">Search</button></form>
+<section class="card flush">
+<table>
+  <thead><tr><th>E-mail</th><th>Role</th><th>Subscription</th><th class="num">Devices</th><th>Created</th><th>State</th></tr></thead>
+  <tbody>
+  {{range .Data.Users}}
+  <tr>
+    <td><a href="/admin/users/{{.ID}}">{{.Email}}</a>{{if not .EmailVerifiedAt}} <span class="pill muted">unverified</span>{{end}}</td>
+    <td>{{.Role}}</td>
+    <td><span class="pill {{.SubStatus}}">{{.SubStatus}}</span> <span class="muted small">{{.PlanName}}</span></td>
+    <td class="num">{{.Devices}}</td>
+    <td class="muted">{{time .CreatedAt}}</td>
+    <td>{{if .DisabledAt}}<span class="pill err">disabled</span>{{else}}<span class="muted">enabled</span>{{end}}</td>
+  </tr>
+  {{else}}<tr><td colspan="6" class="muted">No users found.</td></tr>{{end}}
+  </tbody>
+</table>
+</section>
+{{template "pager" .Data.P}}
+{{end}}
+{{define "pager"}}
+<nav class="pager">
+  {{if .HasPrev}}<a class="btn ghost small" href="?q={{.Q}}&page={{.Prev}}">Previous</a>{{end}}
+  <span class="muted small">Page {{.Page}} of {{.Pages}}</span>
+  {{if .HasNext}}<a class="btn ghost small" href="?q={{.Q}}&page={{.Next}}">Next</a>{{end}}
+</nav>
+{{end}}

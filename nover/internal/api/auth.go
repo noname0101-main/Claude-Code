@@ -133,7 +133,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	}
 	// Counted after validation: only attempts that cost a password hash
 	// (or probe for an existing address) use up the budget.
-	if ok, wait := s.rl.registerIP.allow(s.clientIP(r).String()); !ok {
+	if ok, wait := s.rl.registerIP.Allow(s.clientIP(r).String()); !ok {
 		s.rateLimited(w, wait)
 		return
 	}
@@ -173,11 +173,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email, _ := NormalizeEmail(in.Email)
-	if ok, wait := s.rl.loginIP.allow(s.clientIP(r).String()); !ok {
+	if ok, wait := s.rl.loginIP.Allow(s.clientIP(r).String()); !ok {
 		s.rateLimited(w, wait)
 		return
 	}
-	if ok, wait := s.rl.loginEmail.allow(email); !ok {
+	if ok, wait := s.rl.loginEmail.Allow(email); !ok {
 		s.rateLimited(w, wait)
 		return
 	}
@@ -243,7 +243,7 @@ func (s *Server) resetRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email, valid := NormalizeEmail(in.Email)
-	if ok, wait := s.rl.resetIP.allow(s.clientIP(r).String()); !ok {
+	if ok, wait := s.rl.resetIP.Allow(s.clientIP(r).String()); !ok {
 		s.rateLimited(w, wait)
 		return
 	}
@@ -253,7 +253,7 @@ func (s *Server) resetRequest(w http.ResponseWriter, r *http.Request) {
 	}
 	// Same answer whether or not the account exists; the work happens
 	// after the response so timing reveals nothing either.
-	if ok, _ := s.rl.resetEmail.allow(email); ok {
+	if ok, _ := s.rl.resetEmail.Allow(email); ok {
 		s.background("reset lookup", func(ctx context.Context) error {
 			u, err := s.st.UserByEmail(ctx, email)
 			if errors.Is(err, store.ErrNotFound) {
@@ -281,11 +281,11 @@ func (s *Server) resetConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email, _ := NormalizeEmail(in.Email)
-	if ok, wait := s.rl.confirmIP.allow(s.clientIP(r).String()); !ok {
+	if ok, wait := s.rl.confirmIP.Allow(s.clientIP(r).String()); !ok {
 		s.rateLimited(w, wait)
 		return
 	}
-	if ok, wait := s.rl.confirmEmail.allow(email); !ok {
+	if ok, wait := s.rl.confirmEmail.Allow(email); !ok {
 		s.rateLimited(w, wait)
 		return
 	}

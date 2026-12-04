@@ -266,3 +266,21 @@ func TestAddressPools(t *testing.T) {
 		t.Fatal(p.Capacity())
 	}
 }
+
+func TestPruneKeepsActiveSessions(t *testing.T) {
+	st, _ := testdb.New(t)
+	ctx := context.Background()
+	u, _ := st.CreateUser(ctx, "p@example.com", "hash", "user")
+	if _, err := st.CreateSession(ctx, u.ID, "app", "x", h("tok"), time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.PruneExpired(ctx, 0); err == nil {
+		t.Fatal("prune with zero idle accepted")
+	}
+	if err := st.PruneExpired(ctx, 90*24*time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := st.ListSessions(ctx, u.ID, "app"); len(l) != 1 {
+		t.Fatal("active session pruned")
+	}
+}

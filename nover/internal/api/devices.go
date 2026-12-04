@@ -94,7 +94,7 @@ func (s *Server) createDevice(w http.ResponseWriter, r *http.Request, a *authCtx
 		writeError(w, http.StatusBadRequest, "bad_request", "Invalid public key.")
 		return
 	}
-	if ok, wait := s.rl.deviceUser.allow(a.user.ID); !ok {
+	if ok, wait := s.rl.deviceUser.Allow(a.user.ID); !ok {
 		s.rateLimited(w, wait)
 		return
 	}
