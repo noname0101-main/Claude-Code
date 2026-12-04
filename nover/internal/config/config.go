@@ -33,10 +33,24 @@ const (
 
 // Server is the server configuration file.
 type Server struct {
-	Server ServerSection `toml:"server"`
-	Peers  []ServerPeer  `toml:"peer"`
+	Server  ServerSection   `toml:"server"`
+	Managed *ManagedSection `toml:"managed"`
+	Peers   []ServerPeer    `toml:"peer"`
 
 	PrivateKey core.PrivateKey `toml:"-"`
+}
+
+// ManagedSection is the optional [managed] table: the server takes its
+// peers from the NOVER API and reports heartbeats to it.
+type ManagedSection struct {
+	APIURL            string `toml:"api_url"`
+	NodeTokenFile     string `toml:"node_token_file"`
+	SyncInterval      int    `toml:"sync_interval"`      // seconds, default 15
+	HeartbeatInterval int    `toml:"heartbeat_interval"` // seconds, default 30
+	CAFile            string `toml:"ca_file"`            // extra trusted CA (PEM), optional
+
+	Token string `toml:"-"`
+	CAPEM []byte `toml:"-"`
 }
 
 // ServerSection is the [server] table.
@@ -269,7 +283,50 @@ func LoadServer(path string) (*Server, error) {
 	if err := c.validate(); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	if m := c.Managed; m != nil {
+		if err := m.load(path); err != nil {
+			return nil, fmt.Errorf("%s: [managed] %w", path, err)
+		}
+	}
 	return &c, nil
+}
+
+func (m *ManagedSection) load(cfgPath string) error {
+	if !strings.HasPrefix(m.APIURL, "https://") && !strings.HasPrefix(m.APIURL, "http://127.0.0.1") {
+		return errors.New("api_url must be an https:// URL")
+	}
+	if m.SyncInterval == 0 {
+		m.SyncInterval = 15
+	}
+	if m.HeartbeatInterval == 0 {
+		m.HeartbeatInterval = 30
+	}
+	if m.SyncInterval < 5 || m.SyncInterval > 3600 || m.HeartbeatInterval < 5 || m.HeartbeatInterval > 80 {
+		return errors.New("sync_interval must be 5..3600 and heartbeat_interval 5..80 seconds (the API marks a node offline after 90 s)")
+	}
+	abs := func(f string) string {
+		if f != "" && !filepath.IsAbs(f) {
+			return filepath.Join(filepath.Dir(cfgPath), f)
+		}
+		return f
+	}
+	if m.NodeTokenFile == "" {
+		return errors.New("node_token_file is required")
+	}
+	tok, err := readSecretFile(abs(m.NodeTokenFile))
+	if err != nil {
+		return fmt.Errorf("node_token_file: %w", err)
+	}
+	m.Token = strings.TrimSpace(string(tok))
+	if !strings.HasPrefix(m.Token, "nvn_") || len(m.Token) != 47 {
+		return errors.New("node_token_file does not contain a node token (nvn_...)")
+	}
+	if m.CAFile != "" {
+		if m.CAPEM, err = os.ReadFile(abs(m.CAFile)); err != nil {
+			return fmt.Errorf("ca_file: %w", err)
+		}
+	}
+	return nil
 }
 
 func (c *Server) validate() error {
@@ -351,8 +408,8 @@ func (c *Server) validate() error {
 	if err := validatePadding(s.PadMultiple, s.RandomPadding); err != nil {
 		return err
 	}
-	if len(c.Peers) == 0 {
-		return errors.New("at least one [[peer]] is required")
+	if len(c.Peers) == 0 && c.Managed == nil {
+		return errors.New("at least one [[peer]] (or a [managed] section) is required")
 	}
 	seenKeys := map[core.PublicKey]string{}
 	seenNames := map[string]bool{}

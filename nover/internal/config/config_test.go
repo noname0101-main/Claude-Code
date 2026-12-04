@@ -129,3 +129,42 @@ func TestPrivateKeyFile(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestManagedServerConfig(t *testing.T) {
+	priv, _ := keys(t)
+	dir := t.TempDir()
+	tok := filepath.Join(dir, "node-token")
+	os.WriteFile(tok, []byte("nvn_"+strings.Repeat("a", 43)+"\n"), 0o600)
+	cfg := `
+[server]
+private_key = "` + priv + `"
+address = ["10.64.0.1/10", "fd6e:6f76:6572::1/64"]
+
+[managed]
+api_url = "https://api.example.com"
+node_token_file = "` + tok + `"
+`
+	s, err := LoadServer(writeCfg(t, cfg, 0o600))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Managed.Token != "nvn_"+strings.Repeat("a", 43) || s.Managed.SyncInterval != 15 || s.Managed.HeartbeatInterval != 30 {
+		t.Fatalf("%+v", s.Managed)
+	}
+	if runtime.GOOS != "windows" {
+		os.Chmod(tok, 0o644)
+		if _, err := LoadServer(writeCfg(t, cfg, 0o600)); err == nil {
+			t.Fatal("world-readable node token accepted")
+		}
+		os.Chmod(tok, 0o600)
+	}
+	for _, bad := range []string{
+		strings.Replace(cfg, "https://api.example.com", "http://api.example.com", 1),
+		strings.Replace(cfg, `node_token_file = "`+tok+`"`, "", 1),
+		cfg + "heartbeat_interval = 120\n",
+	} {
+		if _, err := LoadServer(writeCfg(t, bad, 0o600)); err == nil {
+			t.Errorf("accepted:\n%s", bad)
+		}
+	}
+}

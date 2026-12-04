@@ -3,12 +3,16 @@
 package main
 
 import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
 	"os/exec"
@@ -25,6 +29,7 @@ import (
 	"github.com/noname0101-main/Claude-Code/nover/internal/control"
 	"github.com/noname0101-main/Claude-Code/nover/internal/core"
 	"github.com/noname0101-main/Claude-Code/nover/internal/netcfg"
+	"github.com/noname0101-main/Claude-Code/nover/internal/node"
 	"github.com/noname0101-main/Claude-Code/nover/internal/tunnel"
 	"github.com/noname0101-main/Claude-Code/nover/internal/udp"
 )
@@ -48,14 +53,26 @@ const (
 )
 
 type workerConfig struct {
-	Interface     string       `json:"interface"`
-	MTU           int          `json:"mtu"`
-	PadMultiple   int          `json:"pad_multiple"`
-	RandomPadding int          `json:"random_padding"`
-	LogLevel      string       `json:"log_level"`
-	Started       time.Time    `json:"started"`
-	NumUDP        int          `json:"num_udp"`
-	Peers         []workerPeer `json:"peers"`
+	Managed       *workerManaged `json:"managed,omitempty"`
+	Interface     string         `json:"interface"`
+	MTU           int            `json:"mtu"`
+	PadMultiple   int            `json:"pad_multiple"`
+	RandomPadding int            `json:"random_padding"`
+	LogLevel      string         `json:"log_level"`
+	Started       time.Time      `json:"started"`
+	NumUDP        int            `json:"num_udp"`
+	Peers         []workerPeer   `json:"peers"`
+}
+
+// workerManaged carries the [managed] settings (the node token is read by
+// the root parent; the worker cannot read the 0600 file).
+type workerManaged struct {
+	APIURL            string   `json:"api_url"`
+	Token             string   `json:"token"`
+	Pools             []string `json:"pools"`
+	SyncInterval      int      `json:"sync_interval"`
+	HeartbeatInterval int      `json:"heartbeat_interval"`
+	CAPEM             []byte   `json:"ca_pem,omitempty"`
 }
 
 type workerPeer struct {
@@ -143,6 +160,14 @@ func cmdServer(args []string) error {
 		LogLevel:      s.LogLevel,
 		Started:       time.Now(),
 	}
+	if m := cfg.Managed; m != nil {
+		wm := &workerManaged{APIURL: m.APIURL, Token: m.Token, SyncInterval: m.SyncInterval,
+			HeartbeatInterval: m.HeartbeatInterval, CAPEM: m.CAPEM}
+		for _, a := range s.Addresses {
+			wm.Pools = append(wm.Pools, a.Masked().String())
+		}
+		wc.Managed = wm
+	}
 	var pn []netcfg.PeerNet
 	for _, p := range cfg.Peers {
 		wc.Peers = append(wc.Peers, workerPeer{Name: p.Name, PublicKey: p.Key.String(), AllowedIPs: p.AllowedIPs})
@@ -174,7 +199,8 @@ func cmdServer(args []string) error {
 			log.Info("network configuration removed")
 		}
 	}()
-	log.Info("nover server listening", "port", bind.LocalPort(), "interface", tdev.Name(), "peers", len(cfg.Peers))
+	log.Info("nover server listening", "port", bind.LocalPort(), "interface", tdev.Name(), "peers", len(cfg.Peers),
+		"managed", cfg.Managed != nil)
 
 	if cred == nil {
 		lnOwned, bindOwned = false, false
@@ -378,6 +404,7 @@ func runServerEngine(log *slog.Logger, priv *core.PrivateKey, tdev *tunnel.Devic
 		return err
 	}
 	defer dev.Close()
+	var static []core.PeerConfig
 	for _, p := range wc.Peers {
 		key, err := core.ParsePublicKey(p.PublicKey)
 		if err != nil {
@@ -397,14 +424,24 @@ func runServerEngine(log *slog.Logger, priv *core.PrivateKey, tdev *tunnel.Devic
 			}
 			pfx = append(pfx, pp)
 		}
-		if _, err := dev.AddPeer(core.PeerConfig{Name: p.Name, PublicKey: key, AllowedIPs: pfx}); err != nil {
+		pc := core.PeerConfig{Name: p.Name, PublicKey: key, AllowedIPs: pfx}
+		if _, err := dev.AddPeer(pc); err != nil {
 			ln.Close()
 			return fmt.Errorf("peer %q: %w", p.Name, err)
 		}
+		static = append(static, pc)
 	}
 	if err := dev.Start(); err != nil {
 		ln.Close()
 		return err
+	}
+	if wc.Managed != nil {
+		stop, err := startNodeSync(log, dev, wc, static)
+		if err != nil {
+			ln.Close()
+			return err
+		}
+		defer stop()
 	}
 	srv := control.Serve(ln, control.Handler{Interface: wc.Interface, Started: wc.Started, Status: dev.Status}, log)
 	defer srv.Close()
@@ -412,6 +449,50 @@ func runServerEngine(log *slog.Logger, priv *core.PrivateKey, tdev *tunnel.Devic
 	s := <-sigs
 	log.Info("packet engine stopping", "signal", s.String())
 	return nil
+}
+
+// startNodeSync runs the API peer sync and heartbeats (managed mode).
+func startNodeSync(log *slog.Logger, dev *core.Device, wc workerConfig, static []core.PeerConfig) (func(), error) {
+	m := wc.Managed
+	var pools []netip.Prefix
+	for _, s := range m.Pools {
+		p, err := netip.ParsePrefix(s)
+		if err != nil {
+			return nil, fmt.Errorf("managed: pool %q: %w", s, err)
+		}
+		pools = append(pools, p)
+	}
+	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
+	if len(m.CAPEM) > 0 {
+		roots, err := x509.SystemCertPool()
+		if err != nil {
+			roots = x509.NewCertPool()
+		}
+		if !roots.AppendCertsFromPEM(m.CAPEM) {
+			return nil, errors.New("managed: ca_file contains no PEM certificates")
+		}
+		tlsCfg.RootCAs = roots
+	}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.TLSClientConfig = tlsCfg
+	n, err := node.New(node.Options{
+		APIURL: m.APIURL, Token: m.Token, Pools: pools, Static: static,
+		SyncInterval:      time.Duration(m.SyncInterval) * time.Second,
+		HeartbeatInterval: time.Duration(m.HeartbeatInterval) * time.Second,
+		Version:           version, Started: wc.Started, Logger: log.With("component", "node"),
+		Client: &http.Client{Timeout: 20 * time.Second, Transport: tr},
+	}, dev)
+	if err != nil {
+		return nil, fmt.Errorf("managed: %w", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		n.Run(ctx)
+	}()
+	log.Info("managed mode: syncing peers from the API", "api", m.APIURL, "interval_s", m.SyncInterval)
+	return func() { cancel(); <-done }, nil
 }
 
 func cleanupServer(log *slog.Logger) error {

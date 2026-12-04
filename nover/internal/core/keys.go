@@ -80,6 +80,21 @@ func (k PublicKey) IsZero() bool {
 	return subtle.ConstantTimeCompare(k[:], zero[:]) == 1
 }
 
+// Usable reports whether the key is a point a handshake can use: not zero
+// and not of small order (X25519 with any scalar would yield all zeros).
+func (k PublicKey) Usable() bool {
+	if k.IsZero() {
+		return false
+	}
+	var scalar [KeySize]byte
+	if _, err := rand.Read(scalar[:]); err != nil {
+		return false
+	}
+	_, err := curve25519.X25519(scalar[:], k[:])
+	clear(scalar[:])
+	return err == nil
+}
+
 func decodeKey(s string) ([KeySize]byte, error) {
 	var out [KeySize]byte
 	s = strings.TrimSpace(s)

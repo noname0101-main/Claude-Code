@@ -1,15 +1,12 @@
 package api
 
 import (
-	"crypto/rand"
 	"errors"
 	"net/http"
 	"net/netip"
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"golang.org/x/crypto/curve25519"
 
 	"github.com/noname0101-main/Claude-Code/nover/internal/core"
 	"github.com/noname0101-main/Claude-Code/nover/internal/store"
@@ -37,14 +34,7 @@ func (s *Server) toDeviceJSON(d store.Device) deviceJSON {
 // configuration on the nodes.
 func ValidDeviceKey(s string) (string, bool) {
 	k, err := core.ParsePublicKey(strings.TrimSpace(s))
-	if err != nil || k.IsZero() {
-		return "", false
-	}
-	var scalar [32]byte
-	if _, err := rand.Read(scalar[:]); err != nil {
-		return "", false
-	}
-	if _, err := curve25519.X25519(scalar[:], k[:]); err != nil {
+	if err != nil || !k.Usable() {
 		return "", false
 	}
 	return k.String(), true
