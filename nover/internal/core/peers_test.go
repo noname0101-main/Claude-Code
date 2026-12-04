@@ -145,7 +145,7 @@ func TestPeerChurnUnderTraffic(t *testing.T) {
 	_, tunB, privB := extraClient(t, tp, "203.0.113.9:40001")
 	peerB := PeerConfig{PublicKey: privB.PublicKey(), AllowedIPs: []netip.Prefix{netip.PrefixFrom(ipB, 32)}}
 
-	stop := make(chan struct{})     // stops the traffic generator
+	stop := make(chan struct{})      // stops the traffic generator
 	stopDrain := make(chan struct{}) // stops draining the outputs
 	var gen, drains sync.WaitGroup
 	gen.Add(1)

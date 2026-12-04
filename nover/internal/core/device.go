@@ -132,12 +132,12 @@ type Device struct {
 	cookies    *cookieChecker
 	rl         *rateLimiter
 
-	peersMu    sync.Mutex // serialises peer set changes and shutdown
+	peersMu sync.Mutex // serialises peer set changes and shutdown
 	// byte counters of removed peers, so aggregate totals never go backwards
 	retiredRx, retiredTx atomic.Uint64
-	peers      atomic.Pointer[peerSet]
-	clientPeer atomic.Pointer[Peer]
-	indexes    indexTable
+	peers                atomic.Pointer[peerSet]
+	clientPeer           atomic.Pointer[Peer]
+	indexes              indexTable
 
 	mtu         atomic.Int32
 	padMultiple int
