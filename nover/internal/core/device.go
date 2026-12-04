@@ -132,6 +132,9 @@ type Device struct {
 	cookies    *cookieChecker
 	rl         *rateLimiter
 
+	peersMu    sync.Mutex // serialises peer set changes and shutdown
+	// byte counters of removed peers, so aggregate totals never go backwards
+	retiredRx, retiredTx atomic.Uint64
 	peers      atomic.Pointer[peerSet]
 	clientPeer atomic.Pointer[Peer]
 	indexes    indexTable
@@ -278,48 +281,153 @@ func (d *Device) wallTime(mono int64) time.Time {
 	return d.wallEpoch.Add(time.Duration(mono))
 }
 
-// AddPeer registers a peer. Clients must have exactly one peer (the server).
+// AddPeer registers a peer. A client has exactly one peer (the server),
+// added before Start. A server can add peers at any time.
 func (d *Device) AddPeer(pc PeerConfig) (*Peer, error) {
-	if d.started.Load() {
-		return nil, errors.New("device: peers must be added before Start")
+	d.peersMu.Lock()
+	defer d.peersMu.Unlock()
+	if d.role == RoleClient && d.started.Load() {
+		return nil, errors.New("client: the server peer must be added before Start")
 	}
-	if pc.PublicKey.IsZero() {
-		return nil, errors.New("peer: public key required")
-	}
-	if pc.PublicKey.Equal(d.pub) {
-		return nil, errors.New("peer: public key equals our own")
-	}
-	old := d.peers.Load()
-	if _, dup := old.byKey[pc.PublicKey]; dup {
-		return nil, fmt.Errorf("peer %s: duplicate public key", pc.PublicKey.Short())
-	}
-	if d.role == RoleClient {
-		if len(old.list) > 0 {
-			return nil, errors.New("client: exactly one peer (the server) is supported")
-		}
-		if !pc.Endpoint.IsValid() {
-			return nil, errors.New("client: server endpoint required")
-		}
-	}
-	p, err := newPeer(d, pc)
+	added, err := d.applyPeersLocked([]PeerConfig{pc}, nil)
 	if err != nil {
 		return nil, err
 	}
+	return added[0], nil
+}
+
+// RemovePeer (server) removes the peer with the given key and wipes its
+// sessions. It reports whether the peer existed.
+func (d *Device) RemovePeer(k PublicKey) bool {
+	d.peersMu.Lock()
+	defer d.peersMu.Unlock()
+	if d.role != RoleServer || d.peers.Load().byKey[k] == nil {
+		return false
+	}
+	_, err := d.applyPeersLocked(nil, map[PublicKey]bool{k: true})
+	return err == nil
+}
+
+// SetPeers (server) makes the peer set equal to peers. New keys are added
+// and missing ones removed; a peer whose allowed IPs or keepalive changed is
+// replaced (its client reconnects). Untouched peers keep their sessions. On
+// error nothing changes.
+func (d *Device) SetPeers(peers []PeerConfig) (added, removed int, err error) {
+	if d.role != RoleServer {
+		return 0, 0, errors.New("SetPeers: server only")
+	}
+	d.peersMu.Lock()
+	defer d.peersMu.Unlock()
+	old := d.peers.Load()
+	want := make(map[PublicKey]*PeerConfig, len(peers))
+	for i := range peers {
+		pc := &peers[i]
+		if _, dup := want[pc.PublicKey]; dup {
+			return 0, 0, fmt.Errorf("peer %s: duplicate public key", pc.PublicKey.Short())
+		}
+		want[pc.PublicKey] = pc
+	}
+	remove := map[PublicKey]bool{}
+	for _, p := range old.list {
+		pc := want[p.pub]
+		if pc == nil || p.keepalive != pc.PersistentKeepalive || !samePrefixes(p.allowed, pc.AllowedIPs) {
+			remove[p.pub] = true
+		}
+	}
+	var add []PeerConfig
+	for _, pc := range peers {
+		if old.byKey[pc.PublicKey] == nil || remove[pc.PublicKey] {
+			add = append(add, pc)
+		}
+	}
+	if len(add) == 0 && len(remove) == 0 {
+		return 0, 0, nil
+	}
+	if _, err := d.applyPeersLocked(add, remove); err != nil {
+		return 0, 0, err
+	}
+	return len(add), len(remove), nil
+}
+
+func samePrefixes(have []netip.Prefix, want []netip.Prefix) bool {
+	if len(have) != len(want) {
+		return false
+	}
+	a := slices.Clone(have)
+	b := make([]netip.Prefix, len(want))
+	for i, p := range want {
+		b[i] = p.Masked()
+	}
+	cmp := func(x, y netip.Prefix) int {
+		if c := x.Addr().Compare(y.Addr()); c != 0 {
+			return c
+		}
+		return x.Bits() - y.Bits()
+	}
+	slices.SortFunc(a, cmp)
+	slices.SortFunc(b, cmp)
+	return slices.Equal(a, b)
+}
+
+// applyPeersLocked adds and removes peers atomically. d.peersMu is held.
+func (d *Device) applyPeersLocked(add []PeerConfig, remove map[PublicKey]bool) ([]*Peer, error) {
+	if d.closed.Load() {
+		return nil, errors.New("device: closed")
+	}
+	old := d.peers.Load()
+	var fresh []*Peer
+	fail := func(err error) ([]*Peer, error) {
+		for _, p := range fresh {
+			p.wipe()
+		}
+		return nil, err
+	}
+	seen := make(map[PublicKey]bool, len(add))
+	for _, pc := range add {
+		if pc.PublicKey.IsZero() {
+			return fail(errors.New("peer: public key required"))
+		}
+		if pc.PublicKey.Equal(d.pub) {
+			return fail(errors.New("peer: public key equals our own"))
+		}
+		if seen[pc.PublicKey] || (old.byKey[pc.PublicKey] != nil && !remove[pc.PublicKey]) {
+			return fail(fmt.Errorf("peer %s: duplicate public key", pc.PublicKey.Short()))
+		}
+		seen[pc.PublicKey] = true
+		if d.role == RoleClient {
+			if len(old.list)+len(fresh) > 0 {
+				return fail(errors.New("client: exactly one peer (the server) is supported"))
+			}
+			if !pc.Endpoint.IsValid() {
+				return fail(errors.New("client: server endpoint required"))
+			}
+		}
+		p, err := newPeer(d, pc)
+		if err != nil {
+			return fail(err)
+		}
+		fresh = append(fresh, p)
+	}
 	ns := &peerSet{
-		byKey:  make(map[PublicKey]*Peer, len(old.byKey)+1),
-		list:   append(slices.Clone(old.list), p),
-		routes: routeTable{hosts: make(map[netip.Addr]*Peer)},
+		byKey:  make(map[PublicKey]*Peer, len(old.byKey)+len(fresh)),
+		list:   make([]*Peer, 0, len(old.list)+len(fresh)),
+		routes: routeTable{hosts: make(map[netip.Addr]*Peer, len(old.routes.hosts)+len(fresh))},
 	}
-	for k, v := range old.byKey {
-		ns.byKey[k] = v
+	var gone []*Peer
+	for _, p := range old.list {
+		if remove[p.pub] {
+			gone = append(gone, p)
+			continue
+		}
+		ns.list = append(ns.list, p)
 	}
-	ns.byKey[pc.PublicKey] = p
+	ns.list = append(ns.list, fresh...)
 	for _, q := range ns.list {
+		ns.byKey[q.pub] = q
 		for _, pfx := range q.allowed {
-			pfx = pfx.Masked()
 			if pfx.IsSingleIP() {
 				if other, ok := ns.routes.hosts[pfx.Addr()]; ok && other != q {
-					return nil, fmt.Errorf("peer %s: address %s already assigned to %s", p.name, pfx.Addr(), other.name)
+					return fail(fmt.Errorf("peer %s: address %s already assigned to %s", q.name, pfx.Addr(), other.name))
 				}
 				ns.routes.hosts[pfx.Addr()] = q
 			} else {
@@ -329,11 +437,17 @@ func (d *Device) AddPeer(pc PeerConfig) (*Peer, error) {
 	}
 	slices.SortStableFunc(ns.routes.prefixes, func(a, b routeEntry) int { return b.prefix.Bits() - a.prefix.Bits() })
 	d.peers.Store(ns)
-	if d.role == RoleClient {
-		d.clientPeer.Store(p)
-		d.mask = newMasker(pc.PublicKey)
+	if d.role == RoleClient && len(fresh) > 0 {
+		d.clientPeer.Store(fresh[0])
+		d.mask = newMasker(fresh[0].pub)
 	}
-	return p, nil
+	for _, p := range gone {
+		p.shutdown()
+		d.retiredRx.Add(p.rxBytes.Load())
+		d.retiredTx.Add(p.txBytes.Load())
+		d.log.Info("peer removed", "peer", p.name)
+	}
+	return fresh, nil
 }
 
 func (d *Device) peerByKey(k PublicKey) *Peer { return d.peers.Load().byKey[k] }
@@ -350,8 +464,8 @@ func (d *Device) Start() error {
 		d.wgCrypto.Add(1)
 		go d.routineCrypto()
 	}
-	for _, p := range d.peers.Load().list {
-		p.start()
+	if p := d.clientPeer.Load(); p != nil {
+		p.start() // server peers start on their first handshake
 	}
 	hsWorkers := max(1, min(4, d.cfg.Workers/2))
 	for range hsWorkers {
@@ -389,11 +503,15 @@ func (d *Device) Close() error {
 	d.wgReaders.Wait()
 	d.wgBg.Wait()
 	if d.started.Load() {
+		d.peersMu.Lock()
 		close(d.cryptoQ)
 		for _, p := range d.peers.Load().list {
-			close(p.outQ)
-			close(p.inQ)
+			if p.active.Load() {
+				close(p.outQ)
+				close(p.inQ)
+			}
 		}
+		d.peersMu.Unlock()
 		d.wgCrypto.Wait()
 		d.wgSeq.Wait()
 	}
@@ -480,6 +598,41 @@ type Status struct {
 	MTU       int          `json:"mtu"`
 	UnderLoad bool         `json:"under_load"`
 	Peers     []PeerStatus `json:"peers"`
+}
+
+// Stats is an aggregate snapshot, cheap even with many peers. It holds no
+// per-peer data.
+type Stats struct {
+	Peers          int    `json:"peers"`
+	ActivePeers    int    `json:"active_peers"`    // with a handshake in the last 3 minutes
+	ConnectedPeers int    `json:"connected_peers"` // with traffic within their dead-peer timeout
+	RxBytes        uint64 `json:"rx_bytes"`
+	TxBytes        uint64 `json:"tx_bytes"`
+	UnderLoad      bool   `json:"under_load"`
+}
+
+// Stats returns aggregate counters over all peers.
+func (d *Device) Stats() Stats {
+	now := d.now()
+	ps := d.peers.Load()
+	st := Stats{Peers: len(ps.list), UnderLoad: d.underLoadUntil.Load() > now,
+		RxBytes: d.retiredRx.Load(), TxBytes: d.retiredTx.Load()}
+	for _, p := range ps.list {
+		if !p.active.Load() {
+			continue
+		}
+		st.RxBytes += p.rxBytes.Load()
+		st.TxBytes += p.txBytes.Load()
+		if hs := p.lastHandshake.Load(); hs != 0 && time.Duration(now-hs) < RejectAfterTime {
+			st.ActivePeers++
+		}
+		if kp := p.current.Load(); kp != nil && kp.age(now) < RejectAfterTime {
+			if lr := p.lastRecv.Load(); lr != 0 && time.Duration(now-lr) < p.deadAfter() {
+				st.ConnectedPeers++
+			}
+		}
+	}
+	return st
 }
 
 // Status returns a snapshot of the device state.

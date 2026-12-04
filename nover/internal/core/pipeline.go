@@ -289,9 +289,17 @@ func (d *Device) sendBatch(p *Peer, b *batch, stage bool) {
 	for i := 0; i < b.n; i++ {
 		b.elems[i].ctr = base + uint64(i)
 	}
+	if !p.enter() {
+		kp.release()
+		p.dropped.Add(n)
+		d.outPool.put(b)
+		return
+	}
 	select {
 	case p.outQ <- b:
+		p.leave()
 	default:
+		p.leave()
 		kp.release()
 		p.dropped.Add(n)
 		d.outPool.put(b)
@@ -378,6 +386,7 @@ func (d *Device) encryptBatch(b *batch) {
 func (p *Peer) routineSequentialSender() {
 	d := p.dev
 	defer d.wgSeq.Done()
+	defer p.seqWG.Done()
 	for b := range p.outQ {
 		<-b.done
 		k := 0
@@ -571,9 +580,16 @@ func (d *Device) enqueueInbound(p *Peer, b *batch) {
 			b.nacq++
 		}
 	}
+	if !p.enter() {
+		d.releaseAcquired(b)
+		d.inPool.put(b)
+		return
+	}
 	select {
 	case p.inQ <- b:
+		p.leave()
 	default:
+		p.leave()
 		d.releaseAcquired(b)
 		p.dropped.Add(uint64(b.n))
 		d.inPool.put(b)
@@ -610,6 +626,7 @@ func (d *Device) decryptBatch(b *batch) {
 func (p *Peer) routineSequentialReceiver() {
 	d := p.dev
 	defer d.wgSeq.Done()
+	defer p.seqWG.Done()
 	isServer := d.role == RoleServer
 	for b := range p.inQ {
 		<-b.done
@@ -633,6 +650,10 @@ func (p *Peer) routineSequentialReceiver() {
 			lastEP = b.eps[i]
 			rxBytes += uint64(e.n + MessageOverhead)
 			if isServer && p.next.Load() == kp {
+				// The endpoint moves only with authenticated data, never
+				// with a bare initiation (which anyone could replay from
+				// another address).
+				p.setEndpoint(b.eps[i])
 				p.promoteNext(kp)
 			}
 			pt := e.buf[headerSize : headerSize+e.n]

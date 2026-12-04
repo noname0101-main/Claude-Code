@@ -154,10 +154,19 @@ func (d *Device) handleInitiation(msg []byte, src netip.AddrPort) {
 	copy(out[total-macSize:total], m[:])
 	d.mask.mask(out[:total])
 
-	if old := p.next.Swap(kp); old != nil {
+	p.hsMu.Lock()
+	if p.removed.Load() || d.closed.Load() {
+		p.hsMu.Unlock()
+		d.indexes.remove(idx, kp, nil)
+		kp.wipe()
+		return
+	}
+	p.activateLocked()
+	old := p.next.Swap(kp)
+	p.hsMu.Unlock()
+	if old != nil {
 		d.retire(old)
 	}
-	p.setEndpoint(src)
 	d.sendRaw(out[:total], src)
 	p.lastSent.Store(d.now())
 	d.log.Debug("handshake response sent", "peer", p.name)

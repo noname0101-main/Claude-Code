@@ -32,7 +32,9 @@ func (d *Device) routineTimers() {
 		case <-t.C:
 			now := d.now()
 			for _, p := range d.peers.Load().list {
-				d.tickPeer(p, now)
+				if p.active.Load() {
+					d.tickPeer(p, now)
+				}
 			}
 			d.reapGraveyard(false)
 		}

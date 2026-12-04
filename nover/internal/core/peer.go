@@ -46,11 +46,19 @@ type Peer struct {
 	rxPackets, txPackets atomic.Uint64
 	dropped              atomic.Uint64
 
-	outQ     chan *batch
-	inQ      chan *batch
-	staged   chan *batch
+	// Queues and sequential goroutines exist only once the peer is active:
+	// server peers are activated on their first handshake, so registered
+	// but idle peers cost little more than their keys.
+	active  atomic.Bool
+	removed atomic.Bool
+	users   atomic.Int32 // goroutines currently enqueueing batches
+	seqWG   sync.WaitGroup
+	outQ    chan *batch
+	inQ     chan *batch
+
+	staged   chan *batch // client only
 	flushing atomic.Bool // a goroutine is moving staged batches to the send queue
-	probeAck chan uint32
+	probeAck chan uint32 // client only
 }
 
 func newPeer(d *Device, pc PeerConfig) (*Peer, error) {
@@ -64,10 +72,6 @@ func newPeer(d *Device, pc PeerConfig) (*Peer, error) {
 		pub:       pc.PublicKey,
 		mac1Key:   hashConcat(labelMAC1, pc.PublicKey[:]),
 		keepalive: pc.PersistentKeepalive,
-		outQ:      make(chan *batch, peerQueueLen),
-		inQ:       make(chan *batch, peerQueueLen),
-		staged:    make(chan *batch, stagedBatches),
-		probeAck:  make(chan uint32, maxProbes+1),
 	}
 	for _, a := range pc.AllowedIPs {
 		if !a.IsValid() {
@@ -79,6 +83,8 @@ func newPeer(d *Device, pc PeerConfig) (*Peer, error) {
 		return nil, fmt.Errorf("peer %s: %w", name, err)
 	}
 	if d.role == RoleClient {
+		p.staged = make(chan *batch, stagedBatches)
+		p.probeAck = make(chan uint32, maxProbes+1)
 		p.preHash = preMessageHash(pc.PublicKey)
 		p.cookieGen = newCookieGenerator(pc.PublicKey)
 		ep := pc.Endpoint
@@ -96,10 +102,56 @@ func (p *Peer) Name() string { return p.name }
 func (p *Peer) SetEndpoint(ep netip.AddrPort) { p.setEndpoint(ep) }
 
 func (p *Peer) start() {
+	p.hsMu.Lock()
+	p.activateLocked()
+	p.hsMu.Unlock()
+}
+
+// activateLocked allocates the peer's queues and starts its sequential
+// goroutines. The caller holds p.hsMu.
+func (p *Peer) activateLocked() {
+	if p.active.Load() || p.removed.Load() {
+		return
+	}
 	d := p.dev
+	p.outQ = make(chan *batch, peerQueueLen)
+	p.inQ = make(chan *batch, peerQueueLen)
 	d.wgSeq.Add(2)
+	p.seqWG.Add(2)
 	go p.routineSequentialSender()
 	go p.routineSequentialReceiver()
+	p.active.Store(true)
+}
+
+// enter must succeed before a batch is put on the peer's queues; leave is
+// called afterwards. Once a peer is removed, enter fails, so the queues can
+// be closed safely as soon as no goroutine is inside.
+func (p *Peer) enter() bool {
+	p.users.Add(1)
+	if !p.active.Load() || p.removed.Load() {
+		p.users.Add(-1)
+		return false
+	}
+	return true
+}
+
+func (p *Peer) leave() { p.users.Add(-1) }
+
+// shutdown stops a peer that was taken out of the peer set: it refuses new
+// batches, drains and stops its goroutines and wipes its keys.
+func (p *Peer) shutdown() {
+	p.hsMu.Lock()
+	p.removed.Store(true)
+	p.hsMu.Unlock()
+	for p.users.Load() != 0 {
+		time.Sleep(20 * time.Microsecond)
+	}
+	if p.active.Load() {
+		close(p.outQ)
+		close(p.inQ)
+		p.seqWG.Wait()
+	}
+	p.wipe()
 }
 
 // setEndpoint records the peer's latest authenticated source address
