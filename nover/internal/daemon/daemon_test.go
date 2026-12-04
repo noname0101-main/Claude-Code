@@ -40,7 +40,8 @@ func (f *fakeSession) KillSwitch() bool {
 	defer f.mu.Unlock()
 	return f.cfg.KillSwitch && !f.closed
 }
-func (f *fakeSession) Close() error { f.mu.Lock(); f.closed = true; f.mu.Unlock(); return nil }
+func (f *fakeSession) Close() error   { f.mu.Lock(); f.closed = true; f.mu.Unlock(); return nil }
+func (f *fakeSession) isClosed() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.closed }
 func (f *fakeSession) set(connected bool) {
 	f.mu.Lock()
 	f.connected = connected
@@ -144,6 +145,13 @@ func (e *env) start() {
 	t.Cleanup(func() { c.Close(); ln.Close(); d.Close() })
 }
 
+// held reads the persisted kill switch hold under the daemon's lock.
+func (e *env) held() bool {
+	e.d.mu.Lock()
+	defer e.d.mu.Unlock()
+	return e.d.st.KillSwitchHeld
+}
+
 func (e *env) session() *fakeSession {
 	e.t.Helper()
 	select {
@@ -227,7 +235,10 @@ func TestLoginConnectVerifyDisconnect(t *testing.T) {
 	// The private key never leaves noverd: only the public key is on the API.
 	u, _ := e.st.UserByEmail(context.Background(), "user@example.com")
 	devs, _ := e.st.ListDevices(context.Background(), u.ID)
-	if len(devs) != 1 || devs[0].PublicKey != e.d.priv.PublicKey().String() {
+	e.d.mu.Lock()
+	pub := e.d.priv.PublicKey().String()
+	e.d.mu.Unlock()
+	if len(devs) != 1 || devs[0].PublicKey != pub {
 		t.Fatal("device key mismatch")
 	}
 
@@ -258,7 +269,7 @@ func TestLoginConnectVerifyDisconnect(t *testing.T) {
 
 	e.call("disconnect", nil)
 	e.waitState("disconnected")
-	if !sess.closed {
+	if !sess.isClosed() {
 		t.Fatal("session not closed")
 	}
 }
@@ -276,7 +287,7 @@ func TestVerificationFailureIsNotProtected(t *testing.T) {
 		t.Fatal(s)
 	}
 	time.Sleep(50 * time.Millisecond)
-	if !sess.closed {
+	if !sess.isClosed() {
 		t.Fatal("failed session left up (no kill switch hold)")
 	}
 	if e.checks.Load() != 2 {
@@ -307,16 +318,16 @@ func TestDropReconnectAndKillSwitchHold(t *testing.T) {
 	sess.set(false)
 	e.waitState("reconnecting")
 	s := e.waitState("error")
-	if s["kill_switch_active"] != true || sess.closed {
+	if s["kill_switch_active"] != true || sess.isClosed() {
 		t.Fatal("kill switch released after an unexpected drop:", s)
 	}
-	if !e.d.st.KillSwitchHeld {
+	if !e.held() {
 		t.Fatal("hold not persisted")
 	}
 	// Only disconnect releases it.
 	e.call("disconnect", nil)
 	e.waitState("disconnected")
-	if !sess.closed || e.d.st.KillSwitchHeld {
+	if !sess.isClosed() || e.held() {
 		t.Fatal("disconnect did not release the kill switch")
 	}
 }
@@ -324,7 +335,9 @@ func TestDropReconnectAndKillSwitchHold(t *testing.T) {
 func TestStatePersistsAndLogout(t *testing.T) {
 	e := newEnv(t)
 	e.mustCall("register", map[string]any{"email": "p@example.com", "password": "a long password"})
+	e.d.mu.Lock()
 	id := e.d.st.DeviceID
+	e.d.mu.Unlock()
 	// The state file holds the session and key; a restarted daemon is
 	// still signed in with the same device.
 	e.d.Close()
