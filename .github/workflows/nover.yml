@@ -199,6 +199,7 @@ jobs:
           foreach ($lang in 'en', 'da') {
             $dir = Join-Path (Get-Location) "screenshots-out/$lang"
             $p = Start-Process -FilePath (Join-Path $build 'Nover.exe') -ArgumentList '--screenshots', $dir, '--screenshot-language', $lang -PassThru
+            $null = $p.Handle  # without this, ExitCode stays empty after the process ends
             if (-not $p.WaitForExit(180000)) { $p.Kill(); $failures += "timeout ($lang)" }
             elseif ($p.ExitCode -ne 0) { $failures += "exit code $($p.ExitCode) ($lang)" }
             Get-Content "$dir/screenshots.log" -ErrorAction SilentlyContinue

@@ -8,185 +8,186 @@
     xmlns:vm="using:Nover.Core.ViewModels">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel
-            MaxWidth="760"
-            Padding="40,24,40,40"
-            Spacing="20">
+        <h:CenteredColumn ColumnMaxWidth="760">
+            <StackPanel
+                Padding="40,24,40,40"
+                Spacing="20">
 
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Style="{StaticResource NoverTitleTextStyle}" Text="{l:Loc Key=Account_Title}" />
-                <ProgressRing
-                    Grid.Column="1"
-                    Width="18"
-                    Height="18"
-                    VerticalAlignment="Center"
-                    Foreground="{StaticResource NoverTextPrimaryBrush}"
-                    IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
-                <Button
-                    Grid.Column="2"
-                    Command="{x:Bind ViewModel.LoadCommand}"
-                    Content="{l:Loc Key=Common_Refresh}"
-                    Style="{StaticResource NoverSecondaryButtonStyle}" />
-            </Grid>
-
-            <TextBlock
-                Style="{StaticResource NoverErrorTextStyle}"
-                Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
-
-            <!-- Account and subscription (from the API through noverd) -->
-            <Border Style="{StaticResource NoverCardStyle}">
-                <Grid ColumnSpacing="24" RowSpacing="18">
+                <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <TextBlock Style="{StaticResource NoverSecondaryTextStyle}" Text="{l:Loc Key=Account_Email}" />
-                    <StackPanel
+                    <TextBlock Style="{StaticResource NoverTitleTextStyle}" Text="{l:Loc Key=Account_Title}" />
+                    <ProgressRing
                         Grid.Column="1"
-                        Orientation="Horizontal"
-                        Spacing="10">
-                        <TextBlock
-                            IsTextSelectionEnabled="True"
-                            Style="{StaticResource NoverBodyTextStyle}"
-                            Text="{x:Bind ViewModel.Email, Mode=OneWay}" />
-                        <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind h:Ui.VisibleIfText(ViewModel.EmailStatusText), Mode=OneWay}">
-                            <TextBlock FontSize="12" Text="{x:Bind ViewModel.EmailStatusText, Mode=OneWay}" />
-                        </Border>
-                    </StackPanel>
-
-                    <TextBlock
-                        Grid.Row="1"
-                        Style="{StaticResource NoverSecondaryTextStyle}"
-                        Text="{l:Loc Key=Account_Subscription}" />
-                    <TextBlock
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        Foreground="{x:Bind h:Ui.Brush(ViewModel.SubscriptionColor), Mode=OneWay}"
-                        Style="{StaticResource NoverBodyTextStyle}"
-                        Text="{x:Bind ViewModel.SubscriptionText, Mode=OneWay}" />
-
-                    <TextBlock
-                        Grid.Row="2"
-                        Style="{StaticResource NoverSecondaryTextStyle}"
-                        Text="{l:Loc Key=Account_Plan}" />
-                    <TextBlock
-                        Grid.Row="2"
-                        Grid.Column="1"
-                        Style="{StaticResource NoverBodyTextStyle}"
-                        Text="{x:Bind ViewModel.PlanText, Mode=OneWay}" />
-
-                    <TextBlock
-                        Grid.Row="3"
-                        Style="{StaticResource NoverSecondaryTextStyle}"
-                        Text="{x:Bind ViewModel.PeriodEndCaption, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.HasPeriodEnd, Mode=OneWay}" />
-                    <TextBlock
-                        Grid.Row="3"
-                        Grid.Column="1"
-                        Style="{StaticResource NoverBodyTextStyle}"
-                        Text="{x:Bind ViewModel.PeriodEndText, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.HasPeriodEnd, Mode=OneWay}" />
+                        Width="18"
+                        Height="18"
+                        VerticalAlignment="Center"
+                        Foreground="{StaticResource NoverTextPrimaryBrush}"
+                        IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+                    <Button
+                        Grid.Column="2"
+                        Command="{x:Bind ViewModel.LoadCommand}"
+                        Content="{l:Loc Key=Common_Refresh}"
+                        Style="{StaticResource NoverSecondaryButtonStyle}" />
                 </Grid>
-            </Border>
 
-            <!-- Devices -->
-            <Border Style="{StaticResource NoverCardStyle}">
-                <StackPanel Spacing="14">
-                    <Grid>
+                <TextBlock
+                    Style="{StaticResource NoverErrorTextStyle}"
+                    Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+
+                <!-- Account and subscription (from the API through noverd) -->
+                <Border Style="{StaticResource NoverCardStyle}">
+                    <Grid ColumnSpacing="24" RowSpacing="18">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource NoverSubtitleTextStyle}" Text="{l:Loc Key=Account_Devices}" />
-                        <TextBlock
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Style="{StaticResource NoverSecondaryTextStyle}" Text="{l:Loc Key=Account_Email}" />
+                        <StackPanel
                             Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource NoverCaptionTextStyle}"
-                            Text="{x:Bind ViewModel.DevicesSummary, Mode=OneWay}" />
+                            Orientation="Horizontal"
+                            Spacing="10">
+                            <TextBlock
+                                IsTextSelectionEnabled="True"
+                                Style="{StaticResource NoverBodyTextStyle}"
+                                Text="{x:Bind ViewModel.Email, Mode=OneWay}" />
+                            <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind h:Ui.VisibleIfText(ViewModel.EmailStatusText), Mode=OneWay}">
+                                <TextBlock FontSize="12" Text="{x:Bind ViewModel.EmailStatusText, Mode=OneWay}" />
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock
+                            Grid.Row="1"
+                            Style="{StaticResource NoverSecondaryTextStyle}"
+                            Text="{l:Loc Key=Account_Subscription}" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Foreground="{x:Bind h:Ui.Brush(ViewModel.SubscriptionColor), Mode=OneWay}"
+                            Style="{StaticResource NoverBodyTextStyle}"
+                            Text="{x:Bind ViewModel.SubscriptionText, Mode=OneWay}" />
+
+                        <TextBlock
+                            Grid.Row="2"
+                            Style="{StaticResource NoverSecondaryTextStyle}"
+                            Text="{l:Loc Key=Account_Plan}" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            Style="{StaticResource NoverBodyTextStyle}"
+                            Text="{x:Bind ViewModel.PlanText, Mode=OneWay}" />
+
+                        <TextBlock
+                            Grid.Row="3"
+                            Style="{StaticResource NoverSecondaryTextStyle}"
+                            Text="{x:Bind ViewModel.PeriodEndCaption, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.HasPeriodEnd, Mode=OneWay}" />
+                        <TextBlock
+                            Grid.Row="3"
+                            Grid.Column="1"
+                            Style="{StaticResource NoverBodyTextStyle}"
+                            Text="{x:Bind ViewModel.PeriodEndText, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.HasPeriodEnd, Mode=OneWay}" />
                     </Grid>
+                </Border>
 
-                    <TextBlock
-                        Style="{StaticResource NoverSecondaryTextStyle}"
-                        Text="{l:Loc Key=Account_Loading}"
-                        Visibility="{x:Bind h:Ui.VisibleUnless(ViewModel.IsLoading, ViewModel.DevicesLoaded), Mode=OneWay}" />
+                <!-- Devices -->
+                <Border Style="{StaticResource NoverCardStyle}">
+                    <StackPanel Spacing="14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource NoverSubtitleTextStyle}" Text="{l:Loc Key=Account_Devices}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoverCaptionTextStyle}"
+                                Text="{x:Bind ViewModel.DevicesSummary, Mode=OneWay}" />
+                        </Grid>
 
-                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.Devices}">
-                        <ItemsRepeater.Layout>
-                            <StackLayout Spacing="0" />
-                        </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DeviceItemViewModel">
-                                <Grid
-                                    Padding="0,12"
-                                    BorderBrush="{StaticResource NoverBorderBrush}"
-                                    BorderThickness="0,1,0,0"
-                                    ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <TextBlock Style="{StaticResource NoverBodyTextStyle}" Text="{x:Bind Name}" />
-                                            <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsThisDevice}">
-                                                <TextBlock FontSize="12" Text="{l:Loc Key=Account_ThisDevice}" />
-                                            </Border>
+                        <TextBlock
+                            Style="{StaticResource NoverSecondaryTextStyle}"
+                            Text="{l:Loc Key=Account_Loading}"
+                            Visibility="{x:Bind h:Ui.VisibleUnless(ViewModel.IsLoading, ViewModel.DevicesLoaded), Mode=OneWay}" />
+
+                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Devices}">
+                            <ItemsRepeater.Layout>
+                                <StackLayout Spacing="0" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DeviceItemViewModel">
+                                    <Grid
+                                        Padding="0,12"
+                                        BorderBrush="{StaticResource NoverBorderBrush}"
+                                        BorderThickness="0,1,0,0"
+                                        ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <TextBlock Style="{StaticResource NoverBodyTextStyle}" Text="{x:Bind Name}" />
+                                                <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsThisDevice}">
+                                                    <TextBlock FontSize="12" Text="{l:Loc Key=Account_ThisDevice}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind PlatformText}" />
+                                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="·" />
+                                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind AddedText}" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                Foreground="{StaticResource NoverTextTertiaryBrush}"
+                                                Style="{StaticResource NoverCaptionTextStyle}"
+                                                Text="{l:Loc Key=Account_ThisDeviceHint}"
+                                                Visibility="{x:Bind IsThisDevice}" />
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind PlatformText}" />
-                                            <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="·" />
-                                            <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind AddedText}" />
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Orientation="Horizontal"
+                                            Spacing="10"
+                                            Visibility="{x:Bind h:Ui.Collapsed(IsThisDevice)}">
+                                            <ProgressRing
+                                                Width="16"
+                                                Height="16"
+                                                Foreground="{StaticResource NoverTextPrimaryBrush}"
+                                                IsActive="{x:Bind IsRemoving, Mode=OneWay}"
+                                                Visibility="{x:Bind IsRemoving, Mode=OneWay}" />
+                                            <Button
+                                                AutomationProperties.Name="{x:Bind RemoveLabel}"
+                                                Command="{x:Bind RemoveCommand}"
+                                                Content="{l:Loc Key=Account_RemoveDevice}"
+                                                Style="{StaticResource NoverSecondaryButtonStyle}" />
                                         </StackPanel>
-                                        <TextBlock
-                                            Foreground="{StaticResource NoverTextTertiaryBrush}"
-                                            Style="{StaticResource NoverCaptionTextStyle}"
-                                            Text="{l:Loc Key=Account_ThisDeviceHint}"
-                                            Visibility="{x:Bind IsThisDevice}" />
-                                    </StackPanel>
-                                    <StackPanel
-                                        Grid.Column="1"
-                                        VerticalAlignment="Center"
-                                        Orientation="Horizontal"
-                                        Spacing="10"
-                                        Visibility="{x:Bind h:Ui.Collapsed(IsThisDevice)}">
-                                        <ProgressRing
-                                            Width="16"
-                                            Height="16"
-                                            Foreground="{StaticResource NoverTextPrimaryBrush}"
-                                            IsActive="{x:Bind IsRemoving, Mode=OneWay}"
-                                            Visibility="{x:Bind IsRemoving, Mode=OneWay}" />
-                                        <Button
-                                            AutomationProperties.Name="{x:Bind RemoveLabel}"
-                                            Command="{x:Bind RemoveCommand}"
-                                            Content="{l:Loc Key=Account_RemoveDevice}"
-                                            Style="{StaticResource NoverSecondaryButtonStyle}" />
-                                    </StackPanel>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
-                </StackPanel>
-            </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+                </Border>
 
-            <Button
-                HorizontalAlignment="Left"
-                Command="{x:Bind ViewModel.SignOutCommand}"
-                Content="{l:Loc Key=Account_SignOut}"
-                Style="{StaticResource NoverSecondaryButtonStyle}" />
-        </StackPanel>
+                <Button
+                    HorizontalAlignment="Left"
+                    Command="{x:Bind ViewModel.SignOutCommand}"
+                    Content="{l:Loc Key=Account_SignOut}"
+                    Style="{StaticResource NoverSecondaryButtonStyle}" />
+            </StackPanel>
+        </h:CenteredColumn>
     </ScrollViewer>
 </UserControl>

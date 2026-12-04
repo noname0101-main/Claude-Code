@@ -87,6 +87,22 @@ internal static class ScreenshotRunner
             await Task.Delay(2000);
             problems += await CaptureAsync(window, directory, "account", log);
 
+            // A wide window: pages are capped and centred, and must still fit.
+            window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1456, 900));
+            await Task.Delay(1500);
+            problems += await CaptureAsync(window, directory, "wide_account", log);
+            await daemon.PushStateAsync(TestData.State(
+                "connected", isProtected: true, server: server, since: since, exitIp: "203.0.113.10",
+                killSwitchActive: true, rx: 48_300_000, tx: 6_200_000, tunnelIpv4: "10.64.0.2"));
+            shell.ShowDashboardCommand.Execute(null);
+            await Task.Delay(1500);
+            problems += await CaptureAsync(window, directory, "wide_dashboard_connected", log);
+            shell.ShowServersCommand.Execute(null);
+            await Task.Delay(1200);
+            problems += await CaptureAsync(window, directory, "wide_servers", log);
+            window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1040, 720));
+            await Task.Delay(1200);
+
             await daemon.PushStateAsync(TestData.State("disconnected", loggedIn: false));
             await WaitAsync(() => shell.IsSignedOut, "signed out");
             await Task.Delay(1500);

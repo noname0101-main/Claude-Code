@@ -7,247 +7,248 @@
     xmlns:l="using:Nover.App.Helpers"
     xmlns:vm="using:Nover.Core.ViewModels">
 
-    <Grid
-        MaxWidth="920"
-        Padding="40,24,40,0"
-        RowSpacing="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <h:CenteredColumn ColumnMaxWidth="920">
+        <Grid
+            Padding="40,24,40,0"
+            RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <!-- Title, last update, refresh -->
-        <Grid ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="4">
-                <TextBlock Style="{StaticResource NoverTitleTextStyle}" Text="{l:Loc Key=Servers_Title}" />
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Servers_Updated}" />
-                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind ViewModel.UpdatedText, Mode=OneWay}" />
-                </StackPanel>
-            </StackPanel>
-            <ProgressRing
-                Grid.Column="1"
-                Width="18"
-                Height="18"
-                VerticalAlignment="Center"
-                Foreground="{StaticResource NoverTextPrimaryBrush}"
-                IsActive="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}"
-                Visibility="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}" />
-            <Button
-                Grid.Column="2"
-                VerticalAlignment="Center"
-                Command="{x:Bind ViewModel.RefreshCommand}"
-                Content="{l:Loc Key=Common_Refresh}"
-                Style="{StaticResource NoverSecondaryButtonStyle}" />
-        </Grid>
-
-        <!-- Search and sort -->
-        <Grid Grid.Row="1" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBox
-                PlaceholderText="{l:Loc Key=Servers_SearchPlaceholder}"
-                Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock
-                x:Name="SortLabel"
-                Grid.Column="1"
-                VerticalAlignment="Center"
-                Style="{StaticResource NoverCaptionTextStyle}"
-                Text="{l:Loc Key=Servers_Sort}" />
-            <ComboBox
-                Grid.Column="2"
-                MinWidth="150"
-                AutomationProperties.LabeledBy="{x:Bind SortLabel}"
-                ItemsSource="{x:Bind ViewModel.SortOptions}"
-                SelectedItem="{x:Bind ViewModel.SelectedSort, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:SortOption">
-                        <TextBlock Text="{x:Bind Name}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </Grid>
-
-        <!-- Recommended server -->
-        <Button
-            Grid.Row="2"
-            Padding="16,12"
-            AutomationProperties.LabeledBy="{x:Bind RecommendedTitleText}"
-            Background="{StaticResource NoverCardBrush}"
-            Command="{x:Bind ViewModel.ConnectRecommendedCommand}"
-            CornerRadius="10"
-            Style="{StaticResource NoverGhostButtonStyle}"
-            Visibility="{x:Bind ViewModel.HasRecommended, Mode=OneWay}">
-            <Grid ColumnSpacing="14">
+            <!-- Title, last update, refresh -->
+            <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon
-                    VerticalAlignment="Center"
-                    FontSize="18"
-                    Glyph="&#xE945;" />
-                <StackPanel Grid.Column="1" Spacing="2">
-                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Servers_RecommendedRow}" />
-                    <TextBlock
-                        x:Name="RecommendedTitleText"
-                        Style="{StaticResource NoverSubtitleTextStyle}"
-                        Text="{x:Bind ViewModel.RecommendedTitle, Mode=OneWay}" />
-                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind ViewModel.RecommendedDetail, Mode=OneWay}" />
+                <StackPanel Spacing="4">
+                    <TextBlock Style="{StaticResource NoverTitleTextStyle}" Text="{l:Loc Key=Servers_Title}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Servers_Updated}" />
+                        <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind ViewModel.UpdatedText, Mode=OneWay}" />
+                    </StackPanel>
                 </StackPanel>
-                <TextBlock
+                <ProgressRing
+                    Grid.Column="1"
+                    Width="18"
+                    Height="18"
+                    VerticalAlignment="Center"
+                    Foreground="{StaticResource NoverTextPrimaryBrush}"
+                    IsActive="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}" />
+                <Button
                     Grid.Column="2"
                     VerticalAlignment="Center"
-                    Foreground="{x:Bind h:Ui.Brush(ViewModel.RecommendedMarkerColor), Mode=OneWay}"
-                    Style="{StaticResource NoverBodyTextStyle}"
-                    Text="{x:Bind ViewModel.RecommendedMarkerText, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.IsRecommendedCurrent, Mode=OneWay}" />
+                    Command="{x:Bind ViewModel.RefreshCommand}"
+                    Content="{l:Loc Key=Common_Refresh}"
+                    Style="{StaticResource NoverSecondaryButtonStyle}" />
             </Grid>
-        </Button>
 
-        <TextBlock
-            Grid.Row="3"
-            Style="{StaticResource NoverErrorTextStyle}"
-            Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-            Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+            <!-- Search and sort -->
+            <Grid Grid.Row="1" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    PlaceholderText="{l:Loc Key=Servers_SearchPlaceholder}"
+                    Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock
+                    x:Name="SortLabel"
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource NoverCaptionTextStyle}"
+                    Text="{l:Loc Key=Servers_Sort}" />
+                <ComboBox
+                    Grid.Column="2"
+                    MinWidth="150"
+                    AutomationProperties.LabeledBy="{x:Bind SortLabel}"
+                    ItemsSource="{x:Bind ViewModel.SortOptions}"
+                    SelectedItem="{x:Bind ViewModel.SelectedSort, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SortOption">
+                            <TextBlock Text="{x:Bind Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
 
-        <TextBlock
-            Grid.Row="4"
-            Margin="0,48,0,0"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Top"
-            Style="{StaticResource NoverSecondaryTextStyle}"
-            Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
-            Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+            <!-- Recommended server -->
+            <Button
+                Grid.Row="2"
+                Padding="16,12"
+                AutomationProperties.LabeledBy="{x:Bind RecommendedTitleText}"
+                Background="{StaticResource NoverCardBrush}"
+                Command="{x:Bind ViewModel.ConnectRecommendedCommand}"
+                CornerRadius="10"
+                Style="{StaticResource NoverGhostButtonStyle}"
+                Visibility="{x:Bind ViewModel.HasRecommended, Mode=OneWay}">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon
+                        VerticalAlignment="Center"
+                        FontSize="18"
+                        Glyph="&#xE945;" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Servers_RecommendedRow}" />
+                        <TextBlock
+                            x:Name="RecommendedTitleText"
+                            Style="{StaticResource NoverSubtitleTextStyle}"
+                            Text="{x:Bind ViewModel.RecommendedTitle, Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind ViewModel.RecommendedDetail, Mode=OneWay}" />
+                    </StackPanel>
+                    <TextBlock
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Foreground="{x:Bind h:Ui.Brush(ViewModel.RecommendedMarkerColor), Mode=OneWay}"
+                        Style="{StaticResource NoverBodyTextStyle}"
+                        Text="{x:Bind ViewModel.RecommendedMarkerText, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsRecommendedCurrent, Mode=OneWay}" />
+                </Grid>
+            </Button>
 
-        <!-- Groups (favourites first, then countries); every value comes from noverd -->
-        <ScrollViewer
-            Grid.Row="4"
-            Padding="0,0,12,24"
-            HorizontalScrollBarVisibility="Disabled"
-            HorizontalScrollMode="Disabled"
-            VerticalScrollBarVisibility="Auto">
-            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Groups}">
-                <ItemsRepeater.Layout>
-                    <StackLayout Spacing="20" />
-                </ItemsRepeater.Layout>
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ServerGroupViewModel">
-                        <StackPanel Spacing="6">
-                            <StackPanel
-                                Margin="4,0,0,2"
-                                Orientation="Horizontal"
-                                Spacing="10">
-                                <TextBlock Style="{StaticResource NoverSubtitleTextStyle}" Text="{x:Bind Title}" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource NoverCaptionTextStyle}"
-                                    Text="{x:Bind Subtitle}" />
+            <TextBlock
+                Grid.Row="3"
+                Style="{StaticResource NoverErrorTextStyle}"
+                Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+
+            <TextBlock
+                Grid.Row="4"
+                Margin="0,48,0,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Style="{StaticResource NoverSecondaryTextStyle}"
+                Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+
+            <!-- Groups (favourites first, then countries); every value comes from noverd -->
+            <ScrollViewer
+                Grid.Row="4"
+                Padding="0,0,12,24"
+                HorizontalScrollBarVisibility="Disabled"
+                HorizontalScrollMode="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <ItemsRepeater ItemsSource="{x:Bind ViewModel.Groups}">
+                    <ItemsRepeater.Layout>
+                        <StackLayout Spacing="20" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ServerGroupViewModel">
+                            <StackPanel Spacing="6">
+                                <StackPanel
+                                    Margin="4,0,0,2"
+                                    Orientation="Horizontal"
+                                    Spacing="10">
+                                    <TextBlock Style="{StaticResource NoverSubtitleTextStyle}" Text="{x:Bind Title}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource NoverCaptionTextStyle}"
+                                        Text="{x:Bind Subtitle}" />
+                                </StackPanel>
+                                <ItemsRepeater ItemsSource="{x:Bind Items}">
+                                    <ItemsRepeater.Layout>
+                                        <StackLayout Spacing="2" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ServerItemViewModel">
+                                            <Grid ColumnSpacing="4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button
+                                                    Padding="12,10"
+                                                    AutomationProperties.Name="{x:Bind ConnectLabel}"
+                                                    Command="{x:Bind ConnectCommand}"
+                                                    Style="{StaticResource NoverGhostButtonStyle}">
+                                                    <Grid ColumnSpacing="14">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="84" />
+                                                            <ColumnDefinition Width="64" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Style="{StaticResource NoverCountryBadgeStyle}">
+                                                            <TextBlock Style="{StaticResource NoverCountryBadgeTextStyle}" Text="{x:Bind Badge}" />
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock
+                                                                Style="{StaticResource NoverBodyTextStyle}"
+                                                                Text="{x:Bind City}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                TextWrapping="NoWrap" />
+                                                            <TextBlock
+                                                                Style="{StaticResource NoverCaptionTextStyle}"
+                                                                Text="{x:Bind Country}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                TextWrapping="NoWrap" />
+                                                        </StackPanel>
+                                                        <StackPanel
+                                                            Grid.Column="2"
+                                                            VerticalAlignment="Center"
+                                                            Orientation="Horizontal"
+                                                            Spacing="6">
+                                                            <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsCurrent, Mode=OneWay}">
+                                                                <TextBlock
+                                                                    FontSize="12"
+                                                                    Foreground="{x:Bind h:Ui.Brush(CurrentColor), Mode=OneWay}"
+                                                                    Text="{x:Bind CurrentText, Mode=OneWay}" />
+                                                            </Border>
+                                                            <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsSelected, Mode=OneWay}">
+                                                                <TextBlock FontSize="12" Text="{l:Loc Key=Servers_Selected}" />
+                                                            </Border>
+                                                            <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsRecommended}">
+                                                                <TextBlock
+                                                                    FontSize="12"
+                                                                    Foreground="{StaticResource NoverTextSecondaryBrush}"
+                                                                    Text="{l:Loc Key=Servers_SortRecommended}" />
+                                                            </Border>
+                                                            <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind HasStatus}">
+                                                                <TextBlock
+                                                                    FontSize="12"
+                                                                    Foreground="{StaticResource NoverWarningBrush}"
+                                                                    Text="{x:Bind StatusText}" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                                            <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Servers_Latency}" />
+                                                            <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind LatencyText}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                                                            <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Servers_Load}" />
+                                                            <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind LoadText}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Button>
+                                                <Button
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{x:Bind FavoriteLabel}"
+                                                    Command="{x:Bind ToggleFavoriteCommand}"
+                                                    Style="{StaticResource NoverIconButtonStyle}">
+                                                    <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.StarGlyph(IsFavorite), Mode=OneWay}" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
                             </StackPanel>
-                            <ItemsRepeater ItemsSource="{x:Bind Items}">
-                                <ItemsRepeater.Layout>
-                                    <StackLayout Spacing="2" />
-                                </ItemsRepeater.Layout>
-                                <ItemsRepeater.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ServerItemViewModel">
-                                        <Grid ColumnSpacing="4">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Button
-                                                Padding="12,10"
-                                                AutomationProperties.Name="{x:Bind ConnectLabel}"
-                                                Command="{x:Bind ConnectCommand}"
-                                                Style="{StaticResource NoverGhostButtonStyle}">
-                                                <Grid ColumnSpacing="14">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="84" />
-                                                        <ColumnDefinition Width="64" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <Border Style="{StaticResource NoverCountryBadgeStyle}">
-                                                        <TextBlock Style="{StaticResource NoverCountryBadgeTextStyle}" Text="{x:Bind Badge}" />
-                                                    </Border>
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock
-                                                            Style="{StaticResource NoverBodyTextStyle}"
-                                                            Text="{x:Bind City}"
-                                                            TextTrimming="CharacterEllipsis"
-                                                            TextWrapping="NoWrap" />
-                                                        <TextBlock
-                                                            Style="{StaticResource NoverCaptionTextStyle}"
-                                                            Text="{x:Bind Country}"
-                                                            TextTrimming="CharacterEllipsis"
-                                                            TextWrapping="NoWrap" />
-                                                    </StackPanel>
-                                                    <StackPanel
-                                                        Grid.Column="2"
-                                                        VerticalAlignment="Center"
-                                                        Orientation="Horizontal"
-                                                        Spacing="6">
-                                                        <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsCurrent, Mode=OneWay}">
-                                                            <TextBlock
-                                                                FontSize="12"
-                                                                Foreground="{x:Bind h:Ui.Brush(CurrentColor), Mode=OneWay}"
-                                                                Text="{x:Bind CurrentText, Mode=OneWay}" />
-                                                        </Border>
-                                                        <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsSelected, Mode=OneWay}">
-                                                            <TextBlock FontSize="12" Text="{l:Loc Key=Servers_Selected}" />
-                                                        </Border>
-                                                        <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsRecommended}">
-                                                            <TextBlock
-                                                                FontSize="12"
-                                                                Foreground="{StaticResource NoverTextSecondaryBrush}"
-                                                                Text="{l:Loc Key=Servers_SortRecommended}" />
-                                                        </Border>
-                                                        <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind HasStatus}">
-                                                            <TextBlock
-                                                                FontSize="12"
-                                                                Foreground="{StaticResource NoverWarningBrush}"
-                                                                Text="{x:Bind StatusText}" />
-                                                        </Border>
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                                                        <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Servers_Latency}" />
-                                                        <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind LatencyText}" />
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                                                        <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Servers_Load}" />
-                                                        <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind LoadText}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Button>
-                                            <Button
-                                                Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                AutomationProperties.Name="{x:Bind FavoriteLabel}"
-                                                Command="{x:Bind ToggleFavoriteCommand}"
-                                                Style="{StaticResource NoverIconButtonStyle}">
-                                                <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.StarGlyph(IsFavorite), Mode=OneWay}" />
-                                            </Button>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsRepeater.ItemTemplate>
-                            </ItemsRepeater>
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-            </ItemsRepeater>
-        </ScrollViewer>
-    </Grid>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </ScrollViewer>
+        </Grid>
+    </h:CenteredColumn>
 </UserControl>
