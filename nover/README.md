@@ -26,7 +26,7 @@ contains no WireGuard code.
 | API (`nover-api`) | `cmd/nover-api`, `internal/api`, `internal/store` | Implemented: accounts (argon2id), sessions, e-mail verification, password reset, devices, servers, favourites, subscriptions (granted manually), node API, connection check. |
 | Admin dashboard | `internal/admin` | Implemented: users, devices, servers, subscriptions, audit log. |
 | Client service (`noverd`) | `cmd/noverd`, `internal/daemon` | Implemented for Windows and Linux; end-to-end tested on Linux. |
-| Windows app (WinUI 3) | `apps/windows` | See [DEVELOPMENT.md](DEVELOPMENT.md) for build and test status. |
+| Windows app (WinUI 3) | `apps/windows` | Implemented; core unit tested, built in CI on Windows; not yet run on a Windows desktop. |
 | Android app (Compose) | `apps/android` | Built and unit tested; not yet run on a device. |
 | Self-hosted CLI | `cmd/nover` | `nover up` / `nover server` without accounts ([docs/SELF-HOSTED.md](docs/SELF-HOSTED.md)). |
 

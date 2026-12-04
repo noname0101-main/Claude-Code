@@ -30,6 +30,8 @@ func installService() error {
 }
 func uninstallService() error { return errors.New("on Linux, disable the noverd systemd unit") }
 
+func stopServiceCommand() error { return errors.New("on Linux, stop the noverd systemd unit") }
+
 func requireAdmin() error {
 	if os.Geteuid() != 0 {
 		return errors.New("noverd must run as root (it configures the network)")

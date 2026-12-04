@@ -138,6 +138,6 @@ is `/run/nover/daemon.sock` (root and group `nover`).
 | Client ↔ API | HTTPS with normal certificate validation (Android: system CAs only). Plain HTTP only to loopback/private hosts in development builds. |
 | Node ↔ API | HTTPS; node token (`nvn_…`, hashed in the database) read by the root parent from a `0600` file and handed to the engine over a pipe. |
 | Client ↔ node | NOVER protocol: Noise IK mutual authentication, ChaCha20-Poly1305, replay window, cookies under load. |
-| App ↔ noverd | Local pipe/socket ACL; the app checks that the pipe server runs as LocalSystem before sending credentials. |
+| App ↔ noverd | Local pipe/socket ACL; before sending credentials the Windows app checks that the pipe is served by LocalSystem (or, when Windows hides that, by a SYSTEM-owned pipe in session 0) and by the installed `noverd.exe` ([SECURITY.md](../SECURITY.md#client-service-and-apps)). |
 | Admin ↔ dashboard | Listens on `127.0.0.1` by default (reach it through an SSH tunnel); separate admin sessions, CSRF tokens, strict CSP, no JavaScript. |
 | Packet engine | Runs as `nobody` with no capabilities and `no_new_privs`; the root parent parses no network input. |

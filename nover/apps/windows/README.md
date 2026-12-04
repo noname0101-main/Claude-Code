@@ -101,8 +101,8 @@ Windows-only.
 
 The installer:
 - requires administrator rights and installs into `C:\Program Files\NOVER`;
-- closes the app and removes an existing `NoverService` before copying files. noverd refuses `install` while the service exists, and a running service locks `noverd.exe`;
-- runs `noverd.exe install` and reports a failure instead of hiding it;
+- closes the app and stops an existing `NoverService` (`noverd.exe stop`) before copying files, because a running service locks `noverd.exe`;
+- runs `noverd.exe install`, which creates the service or points the existing one at the new files, and starts it. A failure is reported instead of hidden;
 - offers "Start NOVER when I sign in to Windows" (off by default). This runs `Nover.exe --enable-startup` as the user who started setup;
 - adds a Start menu shortcut.
 

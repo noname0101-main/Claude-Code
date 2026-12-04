@@ -4,7 +4,8 @@
 // controls it over a local channel (docs/IPC.md).
 //
 //	noverd run        run in the foreground (systemd, or for debugging)
-//	noverd install    install and start the Windows service
+//	noverd install    install (or update) and start the Windows service
+//	noverd stop       stop the Windows service, e.g. before replacing its files
 //	noverd uninstall  stop and remove the Windows service
 //	noverd cleanup    remove network changes left by a killed service
 //	noverd version    print the version
@@ -42,7 +43,8 @@ const usageText = `noverd: the NOVER VPN client service.
 
 Usage:
   noverd run [-state FILE] [-socket PATH] [-log-level LEVEL] [-api URL]
-  noverd install      install and start the Windows service
+  noverd install      install (or update) and start the Windows service
+  noverd stop         stop the Windows service, e.g. before replacing its files
   noverd uninstall    stop and remove the Windows service
   noverd cleanup      remove routes/firewall/DNS left by a killed service
   noverd version
@@ -72,6 +74,8 @@ func main() {
 		}
 	case "install":
 		err = installService()
+	case "stop":
+		err = stopServiceCommand()
 	case "uninstall":
 		err = uninstallService()
 	case "cleanup":

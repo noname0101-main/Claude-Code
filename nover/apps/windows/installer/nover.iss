@@ -8,8 +8,8 @@
 ;
 ; What it does:
 ;   * installs the app, noverd.exe and wintun.dll into {autopf}\NOVER (admin rights required);
-;   * on an upgrade, closes the app and removes the old service first, so the files are not in use;
-;   * runs "noverd.exe install" (registers NoverService and starts it);
+;   * on an upgrade, closes the app and stops the service first, so the files are not in use;
+;   * runs "noverd.exe install" (registers or updates NoverService and starts it);
 ;   * optionally turns on "Start with Windows" for the user who started setup;
 ;   * on uninstall runs "Nover.exe --uninstall-cleanup" and "noverd.exe uninstall".
 
@@ -103,11 +103,12 @@ Filename: "{app}\{#ServiceExeName}"; Parameters: "uninstall"; Flags: runhidden w
 Type: filesandordirs; Name: "{commonappdata}\NOVER"
 
 [Code]
-// Before files are copied: close the app and remove an existing service, so that
-// Nover.exe, noverd.exe and wintun.dll are not in use. "noverd.exe install" refuses
-// to run while NoverService exists, so an upgrade must remove it first. The service
-// is removed with the new noverd.exe (extracted to {tmp}); it only talks to the
-// service manager, so this works wherever an older version was installed.
+// Before files are copied: close the app and stop an existing service, so that
+// Nover.exe, noverd.exe and wintun.dll are not in use. The service is stopped with
+// the new noverd.exe (extracted to {tmp}); it only talks to the service manager, so
+// this works wherever an older version was installed. The service itself, its
+// settings and noverd's state stay; "noverd.exe install" afterwards points it at
+// the new files and starts it.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
@@ -115,11 +116,12 @@ begin
   Result := '';
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM {#AppExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   ExtractTemporaryFile('{#ServiceExeName}');
-  // Exit code 1 ("not installed") is expected on a first install.
-  Exec(ExpandConstant('{tmp}\{#ServiceExeName}'), 'uninstall', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  // Succeeds (and does nothing) on a first install.
+  Exec(ExpandConstant('{tmp}\{#ServiceExeName}'), 'stop', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
-// After files are copied: register and start NoverService from {app}.
+// After files are copied: register NoverService for {app}\noverd.exe (or update
+// the existing one) and start it.
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;

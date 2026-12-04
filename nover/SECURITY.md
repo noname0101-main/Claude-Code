@@ -175,8 +175,17 @@ system routes; on desktop the kill switch blocks those.
   privileged. The app runs as the user and talks to it over a named pipe
   whose ACL allows SYSTEM and Administrators full access and interactive
   users read/write; remote clients are rejected. `noverd` refuses to start
-  if another process already holds the pipe name, and the app checks that
-  the pipe's server process runs as LocalSystem before it sends anything.
+  if another process already holds the pipe name. Before it sends anything,
+  the app checks the process serving the pipe: its account must be
+  LocalSystem. Windows usually does not let a standard user read a
+  LocalSystem process's account; then the pipe must be owned by SYSTEM or
+  Administrators and be served from session 0 (the services session), which
+  a non-administrator cannot arrange. An installed app also requires the
+  server to be the `noverd.exe` next to it. Otherwise it shows "The NOVER
+  service could not be verified" and sends nothing. Because interactive
+  users have write access, they can open further instances of the pipe;
+  such an instance is served from their own session and account, so the
+  check rejects it. These checks have not yet been exercised on Windows.
 * **Linux:** `noverd` runs as root; its socket is `0660` root:`nover`.
 * Anyone who may use the pipe or socket (any interactive user on Windows,
   members of `nover` on Linux) can connect, disconnect, sign in and sign

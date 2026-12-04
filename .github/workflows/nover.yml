@@ -143,3 +143,30 @@ jobs:
           name: nover-android-debug
           path: nover/apps/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+  windows:
+    name: Windows (Go tests, noverd, app build and tests)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - name: Go tests on Windows (no database)
+        shell: pwsh
+        run: go test -count=1 ./...
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      # Restore, Release build, Nover.Core tests, self-contained publish of the
+      # WinUI app, and noverd.exe. The installer needs wintun.dll and Inno
+      # Setup, so it is not built here.
+      - name: Windows app (apps/windows/build.ps1)
+        shell: pwsh
+        run: ./apps/windows/build.ps1 -BuildService
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nover-windows-x64
+          path: nover/apps/windows/out/
+          if-no-files-found: error

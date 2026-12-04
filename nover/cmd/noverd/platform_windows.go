@@ -20,10 +20,11 @@ import (
 )
 
 const (
-	serviceName      = "NoverService"
-	serviceDisplay   = "NOVER VPN Service"
-	defaultInterface = "NOVER"
-	platform         = "windows"
+	serviceName        = "NoverService"
+	serviceDisplay     = "NOVER VPN Service"
+	serviceDescription = "Runs NOVER VPN connections for the NOVER app."
+	defaultInterface   = "NOVER"
+	platform           = "windows"
 	// SYSTEM and Administrators: full control. Interactive users: read and
 	// write (the app runs as the signed-in user). Network logons are not
 	// interactive, and winio rejects remote clients.
@@ -141,6 +142,9 @@ type nopCloser struct{ io.Writer }
 
 func (nopCloser) Close() error { return nil }
 
+// installService registers NoverService for this noverd.exe and starts it.
+// If the service exists (an upgrade, or the program moved), it is stopped and
+// its configuration is replaced, keeping noverd's state.
 func installService() error {
 	if err := requireAdmin(); err != nil {
 		return err
@@ -154,21 +158,43 @@ func installService() error {
 		return err
 	}
 	defer m.Disconnect()
-	if s, err := m.OpenService(serviceName); err == nil {
-		s.Close()
-		return fmt.Errorf("%s is already installed", serviceName)
+
+	s, err := m.OpenService(serviceName)
+	if err == nil {
+		defer s.Close()
+		if err := stopService(s); err != nil {
+			return err
+		}
+		cfg, err := s.Config()
+		if err != nil {
+			return err
+		}
+		// Quoted: an unquoted path with spaces lets Windows try
+		// "C:\Program.exe" first.
+		cfg.BinaryPathName = windows.EscapeArg(exe)
+		cfg.ServiceType = windows.SERVICE_WIN32_OWN_PROCESS
+		cfg.StartType = mgr.StartAutomatic
+		cfg.ErrorControl = mgr.ErrorNormal
+		cfg.ServiceStartName = "LocalSystem"
+		cfg.DisplayName = serviceDisplay
+		cfg.Description = serviceDescription
+		if err := s.UpdateConfig(cfg); err != nil {
+			return fmt.Errorf("update %s: %w", serviceName, err)
+		}
+	} else {
+		// CreateService quotes the path itself.
+		s, err = m.CreateService(serviceName, exe, mgr.Config{
+			DisplayName:  serviceDisplay,
+			Description:  serviceDescription,
+			StartType:    mgr.StartAutomatic,
+			ServiceType:  windows.SERVICE_WIN32_OWN_PROCESS,
+			ErrorControl: mgr.ErrorNormal,
+		})
+		if err != nil {
+			return err
+		}
+		defer s.Close()
 	}
-	s, err := m.CreateService(serviceName, exe, mgr.Config{
-		DisplayName:  serviceDisplay,
-		Description:  "Runs NOVER VPN connections for the NOVER app.",
-		StartType:    mgr.StartAutomatic,
-		ServiceType:  windows.SERVICE_WIN32_OWN_PROCESS,
-		ErrorControl: mgr.ErrorNormal,
-	})
-	if err != nil {
-		return err
-	}
-	defer s.Close()
 	_ = s.SetRecoveryActions([]mgr.RecoveryAction{
 		{Type: mgr.ServiceRestart, Delay: 3 * time.Second},
 		{Type: mgr.ServiceRestart, Delay: 10 * time.Second},
@@ -178,6 +204,56 @@ func installService() error {
 		return fmt.Errorf("installed, but the service did not start: %w", err)
 	}
 	fmt.Println("NOVER service installed and started.")
+	return nil
+}
+
+// stopServiceCommand stops NoverService if it is installed, so that its
+// files can be replaced. Not being installed is not an error.
+func stopServiceCommand() error {
+	if err := requireAdmin(); err != nil {
+		return err
+	}
+	m, err := mgr.Connect()
+	if err != nil {
+		return err
+	}
+	defer m.Disconnect()
+	s, err := m.OpenService(serviceName)
+	if err != nil {
+		fmt.Printf("%s is not installed.\n", serviceName)
+		return nil
+	}
+	defer s.Close()
+	if err := stopService(s); err != nil {
+		return err
+	}
+	fmt.Println("NOVER service stopped.")
+	return nil
+}
+
+// stopService asks the service to stop and waits up to 30 seconds for it.
+func stopService(s *mgr.Service) error {
+	st, err := s.Query()
+	if err != nil {
+		return err
+	}
+	if st.State == svc.Stopped {
+		return nil
+	}
+	if st.State != svc.StopPending {
+		if st, err = s.Control(svc.Stop); err != nil {
+			return fmt.Errorf("stop %s: %w", serviceName, err)
+		}
+	}
+	for deadline := time.Now().Add(30 * time.Second); st.State != svc.Stopped; {
+		if time.Now().After(deadline) {
+			return fmt.Errorf("%s did not stop within 30 seconds", serviceName)
+		}
+		time.Sleep(500 * time.Millisecond)
+		if st, err = s.Query(); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -195,13 +271,8 @@ func uninstallService() error {
 		return fmt.Errorf("%s is not installed", serviceName)
 	}
 	defer s.Close()
-	if st, err := s.Control(svc.Stop); err == nil {
-		for i := 0; i < 60 && st.State != svc.Stopped; i++ {
-			time.Sleep(500 * time.Millisecond)
-			if st, err = s.Query(); err != nil {
-				break
-			}
-		}
+	if err := stopService(s); err != nil {
+		return err
 	}
 	if err := s.Delete(); err != nil {
 		return err

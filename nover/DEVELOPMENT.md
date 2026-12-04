@@ -74,11 +74,14 @@ NOVER_API_BASE=https://api.example.com scripts/build.sh   # production noverd
 | `sudo scripts/e2e-managed.sh` | The service: API over verified TLS with PostgreSQL, a managed node, a production `noverd`. Sign-up, device registration, `no_subscription`, connect → verified, exit IP, **no packet outside the tunnel** (counted on the router), server loss → reconnecting with the kill switch blocking, recovery with re-verification, client IP absent from the node log, disconnect cleanup, logout removing the device. |
 | `cd apps/android && ./gradlew testDebugUnitTest lintDebug` | Android unit tests (state machine with virtual time, verification, API client against a mock server, input validation, sealing), lint, and a render of every main screen in English and Danish (Paparazzi). |
 | `cd apps/android && ./gradlew recordPaparazziDebug` | Rewrites the screen images in `app/src/test/snapshots/images` (dashboard in each state, servers, settings, sign-in). They are rendered on the JVM with test data, not taken on a device. |
-| Windows | See `apps/windows/README.md`. |
+| `cd apps/windows && dotnet test tests/Nover.Core.Tests` | The Windows app's core (runs on any OS with the .NET 8 SDK): IPC client against a fake `noverd`, line framing, view models and their state rules, input validation, pipe-server trust policy, localisation completeness. |
+| `apps/windows/build.ps1` (Windows) | Restore, Release build, the tests above, and a self-contained publish of the WinUI app; `-BuildService` adds `noverd.exe`, `-Installer` the Inno Setup installer. |
 
 CI (`.github/workflows/nover.yml`) runs gofmt, `go vet` for Linux, Windows
 and macOS, staticcheck, the race tests against PostgreSQL, govulncheck,
-both namespace tests and the cross-compiled builds.
+both namespace tests, the cross-compiled builds, the Android build with its
+tests and lint, and on a Windows runner the Go tests and `build.ps1
+-BuildService` (app build, tests, publish, `noverd.exe`).
 
 ## Status
 
@@ -102,6 +105,11 @@ both namespace tests and the cross-compiled builds.
   switch, latency measurement, settings, IPC.
 * Android app: sign-in/up, password reset, servers, favourites, dashboard
   states, settings, account and devices, VpnService with the Go engine.
+* Windows app (WinUI 3): sign-in/up, password reset, dashboard states,
+  servers and favourites, settings, account and devices, tray icon,
+  notifications, English and Danish. It controls `noverd` over the pipe and
+  verifies the pipe server first. Installer script (Inno Setup) that
+  installs or updates the service.
 * Tests and CI as above; deployment files for the API, node, DNS resolver
   and `noverd`.
 
