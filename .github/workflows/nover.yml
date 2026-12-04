@@ -1,0 +1,108 @@
+name: NOVER
+
+on:
+  push:
+    paths: ["nover/**", ".github/workflows/nover.yml"]
+  pull_request:
+    paths: ["nover/**", ".github/workflows/nover.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: nover
+
+jobs:
+  go:
+    name: Go (lint, unit and integration tests)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nover
+          POSTGRES_PASSWORD: nover-dev
+          POSTGRES_DB: nover_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nover" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: go vet (linux, windows, darwin)
+        run: |
+          go vet ./...
+          GOOS=windows go vet ./...
+          GOOS=darwin go vet ./...
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - name: tests (race detector, real PostgreSQL)
+        env:
+          NOVER_TEST_DATABASE_URL: postgres://nover:nover-dev@127.0.0.1:5432/nover_test
+        run: go test -race -count=1 ./...
+
+  vulncheck:
+    name: Dependency audit (govulncheck)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  e2e:
+    name: End-to-end (network namespaces)
+    runs-on: ubuntu-24.04
+    needs: go
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nover
+          POSTGRES_PASSWORD: nover-dev
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nover" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - name: tools
+        run: sudo apt-get update && sudo apt-get install -y nftables iperf3 postgresql-client jq
+      - name: build once as the runner user
+        run: go build ./...
+      - name: tunnel, kill switch and cleanup (scripts/netns-test.sh)
+        run: sudo env "PATH=$PATH" "GOCACHE=$(go env GOCACHE)" "GOMODCACHE=$(go env GOMODCACHE)" ./scripts/netns-test.sh
+      - name: managed stack (scripts/e2e-managed.sh)
+        run: sudo env "PATH=$PATH" "GOCACHE=$(go env GOCACHE)" "GOMODCACHE=$(go env GOMODCACHE)" ./scripts/e2e-managed.sh
+
+  binaries:
+    name: Binaries
+    runs-on: ubuntu-24.04
+    needs: go
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - run: ./scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nover-binaries
+          path: nover/dist/
+          if-no-files-found: error

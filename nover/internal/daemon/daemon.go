@@ -221,11 +221,6 @@ func (d *Daemon) requireAPI() error {
 	return nil
 }
 
-func now() *string {
-	s := time.Now().UTC().Format(time.RFC3339)
-	return &s
-}
-
 func timePtr(t time.Time) *string {
 	if t.IsZero() {
 		return nil
