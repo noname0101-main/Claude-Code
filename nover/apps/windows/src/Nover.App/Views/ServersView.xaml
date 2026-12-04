@@ -110,9 +110,9 @@
                 <TextBlock
                     Grid.Column="2"
                     VerticalAlignment="Center"
-                    Foreground="{StaticResource NoverSuccessBrush}"
+                    Foreground="{x:Bind h:Ui.Brush(ViewModel.RecommendedMarkerColor), Mode=OneWay}"
                     Style="{StaticResource NoverBodyTextStyle}"
-                    Text="{l:Loc Key=Servers_Current}"
+                    Text="{x:Bind ViewModel.RecommendedMarkerText, Mode=OneWay}"
                     Visibility="{x:Bind ViewModel.IsRecommendedCurrent, Mode=OneWay}" />
             </Grid>
         </Button>
@@ -136,6 +136,7 @@
         <ScrollViewer
             Grid.Row="4"
             Padding="0,0,12,24"
+            HorizontalScrollBarVisibility="Disabled"
             HorizontalScrollMode="Disabled"
             VerticalScrollBarVisibility="Auto">
             <ItemsRepeater ItemsSource="{x:Bind ViewModel.Groups}">
@@ -202,8 +203,8 @@
                                                         <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsCurrent, Mode=OneWay}">
                                                             <TextBlock
                                                                 FontSize="12"
-                                                                Foreground="{StaticResource NoverSuccessBrush}"
-                                                                Text="{l:Loc Key=Servers_Current}" />
+                                                                Foreground="{x:Bind h:Ui.Brush(CurrentColor), Mode=OneWay}"
+                                                                Text="{x:Bind CurrentText, Mode=OneWay}" />
                                                         </Border>
                                                         <Border Style="{StaticResource NoverPillStyle}" Visibility="{x:Bind IsSelected, Mode=OneWay}">
                                                             <TextBlock FontSize="12" Text="{l:Loc Key=Servers_Selected}" />

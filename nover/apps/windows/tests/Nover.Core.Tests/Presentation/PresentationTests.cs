@@ -49,6 +49,26 @@ public sealed class ConnectionPresenterTests
         }
     }
 
+    [Theory]
+    [InlineData("connected", true, S.Servers_Current, ColorToken.Success)]
+    [InlineData("connected", false, S.Status_Verifying, ColorToken.Warning)]
+    [InlineData("connecting", false, S.Status_Connecting, ColorToken.Warning)]
+    [InlineData("connecting", true, S.Status_Connecting, ColorToken.Warning)]
+    [InlineData("reconnecting", true, S.Status_Reconnecting, ColorToken.Warning)]
+    [InlineData("disconnecting", false, S.Status_Disconnecting, ColorToken.TextSecondary)]
+    [InlineData("disconnected", false, null, ColorToken.TextSecondary)]
+    [InlineData("error", false, null, ColorToken.TextSecondary)]
+    [InlineData("something-new", true, null, ColorToken.TextSecondary)]
+    public void Server_marker_says_connected_only_when_protected(string name, bool isProtected, string? label, ColorToken color)
+    {
+        var marker = ConnectionPresenter.MarkerFor(State(name, isProtected));
+        Assert.Equal(label, marker?.LabelKey);
+        if (marker is not null)
+        {
+            Assert.Equal(color, marker.Color);
+        }
+    }
+
     [Fact]
     public void Request_in_flight_disables_the_button()
     {

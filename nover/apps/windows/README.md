@@ -179,6 +179,11 @@ that build (`NOVER_SCREENSHOTS`); `build.ps1` and the installer never include
 them. CI runs it on every push and uploads the pictures as the
 `nover-windows-screenshots` artifact.
 
+Each capture is also checked for elements that reach past the window's
+right edge. Any it finds are listed in `screenshots.log` (with the
+horizontal size of every visible scroll area), and the run exits with code 2
+after saving all screens; CI then marks the screenshot step as failed.
+
 ## Command line
 
 | Switch | Used by | Effect |

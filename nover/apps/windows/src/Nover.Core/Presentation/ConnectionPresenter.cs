@@ -89,4 +89,23 @@ public static class ConnectionPresenter
                 new(S.Status_Unknown, ColorToken.TextSecondary, PrimaryAction.None, S.Action_Connect, false, false, false, false, false),
         };
     }
+
+    /// <summary>
+    /// The marker next to the server noverd is using (server list, recommended
+    /// cards), or null when it is not using one. "Connected" only for state
+    /// <c>connected</c> with <c>protected == true</c>; while the tunnel is
+    /// being set up, checked or taken down the marker says so instead.
+    /// </summary>
+    public static ServerMarker? MarkerFor(DaemonState? state) => state?.Kind switch
+    {
+        ConnectionState.Connected when state.IsProtected => new(S.Servers_Current, ColorToken.Success),
+        ConnectionState.Connected => new(S.Status_Verifying, ColorToken.Warning),
+        ConnectionState.Connecting => new(S.Status_Connecting, ColorToken.Warning),
+        ConnectionState.Reconnecting => new(S.Status_Reconnecting, ColorToken.Warning),
+        ConnectionState.Disconnecting => new(S.Status_Disconnecting, ColorToken.TextSecondary),
+        _ => null,
+    };
 }
+
+/// <summary>Label and colour of the "in use" marker; see <see cref="ConnectionPresenter.MarkerFor"/>.</summary>
+public sealed record ServerMarker(string LabelKey, ColorToken Color);

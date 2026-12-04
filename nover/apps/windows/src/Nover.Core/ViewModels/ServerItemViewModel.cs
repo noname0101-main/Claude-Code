@@ -14,6 +14,8 @@ public sealed partial class ServerItemViewModel : ObservableObject
 
     [ObservableProperty] private bool _isFavorite;
     [ObservableProperty] private bool _isCurrent;
+    [ObservableProperty] private string _currentText = "";
+    [ObservableProperty] private ColorToken _currentColor = ColorToken.TextSecondary;
     [ObservableProperty] private bool _isSelected;
 
     public ServerItemViewModel(

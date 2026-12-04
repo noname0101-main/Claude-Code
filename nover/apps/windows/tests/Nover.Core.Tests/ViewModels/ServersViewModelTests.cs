@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Nover.Core.Presentation;
 using Nover.Core.Tests.Fakes;
 using Nover.Core.ViewModels;
 
@@ -137,6 +138,30 @@ public sealed class ServersViewModelTests
         await host.WaitFor(() => host.Servers.AllItems.Any(i => i.IsCurrent), "current marker");
         var current = await host.Ui.Get(() => host.Servers.AllItems.Where(i => i.IsCurrent).Select(i => i.Id).ToList());
         Assert.Equal(new[] { "dk-cph-2" }, current);
+    }
+
+    [Fact]
+    public async Task Current_marker_says_connected_only_when_noverd_reports_protected()
+    {
+        await using var host = await TestHost.StartAsync();
+        var server = TestData.Server("dk-cph-2", "DK", "Denmark", "Copenhagen");
+        var item = await host.Ui.Get(() => host.Servers.AllItems.First(i => i.Id == "dk-cph-2"));
+
+        await host.Daemon.PushStateAsync(TestData.State("connecting", server: server));
+        await host.WaitFor(() => item.IsCurrent, "current marker");
+        Assert.Equal("Connecting", await host.Ui.Get(() => item.CurrentText));
+        Assert.Equal(ColorToken.Warning, await host.Ui.Get(() => item.CurrentColor));
+
+        await host.Daemon.PushStateAsync(TestData.State("connected", isProtected: false, server: server));
+        await host.WaitFor(() => item.CurrentText == "Verifying connection", "verifying marker");
+
+        await host.Daemon.PushStateAsync(TestData.State("connected", isProtected: true, server: server, since: "2026-12-04T11:00:00Z"));
+        await host.WaitFor(() => item.CurrentText == "Connected", "connected marker");
+        Assert.Equal(ColorToken.Success, await host.Ui.Get(() => item.CurrentColor));
+
+        await host.Daemon.PushStateAsync(TestData.State("disconnected", loggedIn: true));
+        await host.WaitFor(() => !item.IsCurrent, "marker cleared");
+        Assert.Equal("", await host.Ui.Get(() => item.CurrentText));
     }
 
     [Fact]

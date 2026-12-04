@@ -83,6 +83,11 @@ public sealed class DashboardViewModelTests
         Assert.Equal("Copenhagen, Denmark", await host.Ui.Get(() => host.Dashboard.ServerTitle));
         Assert.Equal("Connecting to", await host.Ui.Get(() => host.Dashboard.ServerCaption));
 
+        // The recommended card is the server being connected to: it must not say "Connected" yet.
+        Assert.True(await host.Ui.Get(() => host.Dashboard.IsRecommendedActive));
+        Assert.Equal("Connecting", await host.Ui.Get(() => host.Dashboard.RecommendedMarkerText));
+        Assert.Equal(ColorToken.Warning, await host.Ui.Get(() => host.Dashboard.RecommendedMarkerColor));
+
         // Cancel sends disconnect.
         await host.Ui.Run(() => host.Dashboard.PrimaryCommand.ExecuteAsync(null));
         Assert.Single(host.Daemon.RequestsFor("disconnect"));
@@ -101,6 +106,7 @@ public sealed class DashboardViewModelTests
         Assert.Equal("Verifying connection", await host.Ui.Get(() => host.Dashboard.StatusText));
         Assert.NotEqual("Protected", await host.Ui.Get(() => host.Dashboard.ProtectionText));
         Assert.NotEqual("Protected", await host.Ui.Get(() => host.Shell.StatusChipText));
+        Assert.Equal("Verifying connection", await host.Ui.Get(() => host.Dashboard.RecommendedMarkerText));
 
         await host.Daemon.PushStateAsync(TestData.State("connected", isProtected: true, server: Copenhagen(),
             since: "2026-12-04T11:59:00Z", exitIp: "203.0.113.9", tunnelIpv4: "10.64.0.2", rx: 2048, tx: 1536));
@@ -114,6 +120,8 @@ public sealed class DashboardViewModelTests
         Assert.Equal("2.00 KB", await host.Ui.Get(() => host.Dashboard.ReceivedText));
         Assert.Equal("1.50 KB", await host.Ui.Get(() => host.Dashboard.SentText));
         Assert.Equal("Connected to", await host.Ui.Get(() => host.Dashboard.ServerCaption));
+        Assert.Equal("Connected", await host.Ui.Get(() => host.Dashboard.RecommendedMarkerText));
+        Assert.Equal(ColorToken.Success, await host.Ui.Get(() => host.Dashboard.RecommendedMarkerColor));
         Assert.True(await host.Ui.Get(() => host.Shell.CanTrayDisconnect));
         Assert.False(await host.Ui.Get(() => host.Shell.CanTrayConnect));
     }

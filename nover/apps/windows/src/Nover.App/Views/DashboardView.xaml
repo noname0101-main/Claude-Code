@@ -7,7 +7,7 @@
     xmlns:l="using:Nover.App.Helpers"
     xmlns:vm="using:Nover.Core.ViewModels">
 
-    <ScrollViewer HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel
             MaxWidth="880"
             Padding="40,24,40,40"
@@ -148,9 +148,9 @@
                         <TextBlock
                             Grid.Row="4"
                             VerticalAlignment="Center"
-                            Foreground="{StaticResource NoverSuccessBrush}"
+                            Foreground="{x:Bind h:Ui.Brush(ViewModel.RecommendedMarkerColor), Mode=OneWay}"
                             Style="{StaticResource NoverBodyTextStyle}"
-                            Text="{l:Loc Key=Servers_Current}"
+                            Text="{x:Bind ViewModel.RecommendedMarkerText, Mode=OneWay}"
                             Visibility="{x:Bind ViewModel.IsRecommendedActive, Mode=OneWay}" />
                     </Grid>
                 </Border>

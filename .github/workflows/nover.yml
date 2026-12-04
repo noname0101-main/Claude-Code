@@ -192,12 +192,16 @@ jobs:
           $build = Join-Path $env:RUNNER_TEMP 'nover-screenshot-build'
           dotnet build src/Nover.App/Nover.App.csproj -c Release -p:Platform=x64 -p:NoverScreenshots=true -o $build
           if ($LASTEXITCODE -ne 0) { throw 'screenshot build failed' }
+          # Exit code 2: all screens saved, but the layout check found
+          # elements cut off at the window edge (listed in screenshots.log).
+          # The pictures are still published below; the step fails at the end.
+          $failures = @()
           foreach ($lang in 'en', 'da') {
             $dir = Join-Path (Get-Location) "screenshots-out/$lang"
             $p = Start-Process -FilePath (Join-Path $build 'Nover.exe') -ArgumentList '--screenshots', $dir, '--screenshot-language', $lang -PassThru
-            if (-not $p.WaitForExit(180000)) { $p.Kill(); Get-Content "$dir/screenshots.log" -ErrorAction SilentlyContinue; throw "timeout ($lang)" }
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); $failures += "timeout ($lang)" }
+            elseif ($p.ExitCode -ne 0) { $failures += "exit code $($p.ExitCode) ($lang)" }
             Get-Content "$dir/screenshots.log" -ErrorAction SilentlyContinue
-            if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode) ($lang)" }
           }
           Get-ChildItem -Recurse screenshots-out
           # Also in the log (base64 zip between markers), for reviewers whose
@@ -209,6 +213,7 @@ jobs:
           [Convert]::ToBase64String([IO.File]::ReadAllBytes($zip), 'InsertLineBreaks') -split "`r?`n" | ForEach-Object { Write-Host $_ }
           Write-Host 'NOVER-SCREENSHOTS-END'
           Write-Host '::endgroup::'
+          if ($failures.Count -gt 0) { throw ($failures -join '; ') }
       - uses: actions/upload-artifact@v4
         with:
           name: nover-windows-screenshots

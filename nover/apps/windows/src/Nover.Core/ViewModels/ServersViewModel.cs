@@ -34,6 +34,8 @@ public sealed partial class ServersViewModel : ObservableObject
     [ObservableProperty] private string _recommendedDetail = "";
     [ObservableProperty] private bool _hasRecommended;
     [ObservableProperty] private bool _isRecommendedCurrent;
+    [ObservableProperty] private string _recommendedMarkerText = "";
+    [ObservableProperty] private ColorToken _recommendedMarkerColor = ColorToken.TextSecondary;
 
     public ServersViewModel(NoverSession session, ConnectionController connection, ILocalizer loc, TimeProvider? time = null, IAppLog? log = null)
     {
@@ -204,16 +206,22 @@ public sealed partial class ServersViewModel : ObservableObject
     private void UpdateMarkers()
     {
         var state = _session.State;
-        var active = state.Kind is ConnectionState.Connected or ConnectionState.Connecting or ConnectionState.Reconnecting;
-        var currentId = active ? state.Server?.Id : null;
+        var marker = ConnectionPresenter.MarkerFor(state);
+        var currentId = marker is null ? null : state.Server?.Id;
+        var markerText = marker is null ? "" : _loc.Get(marker.LabelKey);
+        var markerColor = marker?.Color ?? ColorToken.TextSecondary;
         foreach (var item in AllItems)
         {
             item.IsCurrent = currentId is not null && string.Equals(item.Id, currentId, StringComparison.Ordinal);
+            item.CurrentText = item.IsCurrent ? markerText : "";
+            item.CurrentColor = markerColor;
             item.IsSelected = string.Equals(item.Id, _connection.SelectedServerId, StringComparison.Ordinal);
         }
 
         var recommended = ServerRanking.PickRecommended(_session.Servers);
-        IsRecommendedCurrent = active && recommended is not null && string.Equals(recommended.Id, currentId, StringComparison.Ordinal);
+        IsRecommendedCurrent = currentId is not null && recommended is not null && string.Equals(recommended.Id, currentId, StringComparison.Ordinal);
+        RecommendedMarkerText = IsRecommendedCurrent ? markerText : "";
+        RecommendedMarkerColor = markerColor;
     }
 
     private async Task ToggleFavoriteAsync(ServerItemViewModel item)

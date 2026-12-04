@@ -1,6 +1,8 @@
 #if NOVER_SCREENSHOTS
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Nover.App.Services;
 using Nover.Core.Tests.Fakes;
@@ -16,6 +18,9 @@ namespace Nover.App.Screenshots;
 /// this file, the fake service or the --screenshots switch.
 /// The servers and addresses are fixtures for the pictures, not NOVER
 /// locations; 203.0.113.0/24 is a documentation range.
+/// Each capture is also checked for elements that reach past the window's
+/// right edge (cut off); any found are listed in screenshots.log and the run
+/// ends with exit code 2 after all screens are saved.
 /// </summary>
 internal static class ScreenshotRunner
 {
@@ -42,17 +47,18 @@ internal static class ScreenshotRunner
     {
         Directory.CreateDirectory(directory);
         var log = Path.Combine(directory, "screenshots.log");
+        var problems = 0;
         try
         {
             var shell = host.Shell;
             var server = TestData.Server("dk-cph-1", "DK", "Denmark", "Copenhagen", load: 23, recommended: true, latency: 9);
             await WaitAsync(() => shell.IsSignedIn, "signed in");
             await Task.Delay(2000);
-            await CaptureAsync(window, directory, "dashboard_disconnected");
+            problems += await CaptureAsync(window, directory, "dashboard_disconnected", log);
 
             await daemon.PushStateAsync(TestData.State("connecting", server: server, killSwitchActive: true));
             await Task.Delay(1200);
-            await CaptureAsync(window, directory, "dashboard_connecting");
+            problems += await CaptureAsync(window, directory, "dashboard_connecting", log);
 
             var since = DateTime.UtcNow.AddMinutes(-12).AddSeconds(-34).ToString("yyyy-MM-ddTHH:mm:ssZ");
             await daemon.PushStateAsync(TestData.State(
@@ -60,33 +66,39 @@ internal static class ScreenshotRunner
                 killSwitchActive: true, rx: 48_300_000, tx: 6_200_000, tunnelIpv4: "10.64.0.2",
                 lastHandshake: DateTime.UtcNow.AddSeconds(-20).ToString("yyyy-MM-ddTHH:mm:ssZ")));
             await Task.Delay(1500);
-            await CaptureAsync(window, directory, "dashboard_connected");
+            problems += await CaptureAsync(window, directory, "dashboard_connected", log);
 
             await daemon.PushStateAsync(TestData.State(
                 "error", server: server,
                 error: TestData.Error("verification_failed", "Tunnel established but traffic could not be verified.")));
             await Task.Delay(1500);
-            await CaptureAsync(window, directory, "dashboard_error");
+            problems += await CaptureAsync(window, directory, "dashboard_error", log);
 
             await daemon.PushStateAsync(TestData.State("disconnected", loggedIn: true));
             shell.ShowServersCommand.Execute(null);
             await Task.Delay(1500);
-            await CaptureAsync(window, directory, "servers");
+            problems += await CaptureAsync(window, directory, "servers", log);
 
             shell.ShowSettingsCommand.Execute(null);
             await Task.Delay(1200);
-            await CaptureAsync(window, directory, "settings");
+            problems += await CaptureAsync(window, directory, "settings", log);
 
             shell.ShowAccountCommand.Execute(null);
             await Task.Delay(2000);
-            await CaptureAsync(window, directory, "account");
+            problems += await CaptureAsync(window, directory, "account", log);
 
             await daemon.PushStateAsync(TestData.State("disconnected", loggedIn: false));
             await WaitAsync(() => shell.IsSignedOut, "signed out");
             await Task.Delay(1500);
-            await CaptureAsync(window, directory, "login");
+            problems += await CaptureAsync(window, directory, "login", log);
 
             File.AppendAllText(log, "done\n");
+            if (problems > 0)
+            {
+                File.AppendAllText(log, $"layout: {problems} element(s) cut off at the right edge\n");
+                Environment.Exit(2);
+            }
+
             quit();
         }
         catch (Exception ex)
@@ -111,9 +123,10 @@ internal static class ScreenshotRunner
         throw new TimeoutException($"The app did not reach '{what}'.");
     }
 
-    private static async Task CaptureAsync(MainWindow window, string directory, string name)
+    /// <summary>Saves the window as name.png and returns the number of layout problems found.</summary>
+    private static async Task<int> CaptureAsync(MainWindow window, string directory, string name, string log)
     {
-        if (window.Content is not UIElement root)
+        if (window.Content is not FrameworkElement root)
         {
             throw new InvalidOperationException("The window has no content.");
         }
@@ -142,6 +155,56 @@ internal static class ScreenshotRunner
         }
 
         await File.WriteAllBytesAsync(Path.Combine(directory, name + ".png"), png);
+        return CheckLayout(root, name, log);
+    }
+
+    /// <summary>
+    /// Lists shown elements whose right edge is past the window's (outermost
+    /// ones only) and the horizontal metrics of every shown ScrollViewer.
+    /// </summary>
+    private static int CheckLayout(FrameworkElement root, string name, string log)
+    {
+        var width = root.ActualWidth;
+        var lines = new List<string>();
+        var problems = 0;
+
+        void Visit(DependencyObject node)
+        {
+            if (node is UIElement { Visibility: Visibility.Collapsed })
+            {
+                return;
+            }
+
+            if (node is FrameworkElement fe && fe.ActualWidth > 0)
+            {
+                var bounds = fe.TransformToVisual(root).TransformBounds(new Windows.Foundation.Rect(0, 0, fe.ActualWidth, fe.ActualHeight));
+                if (node is ScrollViewer sv)
+                {
+                    var content = sv.Content as FrameworkElement;
+                    lines.Add($"{name}: ScrollViewer x={bounds.X:0} width={bounds.Width:0} viewport={sv.ViewportWidth:0} extent={sv.ExtentWidth:0} "
+                        + $"offset={sv.HorizontalOffset:0} bar={sv.HorizontalScrollBarVisibility} content={content?.GetType().Name} "
+                        + $"actual={content?.ActualWidth:0} desired={content?.DesiredSize.Width:0}");
+                }
+
+                if (bounds.Right > width + 1)
+                {
+                    problems++;
+                    lines.Add($"{name}: CUT OFF {fe.GetType().Name} '{fe.Name}' x={bounds.X:0} right={bounds.Right:0} "
+                        + $"width={fe.ActualWidth:0} desired={fe.DesiredSize.Width:0} (window {width:0})");
+                    return;
+                }
+            }
+
+            var count = VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++)
+            {
+                Visit(VisualTreeHelper.GetChild(node, i));
+            }
+        }
+
+        Visit(root);
+        File.AppendAllLines(log, lines);
+        return problems;
     }
 }
 #endif

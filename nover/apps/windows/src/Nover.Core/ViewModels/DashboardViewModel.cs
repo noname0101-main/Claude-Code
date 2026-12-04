@@ -51,6 +51,8 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _recommendedLatency = Formatters.Dash;
     [ObservableProperty] private string _recommendedLoad = Formatters.Dash;
     [ObservableProperty] private bool _isRecommendedActive;
+    [ObservableProperty] private string _recommendedMarkerText = "";
+    [ObservableProperty] private ColorToken _recommendedMarkerColor = ColorToken.TextSecondary;
     [ObservableProperty] private string _locationCaption = "";
     [ObservableProperty] private string _locationTitle = Formatters.Dash;
     [ObservableProperty] private string _locationBadge = "··";
@@ -258,6 +260,9 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         RecommendedLatency = Formatters.Latency(recommended?.LatencyMs, _loc);
         RecommendedLoad = Formatters.Load(recommended?.Load, _loc);
         IsRecommendedActive = active && recommended is not null && string.Equals(state.Server?.Id, recommended.Id, StringComparison.Ordinal);
+        var marker = IsRecommendedActive ? ConnectionPresenter.MarkerFor(state) : null;
+        RecommendedMarkerText = marker is null ? "" : _loc.Get(marker.LabelKey);
+        RecommendedMarkerColor = marker?.Color ?? ColorToken.TextSecondary;
 
         // Server section: current / selected location card
         var locationServer = active && state.Server is not null

@@ -79,7 +79,7 @@
             </StackPanel>
 
             <!-- noverd missing, stopped or not trusted: no data, only the explanation -->
-            <ScrollViewer Visibility="{x:Bind ViewModel.IsServiceUnavailable, Mode=OneWay}" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ViewModel.IsServiceUnavailable, Mode=OneWay}">
                 <Border
                     MaxWidth="560"
                     Margin="32"
@@ -119,7 +119,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel
                         Width="400"
                         Margin="32,24"
