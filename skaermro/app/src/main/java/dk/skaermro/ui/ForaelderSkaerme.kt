@@ -1,7 +1,9 @@
 package dk.skaermro.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -18,25 +21,46 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChildCare
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -44,31 +68,38 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dk.skaermro.R
 import dk.skaermro.foraelder.Bruger
 import dk.skaermro.foraelder.Parring
 import dk.skaermro.logik.erPaaPause
 import dk.skaermro.logik.erSengetid
 import dk.skaermro.logik.erTavs
+import dk.skaermro.logik.klokken
 import dk.skaermro.logik.klokkenTekst
+import dk.skaermro.logik.minutterTilbage
+import dk.skaermro.logik.ekstraMinutter
 import dk.skaermro.logik.sidenTekst
 import dk.skaermro.logik.startAfDag
 import dk.skaermro.logik.varighed
 import dk.skaermro.model.Barn
 import dk.skaermro.model.Familie
+import dk.skaermro.ui.tema.Farver
 import java.time.Instant
 import java.time.ZoneId
 
@@ -81,39 +112,60 @@ fun Barn.minutterIDag(nuMs: Long, zone: ZoneId = ZoneId.systemDefault()): Int {
     return if (s.opdateret >= startAfDag(idag, zone)) s.skaermtidMinutter else 0
 }
 
+/** Telefonens tilstand som en farvet prik og en kort tekst. */
+@Composable
+fun Barn.tilstandTekst(nuMs: Long): Pair<Color, String> = when {
+    !parret -> MaterialTheme.colorScheme.outline to "Ikke forbundet endnu"
+    status == null -> MaterialTheme.colorScheme.outline to "Venter på første besked"
+    !status.beskyttelse.virker -> MaterialTheme.colorScheme.error to "Beskyttelsen er slået fra"
+    erTavs(status.opdateret, nuMs) -> Farver.advarsel to "Ikke hørt fra ${sidenTekst(status.opdateret, nuMs)}"
+    else -> Farver.god to "Aktiv ${sidenTekst(status.opdateret, nuMs)}"
+}
+
+fun hilsen(nuMs: Long): String = when (Instant.ofEpochMilli(nuMs).atZone(ZoneId.systemDefault()).hour) {
+    in 5..9 -> "God morgen"
+    in 10..11 -> "God formiddag"
+    in 12..17 -> "God eftermiddag"
+    in 18..23 -> "God aften"
+    else -> "God nat"
+}
+
 @Composable
 fun FejlBoks(fejl: String?, onLuk: () -> Unit, modifier: Modifier = Modifier) {
-    if (fejl == null) return
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-    ) {
-        Row(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(fejl, Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
-            IconButton(onClick = onLuk) { Icon(Icons.Default.Close, contentDescription = "Luk") }
-        }
-    }
+    if (fejl != null) Banner(fejl, modifier, tone = Tone.FEJL, onLuk = onLuk)
 }
 
 @Composable
 private fun Arbejder(arbejder: Boolean) {
-    if (arbejder) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (arbejder) LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)))
+}
+
+/** Overskrift og forklaring øverst på en skærm. */
+@Composable
+private fun Overskrift(titel: String, tekst: String?, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(titel, style = MaterialTheme.typography.headlineMedium)
+        if (tekst != null) Text(tekst, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Knapperne nederst på en skærm, over navigationslinjen. */
+@Composable
+internal fun Bundknapper(indhold: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) { indhold() }
 }
 
 @Composable
-private fun Trinliste(trin: List<String>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        trin.forEachIndexed { i, t ->
-            Row {
-                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(26.dp)) {
-                    Text("${i + 1}", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(t, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
+fun AppIkon(stoerrelse: androidx.compose.ui.unit.Dp = 96.dp) {
+    Box(
+        Modifier.size(stoerrelse).clip(RoundedCornerShape(stoerrelse * 0.3f)).background(Color(0xFF1F6F78)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -122,44 +174,55 @@ private fun Trinliste(trin: List<String>) {
 @Composable
 fun VelkomstSkaerm(onForaelder: () -> Unit, onBarn: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
     ) {
-        Spacer(Modifier.height(24.dp))
-        Text("🌙", fontSize = 56.sp)
-        Text("Velkommen til Skærmro", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(48.dp))
+        AppIkon()
+        Spacer(Modifier.height(28.dp))
+        Text("Skærmro", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(8.dp))
         Text(
-            "Skærmtid, sengetid og spærrede apps på børnenes telefoner, styret fra jeres egen. " +
-                "Ingen server og intet abonnement: alt ligger i jeres eget, gratis Firebase-projekt hos Google.",
+            "Sund skærmtid for hele familien. Sæt grænser, sengetid og pauser på børnenes telefoner fra din egen.",
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
-        Text("Hvis telefon er det?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Kort(onClick = onForaelder) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ansigt("👩", 52.dp)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Min telefon (forælder)", fontWeight = FontWeight.Bold)
-                    Text("Se børnenes skærmtid, og bestem reglerne.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        Spacer(Modifier.height(32.dp))
+        Text("Hvis telefon er det her?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+        Gruppe {
+            Raekke(
+                "Min telefon",
+                undertekst = "Jeg er forælder og vil styre børnenes telefoner",
+                ikon = Icons.Rounded.Shield,
+                ikonFarve = MaterialTheme.colorScheme.primaryContainer,
+                ikonIndhold = MaterialTheme.colorScheme.onPrimaryContainer,
+                pil = true,
+                onClick = onForaelder,
+            )
+            Raekke(
+                "Mit barns telefon",
+                undertekst = "Forbind telefonen med en QR-kode",
+                ikon = Icons.Rounded.ChildCare,
+                ikonFarve = MaterialTheme.colorScheme.tertiaryContainer,
+                ikonIndhold = MaterialTheme.colorScheme.onTertiaryContainer,
+                pil = true,
+                onClick = onBarn,
+            )
+        }
+        Spacer(Modifier.height(28.dp))
+        listOf("Ingen server og intet abonnement", "Ingen reklamer", "Data kun i jeres eget Firebase-projekt").forEach {
+            Row(Modifier.padding(start = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Kort(onClick = onBarn) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ansigt("🧒", 52.dp, MaterialTheme.colorScheme.secondaryContainer)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Mit barns telefon", fontWeight = FontWeight.Bold)
-                    Text("Forbind telefonen med en QR-kode fra forælderens telefon.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
 // ---------------- Opsætning af Firebase ----------------
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpsaetningSkaerm(
     sha1: String?,
@@ -172,58 +235,82 @@ fun OpsaetningSkaerm(
     onLukFejl: () -> Unit,
     onTilbage: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text("🔧", fontSize = 48.sp)
-        Text("Forbind til jeres Firebase", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(
-            "Skærmro har ingen server. Familien bruger sit eget, gratis Firebase-projekt hos Google. " +
-                "Det tager cirka 10 minutter, og det skal kun gøres én gang. Hele vejledningen står i README på GitHub.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Arbejder(arbejder)
-        FejlBoks(fejl, onLukFejl)
-        Kort {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Trinliste(
-                    listOf(
-                        "Gå til console.firebase.google.com på en computer, og opret et projekt (Google Analytics behøves ikke).",
-                        "Under Authentication → Sign-in method: slå Google og Anonymous til.",
-                        "Under Firestore Database: opret en database. Indsæt så sikkerhedsreglerne under Regler (Rules), og tryk Udgiv.",
-                        "Under Projektindstillinger: tilføj en Android-app med pakkenavnet dk.skaermro og SHA-1-fingeraftrykket herunder.",
-                        "Hent google-services.json, læg den på telefonen, og vælg den herunder.",
-                    ),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = onKopierRegler) { Text("Kopiér regler") }
-                    FilledTonalButton(onClick = { onKopier("Pakkenavn", "dk.skaermro") }) { Text("Kopiér pakkenavn") }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = { IconButton(onClick = onTilbage) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Tilbage") } },
+                colors = topbjaelkeFarver(),
+            )
+        },
+        bottomBar = {
+            Bundknapper {
+                StorKnap("Vælg google-services.json", onVaelgFil, arbejder = arbejder, ikon = Icons.Rounded.FolderOpen)
+                TextButton(onClick = onScan, enabled = !arbejder) {
+                    Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Scan QR-kode fra den anden forælder")
                 }
-                Text("SHA-1", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth().clickable(enabled = sha1 != null) { sha1?.let { onKopier("SHA-1", it) } },
-                ) {
-                    Text(
-                        sha1 ?: "Kunne ikke læses",
-                        Modifier.padding(10.dp),
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Text("Tryk på fingeraftrykket for at kopiere det.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        },
+    ) { indre ->
+        Column(Modifier.fillMaxSize().padding(indre).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                HeroIkon(Icons.Rounded.Cloud)
+                Overskrift(
+                    "Forbind til jeres Firebase",
+                    "Skærmro har ingen server. I bruger jeres eget, gratis Firebase-projekt hos Google, så jeres data kun er jeres.",
+                )
+                Maerke("Ca. 10 minutter, kun én gang", ikon = Icons.Rounded.Schedule)
+                Arbejder(arbejder)
+                FejlBoks(fejl, onLukFejl)
+            }
+
+            Sektion("Sådan gør du, på en computer")
+            Gruppe {
+                Raekke("Opret et projekt", undertekst = "Gå til console.firebase.google.com, og tryk Opret et projekt.", foran = { Nummer(1) })
+                Raekke("Slå login til", undertekst = "Authentication → Sign-in method: slå Google og Anonymous til.", foran = { Nummer(2) })
+                Raekke(
+                    "Opret databasen",
+                    undertekst = "Firestore Database → Opret. Indsæt reglerne under Regler, og tryk Udgiv.",
+                    foran = { Nummer(3) },
+                ) {
+                    FilledTonalIconButton(onClick = onKopierRegler) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Kopiér regler", modifier = Modifier.size(20.dp)) }
+                }
+                Raekke("Tilføj Android-appen", undertekst = "Projektindstillinger → Tilføj app → Android, med oplysningerne herunder.", foran = { Nummer(4) })
+                Raekke("Hent google-services.json", undertekst = "Læg filen på telefonen, og vælg den med knappen nederst.", foran = { Nummer(5) })
+            }
+
+            Sektion("Til trin 4")
+            Gruppe {
+                Raekke("Pakkenavn", undertekst = "dk.skaermro", ikon = Icons.Rounded.Android) {
+                    IconButton(onClick = { onKopier("Pakkenavn", "dk.skaermro") }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Kopiér pakkenavn", modifier = Modifier.size(20.dp)) }
+                }
+                Raekke(
+                    "SHA-1-fingeraftryk",
+                    ikon = Icons.Rounded.Fingerprint,
+                    under = {
+                        Text(
+                            sha1 ?: "Kunne ikke læses",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    },
+                ) {
+                    if (sha1 != null) {
+                        IconButton(onClick = { onKopier("SHA-1", sha1) }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Kopiér SHA-1", modifier = Modifier.size(20.dp)) }
+                    }
+                }
+            }
+            Text(
+                "Den fulde vejledning med billeder står i README på GitHub.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
         }
-        Button(onClick = onVaelgFil, enabled = !arbejder, modifier = Modifier.fillMaxWidth()) { Text("Vælg google-services.json") }
-        OutlinedButton(onClick = onScan, enabled = !arbejder, modifier = Modifier.fillMaxWidth()) { Text("Scan QR-kode fra den anden forælder") }
-        Text(
-            "Har den anden forælder allerede sat Skærmro op? Så kan de vise en QR-kode under Indstillinger → Den anden forælder.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = onTilbage) { Text("Tilbage") }
     }
 }
 
@@ -232,34 +319,36 @@ fun OpsaetningSkaerm(
 @Composable
 fun LoginSkaerm(projekt: String, arbejder: Boolean, fejl: String?, onLogInd: () -> Unit, onLukFejl: () -> Unit, onGlem: () -> Unit) {
     var spoerg by rememberSaveable { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Spacer(Modifier.height(32.dp))
-        Text("👋", fontSize = 56.sp)
-        Text("Log ind", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text(
-            "Log ind med din Google-konto. Den bruges kun til at vise, at det er dig, så kun du og den anden forælder kan se børnenes telefoner.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Arbejder(arbejder)
-        FejlBoks(fejl, onLukFejl)
-        Button(onClick = onLogInd, enabled = !arbejder, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("G", fontWeight = FontWeight.Black, fontSize = 18.sp)
-            Spacer(Modifier.width(10.dp))
-            Text("Log ind med Google")
+    Scaffold(
+        bottomBar = {
+            Bundknapper {
+                StorKnap("Fortsæt med Google", onLogInd, arbejder = arbejder)
+                TextButton(onClick = { spoerg = true }) { Text("Brug et andet Firebase-projekt") }
+            }
+        },
+    ) { indre ->
+        Column(
+            Modifier.fillMaxSize().padding(indre).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Spacer(Modifier.height(48.dp))
+            HeroIkon(Icons.Rounded.Person)
+            Overskrift(
+                "Log ind",
+                "Brug din Google-konto. Den viser bare, at det er dig, så kun du og den anden forælder kan se børnenes telefoner.",
+            )
+            Maerke("Firebase-projekt: $projekt", ikon = Icons.Rounded.Cloud)
+            FejlBoks(fejl, onLukFejl)
         }
-        Text("Firebase-projekt: $projekt", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = { spoerg = true }) { Text("Brug et andet Firebase-projekt") }
     }
     if (spoerg) {
         BekraeftDialog(
             "Glem opsætningen?",
-            "Telefonen glemmer forbindelsen til Firebase-projektet \"$projekt\". Data i projektet bliver ikke slettet.",
+            "Telefonen glemmer forbindelsen til \"$projekt\". Data i projektet bliver ikke slettet.",
             "Glem",
             onJa = onGlem,
             onLuk = { spoerg = false },
+            ikon = Icons.Rounded.Cloud,
         )
     }
 }
@@ -278,57 +367,65 @@ fun FamilieStartSkaerm(
     onLogUd: () -> Unit,
 ) {
     var navn by rememberSaveable { mutableStateOf("") }
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Spacer(Modifier.height(16.dp))
-        Text("Hej, ${bruger.navn.substringBefore(' ')}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Arbejder(arbejder)
-        FejlBoks(fejl, onLukFejl)
-        if (invitationer.isNotEmpty()) {
-            Afsnit("Du er inviteret")
-            invitationer.forEach { f ->
-                Kort {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(f.navn, fontWeight = FontWeight.Bold)
-                            Text(
-                                "Fra ${f.foraeldreNavne.values.joinToString(" og ").ifBlank { "den anden forælder" }}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+    Scaffold(
+        bottomBar = {
+            Bundknapper {
+                StorKnap("Opret familie", { onOpret(navn) }, arbejder = arbejder)
+                TextButton(onClick = onLogUd) { Text("Log ud") }
+            }
+        },
+    ) { indre ->
+        Column(
+            Modifier.fillMaxSize().padding(indre).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        ) {
+            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Spacer(Modifier.height(32.dp))
+                HeroIkon(Icons.Rounded.FamilyRestroom)
+                Overskrift("Hej, ${bruger.navn.substringBefore(' ')}", "Opret jeres familie. Bagefter tilføjer du børnene og inviterer den anden forælder.")
+                FejlBoks(fejl, onLukFejl)
+            }
+            if (invitationer.isNotEmpty()) {
+                Sektion("Du er inviteret")
+                Gruppe {
+                    invitationer.forEach { f ->
+                        Raekke(
+                            f.navn,
+                            undertekst = "Fra ${f.foraeldreNavne.values.joinToString(" og ").ifBlank { "den anden forælder" }}",
+                            ikon = Icons.Rounded.Mail,
+                            ikonFarve = MaterialTheme.colorScheme.primaryContainer,
+                            ikonIndhold = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ) {
+                            Button(onClick = { onTagImod(f.id) }, enabled = !arbejder) { Text("Tag imod") }
                         }
-                        Button(onClick = { onTagImod(f.id) }, enabled = !arbejder) { Text("Tag imod") }
                     }
                 }
             }
+            Sektion("Ny familie")
+            OutlinedTextField(
+                value = navn,
+                onValueChange = { navn = it.take(40) },
+                label = { Text("Familiens navn") },
+                placeholder = { Text("Familien Jensen") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "Venter du på en invitation? Bed den anden forælder invitere ${bruger.email ?: "din Gmail-adresse"}.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
         }
-        Afsnit("Opret jeres familie", undertekst = "Bagefter kan du tilføje børnene og invitere den anden forælder.")
-        OutlinedTextField(
-            value = navn,
-            onValueChange = { navn = it.take(40) },
-            label = { Text("Familiens navn") },
-            placeholder = { Text("Familien Jensen") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(onClick = { onOpret(navn) }, enabled = !arbejder, modifier = Modifier.fillMaxWidth()) { Text("Opret familie") }
-        Text(
-            "Venter du på en invitation? Bed den anden forælder invitere ${bruger.email ?: "din Gmail-adresse"} under Indstillinger.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = onLogUd) { Text("Log ud") }
     }
 }
 
 // ---------------- Børnene ----------------
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoernSkaerm(
     familie: Familie,
+    brugerNavn: String,
     boern: List<Barn>,
     nuMs: Long,
     arbejder: Boolean,
@@ -339,35 +436,44 @@ fun BoernSkaerm(
     onLukFejl: () -> Unit,
 ) {
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(familie.navn, fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = onIndstillinger) { Icon(Icons.Default.Settings, contentDescription = "Indstillinger") }
-                },
-            )
-        },
         floatingActionButton = {
             if (boern.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = onTilfoej,
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    icon = { Icon(Icons.Rounded.PersonAdd, contentDescription = null) },
                     text = { Text("Tilføj barn") },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         },
     ) { indre ->
         LazyColumn(
             Modifier.fillMaxSize().padding(indre),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { Arbejder(arbejder) }
+            item {
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "${hilsen(nuMs)}, ${brugerNavn.substringBefore(' ')}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(familie.navn, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    FilledTonalIconButton(onClick = onIndstillinger, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.Settings, contentDescription = "Indstillinger")
+                    }
+                }
+            }
+            if (arbejder) item { Arbejder(true) }
             if (fejl != null) item { FejlBoks(fejl, onLukFejl) }
             if (boern.isEmpty()) {
                 item {
-                    TomTilstand("🧒", "Ingen børn endnu", "Tilføj et barn, og scan QR-koden med barnets telefon.")
-                    Button(onClick = onTilfoej, modifier = Modifier.fillMaxWidth()) { Text("Tilføj barn") }
+                    TomTilstand(Icons.Rounded.ChildCare, "Tilføj jeres første barn", "Skriv barnets navn, og scan QR-koden med barnets telefon.")
+                    StorKnap("Tilføj barn", onTilfoej, ikon = Icons.Rounded.PersonAdd)
                 }
             }
             items(boern, key = { it.id }) { b -> BarnKort(b, nuMs, onClick = { onBarn(b) }) }
@@ -378,43 +484,65 @@ fun BoernSkaerm(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BarnKort(barn: Barn, nuMs: Long, onClick: () -> Unit) {
+    val zone = ZoneId.systemDefault()
+    val nu = Instant.ofEpochMilli(nuMs).atZone(zone)
     val brugt = barn.minutterIDag(nuMs)
-    val graense = barn.regler.dagligGraense
-    val nu = Instant.ofEpochMilli(nuMs).atZone(ZoneId.systemDefault())
+    val r = barn.regler
+    val graense = r.dagligGraense?.let { it + ekstraMinutter(r, nu.toLocalDate()) }
+    val (prik, tilstand) = barn.tilstandTekst(nuMs)
     Kort(onClick = onClick) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Ansigt(barn.emoji, 48.dp)
-                Spacer(Modifier.width(12.dp))
+                Ansigt(barn.emoji, 52.dp)
+                Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(barn.navn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        when {
-                            !barn.parret -> "Telefonen er ikke forbundet"
-                            barn.status == null -> barn.enhed?.model ?: "Venter på første besked"
-                            else -> "${barn.enhed?.model ?: "Telefon"} · ${sidenTekst(barn.status.opdateret, nuMs)}"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(barn.navn, style = MaterialTheme.typography.titleLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Prik(prik)
+                        Spacer(Modifier.width(6.dp))
+                        Text(tilstand, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(varighed(brugt), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(if (graense != null) "af ${varighed(graense)}" else "i dag", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (barn.parret) {
+                Spacer(Modifier.height(20.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(varighed(brugt), style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        if (graense != null) "  af ${varighed(graense)}" else "  i dag",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 3.dp),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    if (graense != null) {
+                        val tilbage = minutterTilbage(r, nu.toLocalDate(), brugt * 60_000L) ?: 0
+                        Text(
+                            if (tilbage > 0) "${varighed(tilbage)} tilbage" else "Brugt",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (tilbage > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
+                }
+                if (graense != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Tidsbjaelke(brugt / graense.toFloat(), hoejde = 10.dp)
                 }
             }
-            if (graense != null) Tidsbjaelke(brugt / graense.toFloat())
             val maerker = buildList {
-                if (erPaaPause(barn.regler, nuMs)) add("⏸️ Pause" to false)
-                if (erSengetid(barn.regler, nu.toLocalTime())) add("🌙 Sengetid" to false)
-                if (barn.regler.blokerede.isNotEmpty()) add("⛔ ${barn.regler.blokerede.size} spærret" to false)
-                if (!barn.parret) add("Ikke forbundet" to true)
-                else if (barn.status != null && !barn.status.beskyttelse.virker) add("⚠️ Beskyttelse slået fra" to true)
-                else if (barn.status != null && erTavs(barn.status.opdateret, nuMs)) add("Ikke hørt fra i ${sidenTekst(barn.status.opdateret, nuMs).removePrefix("for ").removeSuffix(" siden")}" to true)
+                if (erPaaPause(r, nuMs)) {
+                    val til = Instant.ofEpochMilli(r.pauseTil!!).atZone(zone).toLocalTime()
+                    add(Triple("Pause til ${klokkenTekst(til)}", Icons.Rounded.Pause, Tone.GOD))
+                }
+                if (erSengetid(r, nu.toLocalTime())) add(Triple("Sengetid til ${klokkenTekst(klokken(r.sengetidTil)!!)}", Icons.Rounded.Bedtime, Tone.GOD))
+                if (r.blokerede.isNotEmpty()) add(Triple("${r.blokerede.size} spærret", Icons.Rounded.Block, Tone.INFO))
             }
             if (maerker.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    maerker.forEach { (t, a) -> Maerke(t, advarsel = a) }
+                    maerker.forEach { (t, i, tone) -> Maerke(t, ikon = i, tone = tone) }
                 }
             }
         }
@@ -437,85 +565,103 @@ fun BarnDialog(
     var emoji by rememberSaveable { mutableStateOf(startEmoji) }
     AlertDialog(
         onDismissRequest = onLuk,
+        icon = { Ansigt(emoji, 64.dp) },
         title = { Text(titel) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
                     value = navn,
                     onValueChange = { navn = it.take(30) },
                     label = { Text("Barnets navn") },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     boerneEmojis.forEach { e ->
+                        val valgt = e == emoji
                         Surface(
                             onClick = { emoji = e },
-                            shape = RoundedCornerShape(50),
-                            color = if (e == emoji) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.size(42.dp),
+                            shape = CircleShape,
+                            color = if (valgt) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                            border = if (valgt) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                            modifier = Modifier.size(44.dp),
                         ) {
-                            Text(e, fontSize = 22.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                            Box(contentAlignment = Alignment.Center) { Text(e, fontSize = 22.sp) }
                         }
                     }
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = { onGem(navn, emoji); onLuk() }, enabled = navn.isNotBlank()) { Text(knap) }
-        },
+        confirmButton = { Button(onClick = { onGem(navn, emoji); onLuk() }, enabled = navn.isNotBlank()) { Text(knap) } },
         dismissButton = { TextButton(onClick = onLuk) { Text("Annuller") } },
     )
 }
 
 // ---------------- QR-kode til barnets telefon ----------------
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParringSkaermForaelder(parring: Parring, forbundet: Boolean, onLuk: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (forbundet) {
-            Spacer(Modifier.height(48.dp))
-            Text("✅", fontSize = 64.sp)
-            Text("${parring.navn}s telefon er forbundet", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(
-                "Nu viser barnets telefon, hvilke tilladelser Skærmro skal have. Giv dem alle sammen, så virker det hele. " +
-                    "Bagefter kan du sætte grænser her på din telefon.",
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = { IconButton(onClick = onLuk) { Icon(Icons.Rounded.Close, contentDescription = "Luk") } },
+                colors = topbjaelkeFarver(),
             )
-            Button(onClick = onLuk, modifier = Modifier.fillMaxWidth()) { Text("Færdig") }
-        } else {
-            Text("Scan med ${parring.navn}s telefon", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            QrKode(parring.qr, Modifier.fillMaxWidth(0.85f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text("Venter på barnets telefon …", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Kort {
-                Column(Modifier.padding(16.dp)) {
-                    Trinliste(
-                        listOf(
-                            "Installer Skærmro på barnets telefon (samme APK som din).",
-                            "Åbn Skærmro, og vælg \"Mit barns telefon\".",
-                            "Tryk \"Scan QR-koden\", og ret kameraet mod koden her.",
-                        ),
-                    )
+        },
+        bottomBar = { if (forbundet) Bundknapper { StorKnap("Færdig", onLuk) } },
+    ) { indre ->
+        Column(
+            Modifier.fillMaxSize().padding(indre).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (forbundet) {
+                Spacer(Modifier.height(64.dp))
+                Surface(shape = CircleShape, color = Farver.godLys, contentColor = Farver.god, modifier = Modifier.size(112.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(64.dp)) }
                 }
+                Text("${parring.navn}s telefon er forbundet", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                Text(
+                    "Nu viser barnets telefon de tilladelser, Skærmro skal have. Giv dem alle sammen, så virker det hele. " +
+                        "Bagefter kan du sætte grænser her.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text("Scan med ${parring.navn}s telefon", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                Text(
+                    "Åbn Skærmro på barnets telefon, vælg Mit barns telefon, og tryk Scan QR-koden.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                QrKode(parring.qr, Modifier.fillMaxWidth(0.82f))
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Venter på telefonen …", style = MaterialTheme.typography.bodyLarge)
+                }
+                val udloeber = Instant.ofEpochMilli(parring.udloeber).atZone(ZoneId.systemDefault()).toLocalTime()
+                Maerke("Virker til kl. ${klokkenTekst(udloeber)}", ikon = Icons.Rounded.Schedule)
+                Text(
+                    "Vis ikke koden til andre. Den kan gøre en telefon til barnets.",
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 24.dp),
+                )
             }
-            val udloeber = Instant.ofEpochMilli(parring.udloeber).atZone(ZoneId.systemDefault()).toLocalTime()
-            Text(
-                "Koden virker til kl. ${klokkenTekst(udloeber)}. Vis den ikke til andre: den giver adgang til at blive barnets telefon.",
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(onClick = onLuk, modifier = Modifier.fillMaxWidth()) { Text("Luk") }
         }
     }
 }
@@ -539,94 +685,105 @@ fun IndstillingerSkaerm(
     onLukFejl: () -> Unit,
     onTilbage: () -> Unit,
 ) {
-    var email by rememberSaveable { mutableStateOf("") }
+    var inviter by rememberSaveable { mutableStateOf(false) }
     var visQr by rememberSaveable { mutableStateOf(false) }
     var spoerg by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(familie.inviterede.size) { email = "" }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Indstillinger") },
-                navigationIcon = { IconButton(onClick = onTilbage) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Tilbage") } },
+                navigationIcon = { IconButton(onClick = onTilbage) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Tilbage") } },
+                colors = topbjaelkeFarver(),
             )
         },
     ) { indre ->
-        Column(
-            Modifier.fillMaxSize().padding(indre).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        Column(Modifier.fillMaxSize().padding(indre).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Arbejder(arbejder)
             FejlBoks(fejl, onLukFejl)
 
-            Afsnit("Forældre")
-            Kort {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    familie.foraeldre.forEach { uid ->
-                        Linje(familie.foraeldreNavne[uid] ?: "Forælder", if (uid == bruger.uid) "Dig" else "")
-                    }
-                    familie.inviterede.forEach { e ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(e)
-                                Text("Inviteret, har ikke taget imod endnu", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            IconButton(onClick = { onFjernInvitation(e) }) { Icon(Icons.Default.Close, contentDescription = "Fjern invitation") }
+            // Kontoen øverst, som i Googles apps.
+            Kort(Modifier.padding(top = 8.dp)) {
+                Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(56.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(bruger.navn.firstOrNull()?.uppercase() ?: "?", style = MaterialTheme.typography.headlineSmall)
                         }
                     }
-                }
-            }
-
-            Afsnit("Den anden forælder", undertekst = "Sådan får den anden forælder adgang til børnene.")
-            Kort {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Trinliste(
-                        listOf(
-                            "Inviter deres Gmail-adresse herunder.",
-                            "De installerer Skærmro, vælger \"Min telefon\" og scanner QR-koden med opsætningen.",
-                            "De logger ind med Google og trykker \"Tag imod\".",
-                        ),
-                    )
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it.trim() },
-                        label = { Text("Gmail-adresse") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onInviter(email) }, enabled = email.contains('@') && !arbejder) { Text("Inviter") }
-                        OutlinedButton(onClick = { visQr = !visQr }, enabled = konfigQr != null) { Text(if (visQr) "Skjul QR-kode" else "Vis QR-kode") }
-                    }
-                    if (visQr && konfigQr != null) {
-                        QrKode(konfigQr, Modifier.fillMaxWidth())
-                        Text(
-                            "QR-koden indeholder kun oplysningerne om Firebase-projektet, ikke adgang til børnene. Den adgang får man kun med en invitation.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(bruger.navn, style = MaterialTheme.typography.titleLarge)
+                        Text(bruger.email ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
 
-            Afsnit("Konto og Firebase")
-            Kort {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Linje("Logget ind som", bruger.email ?: bruger.navn)
-                    Linje("Firebase-projekt", projekt)
+            Sektion(familie.navn)
+            Gruppe {
+                familie.foraeldre.forEach { uid ->
+                    Raekke(
+                        familie.foraeldreNavne[uid] ?: "Forælder",
+                        undertekst = if (uid == bruger.uid) "Dig" else "Forælder",
+                        ikon = Icons.Rounded.Person,
+                    )
                 }
+                familie.inviterede.forEach { e ->
+                    Raekke(e, undertekst = "Inviteret, har ikke taget imod endnu", ikon = Icons.Rounded.Mail) {
+                        IconButton(onClick = { onFjernInvitation(e) }) { Icon(Icons.Rounded.Close, contentDescription = "Fjern invitation") }
+                    }
+                }
+                Raekke(
+                    "Inviter den anden forælder",
+                    ikon = Icons.Rounded.PersonAdd,
+                    ikonFarve = MaterialTheme.colorScheme.primaryContainer,
+                    ikonIndhold = MaterialTheme.colorScheme.onPrimaryContainer,
+                    titelFarve = MaterialTheme.colorScheme.primary,
+                    onClick = { inviter = true },
+                )
+                Raekke(
+                    "Del opsætningen",
+                    undertekst = "En QR-kode, den anden forælder scanner, når de installerer Skærmro",
+                    ikon = Icons.Rounded.QrCode2,
+                    pil = true,
+                    onClick = { visQr = true },
+                )
             }
-            FilledTonalButton(onClick = onKopierRegler, modifier = Modifier.fillMaxWidth()) { Text("Kopiér sikkerhedsreglerne") }
-            OutlinedButton(onClick = onLogUd, modifier = Modifier.fillMaxWidth()) { Text("Log ud") }
-            TextButton(onClick = { spoerg = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Glem Firebase-opsætningen", color = MaterialTheme.colorScheme.error)
+
+            Sektion("Firebase")
+            Gruppe {
+                Raekke("Projekt", undertekst = projekt, ikon = Icons.Rounded.Cloud)
+                Raekke("Kopiér sikkerhedsreglerne", undertekst = "Til Firestore → Regler", ikon = Icons.Rounded.ContentCopy, onClick = onKopierRegler)
+            }
+
+            Sektion("Konto")
+            Gruppe {
+                Raekke("Log ud", ikon = Icons.AutoMirrored.Rounded.Logout, onClick = onLogUd)
+                Raekke(
+                    "Glem Firebase-opsætningen",
+                    ikon = Icons.Rounded.DeleteForever,
+                    ikonFarve = MaterialTheme.colorScheme.errorContainer,
+                    ikonIndhold = MaterialTheme.colorScheme.onErrorContainer,
+                    titelFarve = MaterialTheme.colorScheme.error,
+                    onClick = { spoerg = true },
+                )
             }
             Text(
                 "Skærmro 1.0 · Ingen server, ingen reklamer. Data ligger kun i jeres eget Firebase-projekt.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 16.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+            )
+        }
+    }
+
+    if (inviter) InviterDialog(onInviter = onInviter, onLuk = { inviter = false })
+    if (visQr && konfigQr != null) {
+        Ark("Del opsætningen", onLuk = { visQr = false }, undertekst = "Lad den anden forælder vælge Min telefon og scanne koden.") {
+            QrKode(konfigQr, Modifier.fillMaxWidth())
+            Banner(
+                "Koden indeholder kun oplysningerne om Firebase-projektet, ikke adgang til børnene. Den adgang får man kun med en invitation.",
+                tone = Tone.INFO,
             )
         }
     }
@@ -637,13 +794,38 @@ fun IndstillingerSkaerm(
             "Glem",
             onJa = onGlem,
             onLuk = { spoerg = false },
+            ikon = Icons.Rounded.DeleteForever,
         )
     }
 }
 
 @Composable
+private fun InviterDialog(onInviter: (String) -> Unit, onLuk: () -> Unit) {
+    var email by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onLuk,
+        icon = { Icon(Icons.Rounded.PersonAdd, contentDescription = null) },
+        title = { Text("Inviter den anden forælder") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Skriv deres Gmail-adresse. De logger ind med Google og trykker Tag imod.")
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it.trim() },
+                    label = { Text("Gmail-adresse") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { Button(onClick = { onInviter(email); onLuk() }, enabled = email.contains('@')) { Text("Inviter") } },
+        dismissButton = { TextButton(onClick = onLuk) { Text("Annuller") } },
+    )
+}
+
+@Composable
 fun Indlaeser() {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        CircularProgressIndicator()
-    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }

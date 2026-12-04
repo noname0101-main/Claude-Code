@@ -16,7 +16,7 @@ Der er ingen server, intet abonnement og ingen reklamer. Telefonerne taler samme
 | | Hvad du kan på din telefon |
 | --- | --- |
 | ⏱️ **Skærmtid** | Se skærmtiden i dag i alt og pr. app. Sæt en daglig grænse og grænser for enkelte apps. Giv ekstra tid i dag med ét tryk (+15 min, +30 min, +1 t) |
-| 🌙 **Sengetid og pause** | Sengetid, fx 20.30–07.00. Pause med det samme i 30 min, 1 time eller til næste morgen |
+| 🌙 **Sengetid og pause** | Sengetid, fx 20.30–07.00. Pause med det samme i 30 min, 1 time, 2 timer eller til næste morgen |
 | ⛔ **Spær apps** | Spær en app helt. Gør en app "altid tilladt", fx en skole-app, så den også virker ved sengetid |
 | 📍 **Placering** | Se, hvor telefonen sidst var, og bed om en frisk placering. Åbner i Google Maps |
 | 🔔 **Beskeder** | Du får besked, når barnet beder om mere tid, når en grænse er nået, når der installeres en ny app, og hvis beskyttelsen bliver slået fra |
@@ -29,6 +29,7 @@ Når en app ikke er tilladt, ser barnet en venlig spærreskærm med grunden ("De
 <img src="skaermbilleder/06-app.png" width="200" alt="Grænse for en app">
 <img src="skaermbilleder/07-qr-kode.png" width="200" alt="QR-kode til barnets telefon">
 <img src="skaermbilleder/12-barn-tilladelser.png" width="200" alt="Tilladelser på barnets telefon">
+<img src="skaermbilleder/11-barn-sengetid.png" width="200" alt="Sengetid på barnets telefon">
 </p>
 
 ## Sådan virker det uden server

@@ -2,6 +2,11 @@
 
 package dk.skaermro.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Accessibility
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -142,13 +147,13 @@ class Skaermbilleder {
 
     @Test
     fun boernene() {
-        vis { BoernSkaerm(familie, listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
+        vis { BoernSkaerm(familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
         gem("03-boern")
     }
 
     @Test
     fun boerneneMoerk() {
-        vis(moerk = true) { BoernSkaerm(familie, listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
+        vis(moerk = true) { BoernSkaerm(familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
         gem("03-boern-moerk")
     }
 
@@ -167,7 +172,7 @@ class Skaermbilleder {
 
     @Test
     fun appDialog() {
-        vis { AppDialog(apps[0], 38, AppValg.Graense(45), {}, {}) }
+        vis { AppArk(apps[0], 38, AppValg.Graense(45), {}, {}) }
         captureScreenRoboImage("../skaermbilleder/06-app.png")
     }
 
@@ -197,6 +202,12 @@ class Skaermbilleder {
     // ---------------- Barnets telefon ----------------
 
     @Test
+    fun forbind() {
+        vis { ParringSkaerm(arbejder = false, fejl = null, onScan = {}, onTilbage = {}) }
+        gem("09-barn-forbind")
+    }
+
+    @Test
     fun spaerret() {
         vis { SpaerreSkaerm("YouTube", Grund.APP_GRAENSE, null, true, { true }, {}) }
         gem("10-barn-spaerret")
@@ -214,10 +225,10 @@ class Skaermbilleder {
             TilladelserSkaerm(
                 "Emma",
                 listOf(
-                    Trin("Brugsadgang", "Så Skærmro kan se, hvor lang tid der bruges i hver app.", true, "Åbn", true, {}),
-                    Trin("Tilgængelighed", "Så Skærmro kan spærre apps.", false, "Åbn tilgængelighed", true, {}),
-                    Trin("Beskyttelse mod afinstallation", "Så Skærmro ikke kan slettes uden videre.", false, "Slå til", true, {}),
-                    Trin("Placering", "Så forældrene kan se, hvor telefonen er.", false, "Tillad placering", false, {}),
+                    Trin("Brugsadgang", "Så Skærmro kan se, hvor lang tid der bruges i hver app.", true, "Åbn", true, {}, ikon = Icons.Rounded.QueryStats),
+                    Trin("Tilgængelighed", "Så Skærmro kan spærre apps.", false, "Åbn tilgængelighed", true, {}, ikon = Icons.Rounded.Accessibility),
+                    Trin("Beskyttelse mod afinstallation", "Så Skærmro ikke kan slettes uden videre.", false, "Slå til", true, {}, ikon = Icons.Rounded.Shield),
+                    Trin("Placering", "Så forældrene kan se, hvor telefonen er.", false, "Tillad placering", false, {}, ikon = Icons.Rounded.LocationOn),
                 ),
                 onFaerdig = {},
             )
@@ -239,6 +250,7 @@ class Skaermbilleder {
                 mangler = emptyList(),
                 onTilladelser = {},
                 onBedOmTid = { true },
+                idag = java.time.LocalDate.of(2026, 12, 4),
             )
         }
         gem("13-barn-forside")

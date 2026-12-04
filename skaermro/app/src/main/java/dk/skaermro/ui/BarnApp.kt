@@ -12,6 +12,13 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Accessibility
+import androidx.compose.material.icons.rounded.BatteryFull
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -197,6 +204,7 @@ private fun tilladelsestrin(ctx: Context, t: BarnTilstand): List<Trin> {
             "Så Skærmro kan se, hvor lang tid der bruges i hver app. Find Skærmro på listen, og slå \"Tillad adgang\" til.",
             t.beskyttelse.brugsadgang, "Åbn brugsadgang", true,
             onAabn = { aabn(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
+            ikon = Icons.Rounded.QueryStats,
         ),
         Trin(
             "Tilgængelighed",
@@ -207,6 +215,7 @@ private fun tilladelsestrin(ctx: Context, t: BarnTilstand): List<Trin> {
             ekstra = if (Build.VERSION.SDK_INT >= 33) {
                 "Tillad begrænsede indstillinger" to { aabn(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pakkeUri)) }
             } else null,
+            ikon = Icons.Rounded.Accessibility,
         ),
         Trin(
             "Beskyttelse mod afinstallation",
@@ -219,6 +228,7 @@ private fun tilladelsestrin(ctx: Context, t: BarnTilstand): List<Trin> {
                         .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Så Skærmro ikke kan afinstalleres uden at dine forældre får besked."),
                 )
             },
+            ikon = Icons.Rounded.Shield,
         ),
         Trin(
             "Notifikationer",
@@ -228,6 +238,7 @@ private fun tilladelsestrin(ctx: Context, t: BarnTilstand): List<Trin> {
                 if (Build.VERSION.SDK_INT >= 33) notifikationer.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else aabn(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
             },
+            ikon = Icons.Rounded.Notifications,
         ),
         Trin(
             "Placering",
@@ -240,12 +251,14 @@ private fun tilladelsestrin(ctx: Context, t: BarnTilstand): List<Trin> {
                     placering.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
             },
+            ikon = Icons.Rounded.LocationOn,
         ),
         Trin(
             "Kør i baggrunden",
             "Så telefonen ikke lukker Skærmro for at spare strøm.",
             t.batteriFri, "Tillad", false,
             onAabn = { aabn(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pakkeUri)) },
+            ikon = Icons.Rounded.BatteryFull,
         ),
     )
 }

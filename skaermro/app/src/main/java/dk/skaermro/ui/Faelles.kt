@@ -1,37 +1,62 @@
 package dk.skaermro.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,67 +64,168 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import dk.skaermro.ui.tema.Farver
 
+/*
+ * Fælles byggeklodser. Stilen følger Material 3 Expressive: flader uden
+ * kanter, store runde hjørner og lister samlet i grupper (som i Indstillinger
+ * på Android 16).
+ */
+
+private val Gruppehjoerne = 24.dp
+private val Raekkehjoerne = 4.dp
+
+/** En flade til indhold. */
 @Composable
-fun Kort(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, indhold: @Composable ColumnScope.() -> Unit) {
-    val farver = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
-    val kant = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+fun Kort(
+    modifier: Modifier = Modifier,
+    farve: Color = MaterialTheme.colorScheme.surfaceBright,
+    onClick: (() -> Unit)? = null,
+    indhold: @Composable ColumnScope.() -> Unit,
+) {
+    val form = RoundedCornerShape(Gruppehjoerne)
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = farver, border = kant, content = indhold)
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = form, color = farve) { Column(content = indhold) }
     } else {
-        Card(modifier = modifier.fillMaxWidth(), colors = farver, border = kant, content = indhold)
+        Surface(modifier = modifier.fillMaxWidth(), shape = form, color = farve) { Column(content = indhold) }
     }
 }
 
+/** Rækker, der hører sammen. Kun de yderste hjørner er helt runde. */
 @Composable
-fun Afsnit(titel: String, modifier: Modifier = Modifier, undertekst: String? = null, hoejre: @Composable () -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (undertekst != null) {
-                Text(undertekst, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun Gruppe(modifier: Modifier = Modifier, indhold: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(Gruppehjoerne)),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        content = indhold,
+    )
+}
+
+/** En række i en [Gruppe]: ikon, titel, undertekst og noget til højre. */
+@Composable
+fun Raekke(
+    titel: String,
+    modifier: Modifier = Modifier,
+    undertekst: String? = null,
+    ikon: ImageVector? = null,
+    ikonFarve: Color = MaterialTheme.colorScheme.secondaryContainer,
+    ikonIndhold: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    foran: (@Composable () -> Unit)? = null,
+    titelFarve: Color = MaterialTheme.colorScheme.onSurface,
+    pil: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    under: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Sæt med [gruppeForm], når rækken står alene i en LazyColumn i stedet for i en [Gruppe]. */
+    form: Shape = RoundedCornerShape(Raekkehjoerne),
+    hoejre: @Composable RowScope.() -> Unit = {},
+) {
+    val farve = MaterialTheme.colorScheme.surfaceBright
+    val indhold: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            when {
+                foran != null -> { foran(); Spacer(Modifier.width(16.dp)) }
+                ikon != null -> { IkonCirkel(ikon, ikonFarve, ikonIndhold); Spacer(Modifier.width(16.dp)) }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(titel, style = MaterialTheme.typography.bodyLarge, color = titelFarve, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (undertekst != null) {
+                    Text(undertekst, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (under != null) under()
+            }
+            hoejre()
+            if (pil) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
         }
+    }
+    if (onClick != null) {
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = form, color = farve, content = indhold)
+    } else {
+        Surface(modifier = modifier.fillMaxWidth(), shape = form, color = farve, content = indhold)
+    }
+}
+
+/** Formen på række nr. [i] af [antal] i en gruppe, der er bygget af løse rækker. */
+fun gruppeForm(i: Int, antal: Int): Shape {
+    val stor = Gruppehjoerne
+    val lille = Raekkehjoerne
+    return RoundedCornerShape(
+        topStart = if (i == 0) stor else lille,
+        topEnd = if (i == 0) stor else lille,
+        bottomStart = if (i == antal - 1) stor else lille,
+        bottomEnd = if (i == antal - 1) stor else lille,
+    )
+}
+
+/** Overskrift over en gruppe, som i Googles Indstillinger. */
+@Composable
+fun Sektion(titel: String, modifier: Modifier = Modifier, hoejre: @Composable RowScope.() -> Unit = {}) {
+    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(titel, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         hoejre()
     }
 }
 
 @Composable
-fun TomTilstand(emoji: String, titel: String, tekst: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(emoji, fontSize = 48.sp)
-        Text(titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text(tekst, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    }
-}
-
-/** En farvet boks med en advarsel eller fejl. */
-@Composable
-fun Besked(tekst: String, modifier: Modifier = Modifier, fejl: Boolean = true, titel: String? = null) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = if (fejl) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = if (fejl) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            if (titel != null) Text(titel, fontWeight = FontWeight.Bold)
-            Text(tekst, style = MaterialTheme.typography.bodyMedium)
+fun IkonCirkel(
+    ikon: ImageVector,
+    farve: Color = MaterialTheme.colorScheme.secondaryContainer,
+    indhold: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    stoerrelse: Dp = 40.dp,
+) {
+    Surface(shape = CircleShape, color = farve, contentColor = indhold, modifier = Modifier.size(stoerrelse)) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(ikon, contentDescription = null, modifier = Modifier.size(stoerrelse * 0.55f))
         }
     }
 }
 
-/** Et stort emoji-ansigt i en rund farvet ramme. */
+/** Et stort ikon øverst på en skærm. */
+@Composable
+fun HeroIkon(ikon: ImageVector, farve: Color = MaterialTheme.colorScheme.primaryContainer, indhold: Color = MaterialTheme.colorScheme.onPrimaryContainer) {
+    Surface(shape = RoundedCornerShape(28.dp), color = farve, contentColor = indhold, modifier = Modifier.size(72.dp)) {
+        Box(contentAlignment = Alignment.Center) { Icon(ikon, contentDescription = null, modifier = Modifier.size(38.dp)) }
+    }
+}
+
+/** Et emoji-ansigt i en rund farvet ramme. Bruges til børnene. */
 @Composable
 fun Ansigt(emoji: String, stoerrelse: Dp = 44.dp, farve: Color = MaterialTheme.colorScheme.primaryContainer) {
-    Surface(shape = RoundedCornerShape(50), color = farve, modifier = Modifier.size(stoerrelse)) {
-        Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(emoji, fontSize = (stoerrelse.value * 0.5f).sp)
+    Surface(shape = CircleShape, color = farve, modifier = Modifier.size(stoerrelse)) {
+        Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = (stoerrelse.value * 0.5f).sp) }
+    }
+}
+
+/** Første bogstav i en farvet firkant. Forælderens telefon kan ikke vise barnets app-ikoner. */
+@Composable
+fun BogstavAvatar(navn: String, farve: Color, stoerrelse: Dp = 40.dp) {
+    Surface(shape = RoundedCornerShape(stoerrelse * 0.3f), color = farve.copy(alpha = 0.16f), contentColor = farve, modifier = Modifier.size(stoerrelse)) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(navn.firstOrNull()?.uppercase() ?: "?", fontWeight = FontWeight.Bold, fontSize = (stoerrelse.value * 0.42f).sp)
         }
+    }
+}
+
+/** En fast farve pr. app, så den samme app altid har samme farve. */
+fun appFarve(pakke: String): Color = Farver.apps[Math.floorMod(pakke.hashCode(), Farver.apps.size)]
+
+/** Farver til flere apps på én gang, fx i ringen: hver app får sin egen farve, så to apps aldrig ligner hinanden. */
+fun appFarver(pakker: List<String>): Map<String, Color> {
+    val brugt = mutableSetOf<Color>()
+    return pakker.associateWith { pakke ->
+        val start = Math.floorMod(pakke.hashCode(), Farver.apps.size)
+        val farve = (0 until Farver.apps.size).map { Farver.apps[(start + it) % Farver.apps.size] }.firstOrNull { it !in brugt } ?: appFarve(pakke)
+        brugt += farve
+        farve
     }
 }
 
@@ -110,59 +236,264 @@ fun Tidsbjaelke(
     farve: Color = MaterialTheme.colorScheme.primary,
     /** Bliv orange, når tiden er brugt. Slås fra, når bjælken bare sammenligner apps. */
     advarVedFuld: Boolean = true,
+    hoejde: Dp = 8.dp,
 ) {
     LinearProgressIndicator(
         progress = { andel.coerceIn(0f, 1f) },
-        modifier = modifier.fillMaxWidth().height(8.dp),
+        modifier = modifier.fillMaxWidth().height(hoejde),
         color = if (advarVedFuld && andel >= 1f) MaterialTheme.colorScheme.tertiary else farve,
-        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        strokeCap = StrokeCap.Round,
+        gapSize = 4.dp,
         drawStopIndicator = {},
     )
 }
 
-/** Et lille rundt mærke med tekst, fx "Spærret" eller "30 min". */
+/**
+ * En ring, der viser skærmtiden fordelt på apps, som i Digital Wellbeing.
+ * Er der en grænse, er hele ringen grænsen, og den grå del er det, der er tilbage.
+ */
 @Composable
-fun Maerke(tekst: String, modifier: Modifier = Modifier, advarsel: Boolean = false) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = if (advarsel) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = if (advarsel) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+fun Skaermtidsring(
+    dele: List<Pair<Float, Color>>,
+    helhed: Float,
+    modifier: Modifier = Modifier,
+    tykkelse: Dp = 14.dp,
+    midte: @Composable () -> Unit = {},
+) {
+    val spor = MaterialTheme.colorScheme.surfaceContainerHighest
+    Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val t = tykkelse.toPx()
+            val inset = t / 2
+            val stoerrelse = Size(size.width - t, size.height - t)
+            val start = Offset(inset, inset)
+            drawArc(spor, 0f, 360f, false, start, stoerrelse, style = Stroke(t))
+            val sum = helhed.coerceAtLeast(dele.sumOf { it.first.toDouble() }.toFloat()).coerceAtLeast(0.0001f)
+            // Lidt luft mellem delene, når der er flere.
+            val luft = if (dele.count { it.first > 0f } > 1) 8f else 0f
+            var vinkel = -90f
+            for ((vaerdi, farve) in dele) {
+                if (vaerdi <= 0f) continue
+                val sweep = 360f * vaerdi / sum
+                val tegnet = (sweep - luft).coerceAtLeast(0.5f)
+                drawArc(farve, vinkel + luft / 2, tegnet, false, start, stoerrelse, style = Stroke(t, cap = StrokeCap.Round))
+                vinkel += sweep
+            }
+        }
+        midte()
+    }
+}
+
+enum class Tone { FEJL, ADVARSEL, INFO, GOD }
+
+/** En farvet boks med et ikon: fejl, advarsel eller oplysning. */
+@Composable
+fun Banner(
+    tekst: String,
+    modifier: Modifier = Modifier,
+    tone: Tone = Tone.ADVARSEL,
+    titel: String? = null,
+    ikon: ImageVector? = null,
+    handling: Pair<String, () -> Unit>? = null,
+    onLuk: (() -> Unit)? = null,
+) {
+    val (bg, fg) = when (tone) {
+        Tone.FEJL -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        Tone.ADVARSEL -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        Tone.INFO -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        Tone.GOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    val standardIkon = when (tone) {
+        Tone.FEJL -> Icons.Rounded.ErrorOutline
+        Tone.ADVARSEL -> Icons.Rounded.Warning
+        else -> Icons.Rounded.Info
+    }
+    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = bg, contentColor = fg) {
+        Row(Modifier.padding(start = 16.dp, end = if (onLuk != null) 4.dp else 16.dp, top = 14.dp, bottom = if (handling != null) 6.dp else 14.dp)) {
+            Icon(ikon ?: standardIkon, contentDescription = null, modifier = Modifier.padding(top = 1.dp).size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                if (titel != null) Text(titel, style = MaterialTheme.typography.titleSmall)
+                Text(tekst, style = MaterialTheme.typography.bodyMedium)
+                if (handling != null) {
+                    TextButton(
+                        onClick = handling.second,
+                        contentPadding = ButtonDefaults.TextButtonContentPadding,
+                        colors = ButtonDefaults.textButtonColors(contentColor = fg),
+                        modifier = Modifier.padding(top = 2.dp),
+                    ) { Text(handling.first) }
+                }
+            }
+            if (onLuk != null) {
+                IconButton(onClick = onLuk, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Luk", modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Et lille mærke, fx "Spærret" eller "45 min". */
+@Composable
+fun Maerke(tekst: String, modifier: Modifier = Modifier, ikon: ImageVector? = null, tone: Tone = Tone.INFO) {
+    val (bg, fg) = when (tone) {
+        Tone.FEJL -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        Tone.ADVARSEL -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        Tone.GOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        Tone.INFO -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(modifier = modifier, shape = RoundedCornerShape(8.dp), color = bg, contentColor = fg) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (ikon != null) {
+                Icon(ikon, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(tekst, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** En lille prik, der viser om telefonen er aktiv. */
+@Composable
+fun Prik(farve: Color, modifier: Modifier = Modifier) {
+    Surface(shape = CircleShape, color = farve, modifier = modifier.size(8.dp)) {}
+}
+
+/** Den store knap nederst på en skærm. */
+@Composable
+fun StorKnap(
+    tekst: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    arbejder: Boolean = false,
+    ikon: ImageVector? = null,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !arbejder,
+        modifier = modifier.fillMaxWidth().height(56.dp),
+        shape = RoundedCornerShape(28.dp),
     ) {
-        Text(tekst, Modifier.padding(horizontal = 10.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        if (arbejder) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            if (ikon != null) {
+                Icon(ikon, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(tekst, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/** En stor, firkantet genvej, som "Lås" i Family Link. */
+@Composable
+fun Genvej(
+    tekst: String,
+    ikon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    aktiv: Boolean = false,
+    enabled: Boolean = true,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(96.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = if (aktiv) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceBright,
+        contentColor = if (aktiv) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Icon(
+                ikon, contentDescription = null,
+                tint = if (aktiv) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp),
+            )
+            Text(tekst, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+        }
     }
 }
 
 @Composable
-fun Linje(titel: String, vaerdi: String, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(titel, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(8.dp))
-        Text(vaerdi, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
+fun TomTilstand(ikon: ImageVector, titel: String, tekst: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        HeroIkon(ikon)
+        Text(titel, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(tekst, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-fun BekraeftDialog(titel: String, tekst: String, knap: String, onJa: () -> Unit, onLuk: () -> Unit) {
+fun BekraeftDialog(titel: String, tekst: String, knap: String, onJa: () -> Unit, onLuk: () -> Unit, ikon: ImageVector? = null) {
     AlertDialog(
         onDismissRequest = onLuk,
-        title = { Text(titel) },
+        icon = ikon?.let { { Icon(it, contentDescription = null) } },
+        title = { Text(titel, textAlign = TextAlign.Center) },
         text = { Text(tekst) },
-        confirmButton = { TextButton(onClick = { onJa(); onLuk() }) { Text(knap, color = MaterialTheme.colorScheme.error) } },
+        confirmButton = {
+            Button(
+                onClick = { onJa(); onLuk() },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+            ) { Text(knap) }
+        },
         dismissButton = { TextButton(onClick = onLuk) { Text("Annuller") } },
     )
 }
 
-/** Tegner en QR-kode. */
+/** Et nummer i en cirkel til trin-for-trin-vejledninger. */
+@Composable
+fun Nummer(n: Int) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.size(40.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) { Text("$n", style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
+@Composable
+fun LilleTonalKnap(tekst: String, onClick: () -> Unit, modifier: Modifier = Modifier, ikon: ImageVector? = null, enabled: Boolean = true) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        contentPadding = if (ikon != null) ButtonDefaults.ButtonWithIconContentPadding else ButtonDefaults.ContentPadding,
+    ) {
+        if (ikon != null) {
+            Icon(ikon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(tekst)
+    }
+}
+
+/** Topbjælken har samme farve som baggrunden og bliver lidt mørkere, når man ruller. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun topbjaelkeFarver() = TopAppBarDefaults.topAppBarColors(
+    containerColor = MaterialTheme.colorScheme.background,
+    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+)
+
+/** Tegner en QR-kode på hvid baggrund. */
 @Composable
 fun QrKode(tekst: String, modifier: Modifier = Modifier) {
     val billede = remember(tekst) { qrBillede(tekst) }
-    Surface(color = Color.White, shape = RoundedCornerShape(16.dp), modifier = modifier) {
+    Surface(color = Color.White, shape = RoundedCornerShape(28.dp), shadowElevation = 1.dp, modifier = modifier) {
         Image(
             bitmap = billede,
             contentDescription = "QR-kode",
             filterQuality = FilterQuality.None,
-            modifier = Modifier.padding(12.dp).fillMaxWidth().aspectRatio(1f),
+            modifier = Modifier.padding(20.dp).fillMaxWidth().aspectRatio(1f),
         )
     }
 }
@@ -170,7 +501,7 @@ fun QrKode(tekst: String, modifier: Modifier = Modifier) {
 private fun qrBillede(tekst: String): ImageBitmap {
     val matrix = QRCodeWriter().encode(
         tekst, BarcodeFormat.QR_CODE, 0, 0,
-        mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 1),
+        mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0),
     )
     val b = android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888)
     for (x in 0 until matrix.width) for (y in 0 until matrix.height) {

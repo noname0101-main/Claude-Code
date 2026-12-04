@@ -143,6 +143,7 @@ fun ForaelderApp(onTilbage: () -> Unit, vm: ForaelderVM = viewModel()) {
         else -> {
             BoernSkaerm(
                 familie = familie,
+                brugerNavn = bruger.navn,
                 boern = t.boern,
                 nuMs = nuMs,
                 arbejder = t.arbejder,
