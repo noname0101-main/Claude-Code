@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- UI strings. Parsed at runtime by ReswLocalizer (see Localization/ReswLocalizer.cs). -->
+    <!-- UI strings. Parsed at runtime by ReswLocalizer (see Localization/Localizer.cs). -->
     <EmbeddedResource Include="Localization\Strings\en-US\Resources.resw" LogicalName="Nover.Strings.en-US.resw" />
     <EmbeddedResource Include="Localization\Strings\da-DK\Resources.resw" LogicalName="Nover.Strings.da-DK.resw" />
   </ItemGroup>

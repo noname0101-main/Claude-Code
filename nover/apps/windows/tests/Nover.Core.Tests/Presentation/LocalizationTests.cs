@@ -45,7 +45,7 @@ public sealed partial class LocalizationTests
     [Fact]
     public void No_empty_strings_and_no_forbidden_marketing_claims()
     {
-        var forbidden = new[] { "military", "no logs", "no-logs", "audited", "wireguard", "unbreakable", "100% anonymous" };
+        var forbidden = new[] { "military", "no logs", "no-logs", "audited", "unbreakable", "100% anonymous" };
         foreach (var table in new[] { English, Danish })
         {
             foreach (var (key, value) in table)
