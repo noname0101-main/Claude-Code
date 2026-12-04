@@ -8,7 +8,7 @@ apps are in `apps/windows` and `apps/android`.
 
 | For | Needs |
 |---|---|
-| Go code | Go 1.26+ |
+| Go code | Go 1.26.11+ (go.mod requires it: earlier 1.26 releases have standard-library vulnerabilities) |
 | API and its tests | PostgreSQL 14+ (16 is used in CI) |
 | End-to-end tests | Linux, root, `ip`, `nft`, `iperf3`, `openssl`, `curl`, `jq`, `psql`, `python3` |
 | Android app | JDK 17+ (21 tested), Android SDK 35, NDK 27.2.12479018, gomobile |

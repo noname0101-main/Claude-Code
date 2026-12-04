@@ -42,7 +42,7 @@ against, and [PLAN.md](../PLAN.md) for the design and wire format.
 
 ## 1. Build
 
-You need Go 1.26+ on any OS.
+You need Go 1.26.11 or newer on any OS.
 
 ```sh
 cd nover
