@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Forbindelsestilstande -->
+    <string name="state_disconnected">Ikke beskyttet</string>
+    <string name="state_connecting">Forbinder</string>
+    <string name="state_connected">Beskyttet</string>
+    <string name="state_reconnecting">Genopretter forbindelse</string>
+    <string name="state_disconnecting">Afbryder</string>
+    <string name="state_error">Forbindelsen mislykkedes</string>
+
+    <!-- Handlinger -->
+    <string name="action_connect">Forbind</string>
+    <string name="action_disconnect">Afbryd</string>
+    <string name="action_cancel">Annuller</string>
+    <string name="action_back">Tilbage</string>
+    <string name="action_show_password">Vis adgangskode</string>
+    <string name="action_hide_password">Skjul adgangskode</string>
+    <string name="action_sign_in">Log ind</string>
+    <string name="action_sign_out">Log ud</string>
+    <string name="action_forgot_password">Glemt adgangskode?</string>
+    <string name="action_create_account">Opret konto</string>
+    <string name="action_send_code">Send kode</string>
+    <string name="action_resend_code">Send en ny kode</string>
+    <string name="action_set_password">Gem ny adgangskode</string>
+    <string name="action_manage_devices">Administrer enheder</string>
+    <string name="action_register_device">Registrer enhed</string>
+    <string name="action_retry">Prøv igen</string>
+    <string name="action_try_again">Prøv igen</string>
+    <string name="action_dismiss">Luk</string>
+    <string name="action_change">Skift</string>
+    <string name="action_use">Brug</string>
+    <string name="action_refresh">Opdater</string>
+    <string name="action_clear_search">Ryd søgning</string>
+    <string name="action_select_server">Vælg server</string>
+    <string name="action_favorite">Føj til favoritter</string>
+    <string name="action_unfavorite">Fjern fra favoritter</string>
+    <string name="action_open_settings">Åbn indstillinger</string>
+    <string name="action_save">Gem</string>
+    <string name="action_remove">Fjern</string>
+    <string name="action_revoke">Tilbagekald</string>
+    <string name="action_change_password">Skift adgangskode</string>
+    <string name="action_delete_account">Slet konto</string>
+    <string name="action_verify">Bekræft</string>
+
+    <!-- API- og netværksfejl -->
+    <string name="error_network">Kunne ikke få forbindelse til NOVER. Tjek din internetforbindelse, og prøv igen.</string>
+    <string name="error_bad_response">NOVER sendte et svar, som appen ikke kunne læse.</string>
+    <string name="error_not_configured">Der er ikke angivet noget NOVER-API i denne build.</string>
+    <string name="error_not_signed_in">Du er logget ud. Log ind for at fortsætte.</string>
+    <string name="error_unexpected">Noget gik galt. Prøv igen.</string>
+    <string name="error_invalid_credentials">E-mail eller adgangskode er forkert.</string>
+    <string name="error_email_taken">Der findes allerede en konto med denne e-mail.</string>
+    <string name="error_weak_password">Vælg en anden adgangskode.</string>
+    <string name="error_email_not_verified">Bekræft din e-mailadresse først.</string>
+    <string name="error_device_limit">Din konto har nået grænsen for antal enheder. Fjern en enhed under Konto → Enheder, og prøv igen.</string>
+    <string name="error_no_subscription">Din konto har intet aktivt abonnement.</string>
+    <string name="error_server_unavailable">Serveren er ikke tilgængelig lige nu. Vælg en anden server.</string>
+    <string name="error_invalid_code">Koden er forkert eller udløbet.</string>
+    <string name="error_unauthorized">Din session er udløbet. Log ind igen.</string>
+    <string name="error_forbidden">Du har ikke adgang til dette.</string>
+    <string name="error_not_found">Ikke fundet. Det er muligvis allerede fjernet.</string>
+    <string name="error_conflict">Det er i konflikt med en nylig ændring. Opdater, og prøv igen.</string>
+    <string name="error_rate_limited">For mange forsøg. Vent lidt, og prøv igen.</string>
+    <plurals name="error_rate_limited_seconds">
+        <item quantity="one">For mange forsøg. Prøv igen om %d sekund.</item>
+        <item quantity="other">For mange forsøg. Prøv igen om %d sekunder.</item>
+    </plurals>
+    <string name="error_bad_request">Anmodningen blev afvist.</string>
+    <string name="error_bad_request_detail">Anmodningen blev afvist: %s</string>
+    <string name="error_server">NOVER kunne ikke behandle anmodningen. Prøv igen senere.</string>
+    <string name="error_code">Anmodningen mislykkedes (%s).</string>
+
+    <!-- VPN-fejl -->
+    <string name="vpn_error_resolve">Kunne ikke slå serverens adresse op.</string>
+    <string name="vpn_error_permission">Android tillod ikke NOVER at oprette VPN-forbindelsen.</string>
+    <string name="vpn_error_revoked">VPN-forbindelsen blev slået fra af Android eller en anden VPN-app.</string>
+    <string name="vpn_error_engine">Tunnelen kunne ikke startes (%s).</string>
+    <string name="vpn_error_handshake">Serveren svarede ikke. Der blev ikke oprettet en sikker session.</string>
+    <string name="vpn_error_verification">Tunnelen er oprettet, men trafikken kunne ikke bekræftes.</string>
+    <string name="vpn_error_lost">Forbindelsen blev afbrudt og kunne ikke genoprettes.</string>
+    <string name="vpn_error_config">Serveren sendte en tunnelkonfiguration, som appen ikke kan bruge.</string>
+    <string name="vpn_error_no_device">Enheden er ikke registreret på din konto.</string>
+    <string name="vpn_error_no_server">Der er ingen tilgængelig server.</string>
+    <string name="vpn_permission_denied">NOVER skal have tilladelse til at oprette en VPN-forbindelse, før den kan forbinde.</string>
+
+    <!-- Notifikationer -->
+    <string name="channel_status">VPN-status</string>
+    <string name="channel_status_description">Vises, mens NOVER-VPN er aktiv.</string>
+    <string name="channel_alerts">Forbindelsesbeskeder</string>
+    <string name="channel_alerts_description">Fortæller dig, når VPN forbinder, falder ud eller fejler.</string>
+    <string name="alert_connected_title">VPN forbundet</string>
+    <string name="alert_restored_title">Forbindelsen er genoprettet</string>
+    <string name="alert_reconnecting_title">Genopretter forbindelse</string>
+    <string name="alert_reconnecting_text">Forbindelsen faldt ud. NOVER forsøger at genoprette den.</string>
+    <string name="alert_failed_title">VPN-forbindelsen mislykkedes</string>
+
+    <!-- Log ind, opret konto, nulstil adgangskode -->
+    <string name="login_title">Log ind</string>
+    <string name="login_subtitle">Brug din NOVER-konto.</string>
+    <string name="login_no_account">Har du ingen konto?</string>
+    <string name="signed_out_expired">Din session er udløbet. Log ind igen.</string>
+    <string name="signed_out_deleted">Din konto er slettet.</string>
+    <string name="signed_out_api_changed">API-serveren blev ændret, så du er blevet logget ud.</string>
+    <string name="register_title">Opret konto</string>
+    <string name="register_subtitle">Tilmeld dig med din e-mailadresse.</string>
+    <string name="reset_title">Nulstil adgangskode</string>
+    <string name="reset_subtitle">Skriv e-mailadressen til din konto. Hvis kontoen findes, sender vi dig en kode.</string>
+    <string name="reset_confirm_title">Vælg en ny adgangskode</string>
+    <string name="reset_confirm_subtitle">Skriv koden, der blev sendt til %s, og vælg en ny adgangskode.</string>
+    <string name="reset_code_resent">Der er sendt en ny kode.</string>
+    <string name="reset_done">Adgangskoden er ændret. Log ind med din nye adgangskode.</string>
+
+    <!-- Formularfelter -->
+    <string name="field_email">E-mail</string>
+    <string name="field_password">Adgangskode</string>
+    <string name="field_password_confirm">Gentag adgangskode</string>
+    <plurals name="field_password_rule">
+        <item quantity="one">%1$d–%2$d tegn</item>
+        <item quantity="other">%1$d–%2$d tegn</item>
+    </plurals>
+    <string name="field_new_password">Ny adgangskode</string>
+    <string name="field_current_password">Nuværende adgangskode</string>
+    <string name="field_code">Kode</string>
+    <string name="field_code_hint">Koden på %d tegn fra e-mailen</string>
+    <string name="field_email_required">Skriv din e-mailadresse.</string>
+    <string name="field_email_invalid">Skriv en gyldig e-mailadresse.</string>
+    <string name="field_password_required">Skriv en adgangskode.</string>
+    <string name="field_password_too_short">Adgangskoden er for kort.</string>
+    <string name="field_password_too_long">Adgangskoden er for lang.</string>
+    <string name="field_password_mismatch">Adgangskoderne er ikke ens.</string>
+    <string name="field_code_required">Skriv koden.</string>
+    <string name="field_code_invalid">Tjek koden. Den består af 10 bogstaver eller tal.</string>
+
+    <!-- Ikke konfigureret / udvikler -->
+    <string name="not_configured_title">Udviklingstilstand — intet NOVER-API konfigureret</string>
+    <string name="not_configured_text">Denne build har ingen NOVER-API-adresse, så den kan ikke logge ind eller forbinde.</string>
+    <string name="not_configured_debug">Dette er en debug-build. Du kan angive en API-adresse i udviklerindstillingerne.</string>
+    <string name="developer_title">Udviklerindstillinger</string>
+    <string name="developer_section">Udvikler</string>
+    <string name="developer_row_detail">API-server til test (kun debug-builds)</string>
+    <string name="developer_api_in_use">Udvikler-API: %s</string>
+    <string name="developer_explain">Kun debug-builds. Peg appen mod et andet NOVER-API, for eksempel en lokal server. Når API\'et ændres, bliver du logget ud, og enhedens nøgle slettes.</string>
+    <string name="developer_in_use">API i brug</string>
+    <string name="developer_source">Kilde</string>
+    <string name="developer_source_build">Build-konfiguration</string>
+    <string name="developer_source_developer">Udviklerindstilling</string>
+    <string name="developer_source_none">Ikke konfigureret</string>
+    <string name="developer_build_url">Build-API-URL</string>
+    <string name="developer_url_field">API-basis-URL</string>
+    <string name="developer_url_hint">https://-adresse. http:// er kun tilladt for localhost, 10.0.2.2 og private netværksadresser.</string>
+    <string name="developer_error_cleartext">Brug https://. http:// er kun tilladt for localhost, 10.0.2.2 og private netværksadresser.</string>
+    <string name="developer_error_invalid">Skriv en gyldig URL, for eksempel https://api.example.com</string>
+    <string name="developer_clear">Ryd udvikler-URL</string>
+
+    <!-- Forside -->
+    <string name="device_setup_running">Registrerer enheden…</string>
+    <string name="device_setup_failed">Enheden kunne ikke registreres. %s</string>
+    <string name="device_not_registered">Enheden er endnu ikke registreret på din konto.</string>
+    <string name="connection_duration_description">Forbundet i %s</string>
+    <string name="dashboard_server">Server</string>
+    <string name="dashboard_connection">Forbindelse</string>
+    <string name="server_none_selected">Ingen server valgt</string>
+    <string name="server_selected">Valgt</string>
+    <string name="server_selected_recommended">Valgt · Anbefalet</string>
+    <string name="server_recommended">Anbefalet</string>
+    <string name="server_load">Belastning %d%%</string>
+    <string name="server_status_online">Online</string>
+    <string name="server_status_offline">Offline</string>
+    <string name="server_status_maintenance">Vedligeholdelse</string>
+    <string name="latency_ms">%d ms</string>
+    <string name="info_protection">Beskyttelse</string>
+    <string name="info_tunnel_ip">Tunnel-IP</string>
+    <string name="info_tunnel_ipv6">Tunnel-IPv6</string>
+    <string name="info_exit_ip">Udgangs-IP</string>
+    <string name="info_data">Data</string>
+    <string name="info_data_value">%1$s modtaget · %2$s sendt</string>
+
+    <!-- Servere -->
+    <string name="servers_title">Servere</string>
+    <string name="servers_search">Søg efter land eller by</string>
+    <string name="servers_loading">Henter servere…</string>
+    <string name="servers_none_online">Ingen servere er online lige nu.</string>
+    <string name="servers_empty">Der er ingen tilgængelige servere.</string>
+    <string name="servers_no_match">Ingen servere matcher din søgning.</string>
+    <string name="servers_favorites">Favoritter</string>
+    <string name="servers_measuring">Måler svartid…</string>
+    <string name="servers_latency_vpn_on">Svartid måles kun, når VPN er slået fra.</string>
+    <plurals name="servers_count">
+        <item quantity="one">%d server</item>
+        <item quantity="other">%d servere</item>
+    </plurals>
+
+    <!-- Indstillinger -->
+    <string name="settings_title">Indstillinger</string>
+    <string name="settings_connection">Forbindelse</string>
+    <string name="settings_auto_connect">Forbind, når NOVER åbnes</string>
+    <string name="settings_auto_connect_detail">Forbinder til den valgte server, når du åbner appen.</string>
+    <string name="settings_notifications">Notifikationer</string>
+    <string name="settings_alerts">Forbindelsesbeskeder</string>
+    <string name="settings_alerts_detail">Giv besked, når VPN forbinder, falder ud eller fejler.</string>
+    <string name="settings_notifications_blocked">Notifikationer for NOVER er slået fra i Androids indstillinger.</string>
+    <string name="settings_language">Sprog</string>
+    <string name="settings_language_detail">NOVER følger systemets sprog. Du kan vælge et andet sprog til appen i Androids indstillinger.</string>
+    <string name="settings_about">Om</string>
+    <string name="settings_version">Version</string>
+
+    <string name="always_on_title">Altid aktiv VPN og kill switch</string>
+    <string name="always_on_row_detail">Indstilles i Androids indstillinger</string>
+    <string name="always_on_explain_1">Android kan holde NOVER forbundet hele tiden og starte den, når telefonen starter. Slå “Altid aktiveret VPN” til for NOVER i Androids VPN-indstillinger.</string>
+    <string name="always_on_explain_2">Hvis al internettrafik skal blokeres, når NOVER ikke er forbundet, skal du også slå “Bloker forbindelser uden VPN” til. Det er Android, ikke NOVER-appen, der håndhæver det.</string>
+    <string name="always_on_explain_3">Når Android starter NOVER på denne måde, forbinder den til den senest brugte server eller til den anbefalede server.</string>
+    <string name="always_on_status">Nuværende status</string>
+    <string name="always_on_status_always_on">Altid aktiveret VPN</string>
+    <string name="always_on_status_lockdown">Bloker forbindelser uden VPN</string>
+    <string name="always_on_status_unknown">Status er ikke tilgængelig</string>
+    <string name="always_on_status_unknown_detail">Android oplyser kun dette, mens NOVER-VPN kører (Android 10 og nyere).</string>
+    <string name="always_on_open">Åbn VPN-indstillinger</string>
+    <string name="value_on">Til</string>
+    <string name="value_off">Fra</string>
+    <string name="value_yes">Ja</string>
+    <string name="value_no">Nej</string>
+
+    <string name="dns_title">DNS</string>
+    <string name="dns_explain">DNS-opslag sendes gennem VPN-tunnelen. Ændringer træder i kraft, næste gang du forbinder.</string>
+    <string name="dns_nover">NOVER DNS</string>
+    <string name="dns_nover_detail">Brug de DNS-servere, som NOVER-serveren angiver.</string>
+    <string name="dns_custom">Egen DNS</string>
+    <string name="dns_custom_detail">Brug dine egne DNS-servere, som nås gennem tunnelen.</string>
+    <string name="dns_custom_summary">Egen: %s</string>
+    <string name="dns_servers_field">DNS-servere</string>
+    <string name="dns_servers_hint">IP-adresser adskilt med komma, højst %d</string>
+    <string name="dns_saved">Gemt.</string>
+    <string name="dns_saved_reconnect">Gemt. Forbind igen for at bruge den nye DNS-indstilling.</string>
+    <string name="dns_error_empty">Skriv mindst én DNS-server.</string>
+    <string name="dns_error_too_many">For mange DNS-servere.</string>
+    <string name="dns_error_invalid">Skriv kun IP-adresser, for eksempel 9.9.9.9.</string>
+
+    <!-- Konto -->
+    <string name="account_title">Konto</string>
+    <string name="account_profile">Profil</string>
+    <string name="account_email_verified">E-mail bekræftet</string>
+    <string name="account_subscription">Abonnement</string>
+    <string name="account_subscription_status">Status</string>
+    <string name="account_plan">Plan</string>
+    <string name="account_period_end">Nuværende periode slutter</string>
+    <string name="account_devices_used">Enheder</string>
+    <string name="account_devices_of">%1$d af %2$d</string>
+    <string name="account_subscription_needed">Du skal have et aktivt abonnement for at forbinde.</string>
+    <string name="account_security">Sikkerhed</string>
+    <string name="subscription_active">Aktivt</string>
+    <string name="subscription_expired">Udløbet</string>
+    <string name="subscription_canceled">Opsagt</string>
+    <string name="subscription_none">Intet</string>
+
+    <string name="verify_title">Bekræft e-mail</string>
+    <string name="verify_explain">Vi sender dig en kode på e-mail. Skriv den her for at bekræfte din adresse.</string>
+    <string name="verify_sent">Koden er sendt. Tjek din e-mail.</string>
+
+    <string name="devices_title">Enheder</string>
+    <string name="devices_empty">Der er ingen registrerede enheder.</string>
+    <string name="devices_this">Denne enhed</string>
+    <string name="devices_added">Tilføjet %s</string>
+    <string name="devices_remove_title">Fjern %s?</string>
+    <string name="devices_remove_this_text">VPN afbrydes, og enhedens nøgle slettes. Du kan registrere enheden igen fra forsiden.</string>
+    <string name="devices_remove_text">Enheden kan ikke forbinde, før den er registreret igen.</string>
+
+    <string name="sessions_title">Sessioner</string>
+    <string name="sessions_empty">Ingen aktive sessioner.</string>
+    <string name="sessions_unnamed">Ukendt klient</string>
+    <string name="sessions_this">Denne session</string>
+    <string name="sessions_last_used">Senest brugt %s</string>
+    <string name="sessions_created">Logget ind %s</string>
+    <string name="sessions_revoke_title">Tilbagekald session?</string>
+    <string name="sessions_revoke_current_text">%s er den session, du bruger nu. Hvis du tilbagekalder den, bliver du logget ud på denne enhed.</string>
+    <string name="sessions_revoke_text">%s bliver logget ud.</string>
+
+    <string name="password_title">Skift adgangskode</string>
+    <string name="password_changed">Adgangskoden er ændret.</string>
+    <string name="password_others_signed_out">Når du skifter adgangskode, bliver dine andre sessioner logget ud.</string>
+
+    <string name="delete_title">Slet konto</string>
+    <string name="delete_explain">Dette sletter din NOVER-konto permanent med alle enheder og sessioner. Skriv din adgangskode for at bekræfte.</string>
+    <string name="delete_confirm_title">Slet konto?</string>
+    <string name="delete_confirm_text">Det kan ikke fortrydes.</string>
+
+    <string name="sign_out_confirm_title">Log ud?</string>
+    <string name="sign_out_confirm_text">VPN afbrydes, enheden fjernes fra din konto, og dens nøgle slettes.</string>
+</resources>
