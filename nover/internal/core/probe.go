@@ -68,7 +68,7 @@ func ProbeRTT(ctx context.Context, priv PrivateKey, server PublicKey, ep netip.A
 		_, _ = rand.Read(out[headerSize+noiseInitLen : total-2*macSize])
 		cookies.addMACs(out[:total], time.Now())
 		mask.mask(out[:total])
-		sent := time.Now()
+		sent := preciseNanos()
 		if _, err := conn.WriteToUDP(out[:total], dst); err != nil {
 			st.wipe()
 			return 0, err
@@ -91,14 +91,14 @@ func ProbeRTT(ctx context.Context, priv PrivateKey, server PublicKey, ep netip.A
 // awaitResponse reads until an authenticated response or a cookie reply
 // for idx arrives; anything else is ignored.
 func awaitResponse(conn *net.UDPConn, st *initiatorState, priv *PrivateKey, mac1Own *[hashSize]byte,
-	mask *masker, cookies *cookieGenerator, idx uint32, sent time.Time) (time.Duration, bool, error) {
+	mask *masker, cookies *cookieGenerator, idx uint32, sent int64) (time.Duration, bool, error) {
 	buf := make([]byte, 2048)
 	for {
 		n, _, err := conn.ReadFromUDP(buf)
 		if err != nil {
 			return 0, false, err
 		}
-		got := time.Now()
+		got := preciseNanos()
 		pkt := buf[:n]
 		switch mask.unmask(pkt) {
 		case msgResponse:
@@ -111,7 +111,7 @@ func awaitResponse(conn *net.UDPConn, st *initiatorState, priv *PrivateKey, mac1
 			if err != nil {
 				continue
 			}
-			return got.Sub(sent), false, nil
+			return time.Duration(got - sent), false, nil
 		case msgCookie:
 			if headerIndex(pkt) == idx && cookies.consumeReply(pkt, time.Now()) {
 				return 0, true, nil

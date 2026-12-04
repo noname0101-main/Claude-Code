@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/noname0101-main/Claude-Code/nover/internal/core"
+	"github.com/noname0101-main/Claude-Code/nover/internal/securefile"
 )
 
 // version is set at build time (-ldflags "-X main.version=...").
@@ -157,19 +158,16 @@ func cmdPubkey(args []string) error {
 	return nil
 }
 
-// writeSecretFile creates path with mode 0600, refusing to overwrite.
+// writeSecretFile creates path readable only by its owner (0600; on
+// Windows the owner, SYSTEM and Administrators), refusing to overwrite.
 func writeSecretFile(path string, data []byte) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := securefile.Create(path, securefile.OwnerAndSystem)
 	if err != nil {
-		return err
-	}
-	if err := restrictFile(f); err != nil {
-		f.Close()
-		os.Remove(path)
 		return err
 	}
 	if _, err := f.Write(data); err != nil {
 		f.Close()
+		os.Remove(path)
 		return err
 	}
 	return f.Close()

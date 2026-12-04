@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/noname0101-main/Claude-Code/nover/internal/securefile"
 )
 
 // Settings are the user-visible service settings (see docs/IPC.md).
@@ -68,15 +70,11 @@ func (f stateFile) save(p *persisted) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, ".state-*")
+	tmp, err := securefile.CreateTemp(dir, ".state-", securefile.SystemOnly)
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	if err := restrictFile(tmp); err != nil {
-		tmp.Close()
-		return err
-	}
 	if _, err := tmp.Write(data); err != nil {
 		tmp.Close()
 		return err

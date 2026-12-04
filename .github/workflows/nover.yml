@@ -153,7 +153,18 @@ jobs:
         with:
           go-version-file: nover/go.mod
           cache-dependency-path: nover/go.sum
-      - name: Go tests on Windows (no database)
+      # The runner image has PostgreSQL installed but stopped (user postgres,
+      # password "root"); with it the API, store and noverd tests run on
+      # Windows too, including noverd's state file and DPAPI sealing.
+      - name: PostgreSQL (preinstalled on the runner)
+        shell: pwsh
+        run: |
+          $svc = Get-Service -Name 'postgresql*' | Select-Object -First 1
+          Set-Service -Name $svc.Name -StartupType Manual
+          Start-Service -Name $svc.Name
+          & "$env:PGBIN\pg_isready.exe" -h 127.0.0.1 -p 5432 -t 30
+          "NOVER_TEST_DATABASE_URL=postgres://$($env:PGUSER):$($env:PGPASSWORD)@127.0.0.1:5432/postgres" >> $env:GITHUB_ENV
+      - name: Go tests on Windows
         shell: pwsh
         run: go test -count=1 ./...
       - uses: actions/setup-dotnet@v4

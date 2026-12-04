@@ -142,7 +142,7 @@ address = ["10.64.0.1/10", "fd6e:6f76:6572::1/64"]
 
 [managed]
 api_url = "https://api.example.com"
-node_token_file = "` + tok + `"
+node_token_file = '` + tok + `'
 `
 	s, err := LoadServer(writeCfg(t, cfg, 0o600))
 	if err != nil {
@@ -160,7 +160,7 @@ node_token_file = "` + tok + `"
 	}
 	for _, bad := range []string{
 		strings.Replace(cfg, "https://api.example.com", "http://api.example.com", 1),
-		strings.Replace(cfg, `node_token_file = "`+tok+`"`, "", 1),
+		strings.Replace(cfg, `node_token_file = '`+tok+`'`, "", 1),
 		cfg + "heartbeat_interval = 120\n",
 	} {
 		if _, err := LoadServer(writeCfg(t, bad, 0o600)); err == nil {

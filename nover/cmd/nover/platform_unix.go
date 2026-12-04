@@ -32,6 +32,3 @@ func requireAdmin() error {
 	}
 	return nil
 }
-
-// restrictFile makes sure a new secret file is 0600 regardless of umask.
-func restrictFile(f *os.File) error { return f.Chmod(0o600) }
