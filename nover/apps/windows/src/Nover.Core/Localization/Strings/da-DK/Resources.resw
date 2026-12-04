@@ -1,0 +1,739 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- NOVER UI strings (da-DK). Keys are listed in Nover.Core/Localization/S.cs. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>NOVER</value>
+  </data>
+  <data name="Nav_Dashboard" xml:space="preserve">
+    <value>Hjem</value>
+  </data>
+  <data name="Nav_Servers" xml:space="preserve">
+    <value>Servere</value>
+  </data>
+  <data name="Nav_Account" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Indstillinger</value>
+  </data>
+  <data name="Badge_Development" xml:space="preserve">
+    <value>Udviklingstilstand</value>
+  </data>
+  <data name="Badge_DevelopmentTip" xml:space="preserve">
+    <value>NOVER-tjenesten er forbundet til en udviklingsserver, ikke til produktionstjenesten.</value>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>Til</value>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>Fra</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Annuller</value>
+  </data>
+  <data name="Common_Retry" xml:space="preserve">
+    <value>Prøv igen</value>
+  </data>
+  <data name="Common_Refresh" xml:space="preserve">
+    <value>Opdater</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Gem</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Luk</value>
+  </data>
+  <data name="Status_Protected" xml:space="preserve">
+    <value>Beskyttet</value>
+  </data>
+  <data name="Status_NotProtected" xml:space="preserve">
+    <value>Ikke beskyttet</value>
+  </data>
+  <data name="Status_Connecting" xml:space="preserve">
+    <value>Forbinder</value>
+  </data>
+  <data name="Status_Verifying" xml:space="preserve">
+    <value>Kontrollerer forbindelsen</value>
+  </data>
+  <data name="Status_Reconnecting" xml:space="preserve">
+    <value>Genopretter forbindelsen</value>
+  </data>
+  <data name="Status_Disconnecting" xml:space="preserve">
+    <value>Afbryder</value>
+  </data>
+  <data name="Status_Error" xml:space="preserve">
+    <value>Forbindelsen mislykkedes</value>
+  </data>
+  <data name="Status_Unknown" xml:space="preserve">
+    <value>Ukendt tilstand</value>
+  </data>
+  <data name="Status_ServiceUnavailable" xml:space="preserve">
+    <value>Tjenesten kører ikke</value>
+  </data>
+  <data name="Status_Starting" xml:space="preserve">
+    <value>Starter</value>
+  </data>
+  <data name="Action_Connect" xml:space="preserve">
+    <value>Forbind</value>
+  </data>
+  <data name="Action_Disconnect" xml:space="preserve">
+    <value>Afbryd</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Annuller</value>
+  </data>
+  <data name="Action_Disconnecting" xml:space="preserve">
+    <value>Afbryder…</value>
+  </data>
+  <data name="Action_TryAgain" xml:space="preserve">
+    <value>Prøv igen</value>
+  </data>
+  <data name="Format_Latency" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="Format_Load" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="Time_JustNow" xml:space="preserve">
+    <value>lige nu</value>
+  </data>
+  <data name="Time_SecondsAgo" xml:space="preserve">
+    <value>for {0} sek. siden</value>
+  </data>
+  <data name="Time_MinutesAgo" xml:space="preserve">
+    <value>for {0} min. siden</value>
+  </data>
+  <data name="Time_HoursAgo" xml:space="preserve">
+    <value>for {0} t. siden</value>
+  </data>
+  <data name="Service_NotRunningTitle" xml:space="preserve">
+    <value>NOVER-tjenesten kører ikke</value>
+  </data>
+  <data name="Service_NotRunningDetail" xml:space="preserve">
+    <value>Appen skal bruge NOVER VPN Service for at forbinde og vise din konto. Den installeres sammen med NOVER og starter normalt med Windows. Prøv igen, eller geninstaller NOVER, hvis problemet fortsætter.</value>
+  </data>
+  <data name="Service_UntrustedTitle" xml:space="preserve">
+    <value>NOVER-tjenesten kunne ikke bekræftes</value>
+  </data>
+  <data name="Service_UntrustedDetail" xml:space="preserve">
+    <value>Et andet program bruger NOVER-tjenestens navn. NOVER sender ikke dine loginoplysninger til det. Genstart computeren; hvis det sker igen, så geninstaller NOVER og tjek computeren for uønsket software.</value>
+  </data>
+  <data name="Service_Checking" xml:space="preserve">
+    <value>Forbinder til NOVER-tjenesten…</value>
+  </data>
+  <data name="Dashboard_StatusCaption" xml:space="preserve">
+    <value>Forbindelse</value>
+  </data>
+  <data name="Dashboard_ConnectedTo" xml:space="preserve">
+    <value>Forbundet til</value>
+  </data>
+  <data name="Dashboard_ConnectingTo" xml:space="preserve">
+    <value>Forbinder til</value>
+  </data>
+  <data name="Dashboard_SelectedServer" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Dashboard_RecommendedServer" xml:space="preserve">
+    <value>Anbefalet server</value>
+  </data>
+  <data name="Dashboard_CurrentLocation" xml:space="preserve">
+    <value>Nuværende placering</value>
+  </data>
+  <data name="Dashboard_SelectedLocation" xml:space="preserve">
+    <value>Valgt placering</value>
+  </data>
+  <data name="Dashboard_RecommendedTitle" xml:space="preserve">
+    <value>Anbefalet</value>
+  </data>
+  <data name="Dashboard_RecommendedHint" xml:space="preserve">
+    <value>Online server med den laveste latenstid blandt dem, NOVER-netværket anbefaler.</value>
+  </data>
+  <data name="Dashboard_Latency" xml:space="preserve">
+    <value>Latenstid</value>
+  </data>
+  <data name="Dashboard_Load" xml:space="preserve">
+    <value>Belastning</value>
+  </data>
+  <data name="Dashboard_Country" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="Dashboard_AllServers" xml:space="preserve">
+    <value>Alle servere</value>
+  </data>
+  <data name="Dashboard_ConnectHere" xml:space="preserve">
+    <value>Forbind</value>
+  </data>
+  <data name="Dashboard_ConnectionTime" xml:space="preserve">
+    <value>Forbindelsestid</value>
+  </data>
+  <data name="Dashboard_DisconnectLink" xml:space="preserve">
+    <value>Afbryd og frigiv kill switch</value>
+  </data>
+  <data name="Dashboard_Details" xml:space="preserve">
+    <value>Forbindelsesdetaljer</value>
+  </data>
+  <data name="Dashboard_Protection" xml:space="preserve">
+    <value>Beskyttelse</value>
+  </data>
+  <data name="Dashboard_KillSwitch" xml:space="preserve">
+    <value>Kill switch</value>
+  </data>
+  <data name="Dashboard_KillSwitchBlocking" xml:space="preserve">
+    <value>Blokerer trafik uden for tunnelen</value>
+  </data>
+  <data name="Dashboard_KillSwitchHoldsTraffic" xml:space="preserve">
+    <value>Kill switch blokerer internettrafik, indtil NOVER forbinder, eller du afbryder.</value>
+  </data>
+  <data name="Dashboard_VerifyingDetail" xml:space="preserve">
+    <value>Tunnelen er oppe. Kontrollerer, at din trafik går ud gennem NOVER.</value>
+  </data>
+  <data name="Dashboard_ExitIp" xml:space="preserve">
+    <value>Udgående IP-adresse</value>
+  </data>
+  <data name="Dashboard_TunnelIp" xml:space="preserve">
+    <value>Tunneladresse</value>
+  </data>
+  <data name="Dashboard_Received" xml:space="preserve">
+    <value>Modtaget</value>
+  </data>
+  <data name="Dashboard_Sent" xml:space="preserve">
+    <value>Sendt</value>
+  </data>
+  <data name="Dashboard_LastHandshake" xml:space="preserve">
+    <value>Seneste håndtryk</value>
+  </data>
+  <data name="Dashboard_Endpoint" xml:space="preserve">
+    <value>Serveradresse</value>
+  </data>
+  <data name="Dashboard_NoServersHint" xml:space="preserve">
+    <value>Servere vises her, når NOVER-tjenesten har hentet dem fra din konto.</value>
+  </data>
+  <data name="Server_Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="Server_Maintenance" xml:space="preserve">
+    <value>Vedligeholdelse</value>
+  </data>
+  <data name="Servers_Title" xml:space="preserve">
+    <value>Servere</value>
+  </data>
+  <data name="Servers_SearchPlaceholder" xml:space="preserve">
+    <value>Søg efter land, by eller server</value>
+  </data>
+  <data name="Servers_Sort" xml:space="preserve">
+    <value>Sortér efter</value>
+  </data>
+  <data name="Servers_SortRecommended" xml:space="preserve">
+    <value>Anbefalet</value>
+  </data>
+  <data name="Servers_SortName" xml:space="preserve">
+    <value>Navn</value>
+  </data>
+  <data name="Servers_Updated" xml:space="preserve">
+    <value>Opdateret</value>
+  </data>
+  <data name="Servers_Favorites" xml:space="preserve">
+    <value>Favoritter</value>
+  </data>
+  <data name="Servers_FavoriteToggle" xml:space="preserve">
+    <value>Favorit</value>
+  </data>
+  <data name="Servers_ConnectTo" xml:space="preserve">
+    <value>Forbind til {0}</value>
+  </data>
+  <data name="Servers_CountOne" xml:space="preserve">
+    <value>1 server</value>
+  </data>
+  <data name="Servers_CountMany" xml:space="preserve">
+    <value>{0} servere</value>
+  </data>
+  <data name="Servers_EmptyNone" xml:space="preserve">
+    <value>Ingen servere tilgængelige endnu</value>
+  </data>
+  <data name="Servers_EmptySearch" xml:space="preserve">
+    <value>Ingen servere matcher “{0}”</value>
+  </data>
+  <data name="Servers_NoneOnline" xml:space="preserve">
+    <value>Ingen server online</value>
+  </data>
+  <data name="Servers_RecommendedRow" xml:space="preserve">
+    <value>Anbefalet server</value>
+  </data>
+  <data name="Servers_RecommendedDetail" xml:space="preserve">
+    <value>Latenstid {0} · Belastning {1}</value>
+  </data>
+  <data name="Servers_Current" xml:space="preserve">
+    <value>Forbundet</value>
+  </data>
+  <data name="Servers_Selected" xml:space="preserve">
+    <value>Valgt</value>
+  </data>
+  <data name="Servers_Latency" xml:space="preserve">
+    <value>Latenstid</value>
+  </data>
+  <data name="Servers_Load" xml:space="preserve">
+    <value>Belastning</value>
+  </data>
+  <data name="Account_Title" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="Account_Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="Account_EmailVerified" xml:space="preserve">
+    <value>Bekræftet</value>
+  </data>
+  <data name="Account_EmailNotVerified" xml:space="preserve">
+    <value>Ikke bekræftet</value>
+  </data>
+  <data name="Account_Subscription" xml:space="preserve">
+    <value>Abonnement</value>
+  </data>
+  <data name="Account_Plan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Account_SubscriptionActive" xml:space="preserve">
+    <value>Aktivt</value>
+  </data>
+  <data name="Account_SubscriptionExpired" xml:space="preserve">
+    <value>Udløbet</value>
+  </data>
+  <data name="Account_SubscriptionCanceled" xml:space="preserve">
+    <value>Opsagt</value>
+  </data>
+  <data name="Account_SubscriptionNone" xml:space="preserve">
+    <value>Intet abonnement</value>
+  </data>
+  <data name="Account_Renews" xml:space="preserve">
+    <value>Fornyes</value>
+  </data>
+  <data name="Account_Ends" xml:space="preserve">
+    <value>Udløber</value>
+  </data>
+  <data name="Account_Ended" xml:space="preserve">
+    <value>Udløb</value>
+  </data>
+  <data name="Account_Devices" xml:space="preserve">
+    <value>Enheder</value>
+  </data>
+  <data name="Account_DevicesOfMax" xml:space="preserve">
+    <value>{0} af {1} enheder</value>
+  </data>
+  <data name="Account_DevicesCount" xml:space="preserve">
+    <value>{0} enheder</value>
+  </data>
+  <data name="Account_ThisDevice" xml:space="preserve">
+    <value>Denne computer</value>
+  </data>
+  <data name="Account_UnnamedDevice" xml:space="preserve">
+    <value>Unavngivet enhed</value>
+  </data>
+  <data name="Account_PlatformOther" xml:space="preserve">
+    <value>Andet</value>
+  </data>
+  <data name="Account_DeviceAdded" xml:space="preserve">
+    <value>Tilføjet {0}</value>
+  </data>
+  <data name="Account_RemoveDevice" xml:space="preserve">
+    <value>Fjern</value>
+  </data>
+  <data name="Account_RemoveDeviceNamed" xml:space="preserve">
+    <value>Fjern {0}</value>
+  </data>
+  <data name="Account_RemoveDeviceTitle" xml:space="preserve">
+    <value>Fjern enhed?</value>
+  </data>
+  <data name="Account_RemoveDeviceMessage" xml:space="preserve">
+    <value>“{0}” kan ikke længere forbinde til NOVER, før den logger ind igen.</value>
+  </data>
+  <data name="Account_ThisDeviceHint" xml:space="preserve">
+    <value>Log ud for at fjerne denne computer.</value>
+  </data>
+  <data name="Account_SignOut" xml:space="preserve">
+    <value>Log ud</value>
+  </data>
+  <data name="Account_SignOutTitle" xml:space="preserve">
+    <value>Log ud af NOVER?</value>
+  </data>
+  <data name="Account_SignOutMessage" xml:space="preserve">
+    <value>NOVER afbryder og fjerner denne computers nøgle. Du kan logge ind igen når som helst.</value>
+  </data>
+  <data name="Account_Loading" xml:space="preserve">
+    <value>Indlæser…</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Indstillinger</value>
+  </data>
+  <data name="Settings_ConnectionHeader" xml:space="preserve">
+    <value>Forbindelse</value>
+  </data>
+  <data name="Settings_AutoConnect" xml:space="preserve">
+    <value>Forbind automatisk</value>
+  </data>
+  <data name="Settings_AutoConnectDesc" xml:space="preserve">
+    <value>Forbind, når NOVER-tjenesten starter, også før du logger ind i Windows.</value>
+  </data>
+  <data name="Settings_KillSwitch" xml:space="preserve">
+    <value>Kill switch</value>
+  </data>
+  <data name="Settings_KillSwitchDesc" xml:space="preserve">
+    <value>Bloker internettrafik uden for tunnelen, mens du er forbundet og efter et uventet afbrud, indtil du afbryder.</value>
+  </data>
+  <data name="Settings_AllowLan" xml:space="preserve">
+    <value>Tillad lokalt netværk</value>
+  </data>
+  <data name="Settings_AllowLanDesc" xml:space="preserve">
+    <value>Hold printere, delte mapper og andre enheder på dit lokale netværk tilgængelige.</value>
+  </data>
+  <data name="Settings_DnsHeader" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Settings_DnsNover" xml:space="preserve">
+    <value>NOVER DNS</value>
+  </data>
+  <data name="Settings_DnsNoverDesc" xml:space="preserve">
+    <value>Brug de DNS-servere, NOVER stiller til rådighed.</value>
+  </data>
+  <data name="Settings_DnsCustom" xml:space="preserve">
+    <value>Egne DNS-servere</value>
+  </data>
+  <data name="Settings_DnsCustomDesc" xml:space="preserve">
+    <value>IP-adresser adskilt af kommaer. Forespørgsler sendes stadig gennem tunnelen.</value>
+  </data>
+  <data name="Settings_DnsPlaceholder" xml:space="preserve">
+    <value>f.eks. 9.9.9.9, 149.112.112.112</value>
+  </data>
+  <data name="Settings_DnsUnsaved" xml:space="preserve">
+    <value>Ikke gemt endnu</value>
+  </data>
+  <data name="Settings_AppHeader" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="Settings_StartWithWindows" xml:space="preserve">
+    <value>Start med Windows</value>
+  </data>
+  <data name="Settings_StartWithWindowsDesc" xml:space="preserve">
+    <value>Åbn NOVER, når du logger ind i Windows.</value>
+  </data>
+  <data name="Settings_StartMinimized" xml:space="preserve">
+    <value>Start minimeret</value>
+  </data>
+  <data name="Settings_StartMinimizedDesc" xml:space="preserve">
+    <value>Når NOVER starter med Windows, forbliver den i meddelelsesområdet.</value>
+  </data>
+  <data name="Settings_Notifications" xml:space="preserve">
+    <value>Notifikationer</value>
+  </data>
+  <data name="Settings_NotificationsDesc" xml:space="preserve">
+    <value>Giv besked, når forbindelsen oprettes, mistes eller mislykkes.</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Sprog</value>
+  </data>
+  <data name="Settings_LanguageDesc" xml:space="preserve">
+    <value>Sproget i NOVER-appen.</value>
+  </data>
+  <data name="Settings_LanguageSystem" xml:space="preserve">
+    <value>Windows-standard</value>
+  </data>
+  <data name="Settings_RestartRequired" xml:space="preserve">
+    <value>Genstart NOVER for at skifte sprog.</value>
+  </data>
+  <data name="Settings_RestartNow" xml:space="preserve">
+    <value>Genstart nu</value>
+  </data>
+  <data name="Settings_RestartFailed" xml:space="preserve">
+    <value>NOVER kunne ikke genstarte. Afslut den fra meddelelsesområdet, og åbn den igen.</value>
+  </data>
+  <data name="Settings_StartupFailed" xml:space="preserve">
+    <value>Start med Windows kunne ikke ændres.</value>
+  </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>Indstillingen kunne ikke gemmes.</value>
+  </data>
+  <data name="Settings_ServiceNote" xml:space="preserve">
+    <value>Disse indstillinger gemmes af NOVER-tjenesten og kan ændres, mens den kører.</value>
+  </data>
+  <data name="Settings_DeveloperHeader" xml:space="preserve">
+    <value>Udvikler</value>
+  </data>
+  <data name="Settings_ApiBase" xml:space="preserve">
+    <value>API-adresse</value>
+  </data>
+  <data name="Settings_ApiBaseDesc" xml:space="preserve">
+    <value>Kun tilgængelig, mens NOVER-tjenesten kører i udviklingstilstand.</value>
+  </data>
+  <data name="Settings_AboutHeader" xml:space="preserve">
+    <value>Om</value>
+  </data>
+  <data name="Settings_AppVersion" xml:space="preserve">
+    <value>App-version</value>
+  </data>
+  <data name="Settings_ServiceVersion" xml:space="preserve">
+    <value>Tjenesteversion</value>
+  </data>
+  <data name="Settings_Environment" xml:space="preserve">
+    <value>Miljø</value>
+  </data>
+  <data name="Settings_EnvironmentProduction" xml:space="preserve">
+    <value>Produktion</value>
+  </data>
+  <data name="Settings_EnvironmentDevelopment" xml:space="preserve">
+    <value>Udvikling</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Log ind på NOVER</value>
+  </data>
+  <data name="Login_Subtitle" xml:space="preserve">
+    <value>Brug e-mailadressen og adgangskoden til din NOVER-konto.</value>
+  </data>
+  <data name="Login_Email" xml:space="preserve">
+    <value>E-mailadresse</value>
+  </data>
+  <data name="Login_Password" xml:space="preserve">
+    <value>Adgangskode</value>
+  </data>
+  <data name="Login_Submit" xml:space="preserve">
+    <value>Log ind</value>
+  </data>
+  <data name="Login_Forgot" xml:space="preserve">
+    <value>Glemt adgangskode?</value>
+  </data>
+  <data name="Login_NoAccount" xml:space="preserve">
+    <value>Har du ingen konto?</value>
+  </data>
+  <data name="Login_CreateAccount" xml:space="preserve">
+    <value>Opret konto</value>
+  </data>
+  <data name="Register_Title" xml:space="preserve">
+    <value>Opret en NOVER-konto</value>
+  </data>
+  <data name="Register_Subtitle" xml:space="preserve">
+    <value>Denne computer føjes til din konto, når du opretter den.</value>
+  </data>
+  <data name="Register_ConfirmPassword" xml:space="preserve">
+    <value>Gentag adgangskode</value>
+  </data>
+  <data name="Register_Submit" xml:space="preserve">
+    <value>Opret konto</value>
+  </data>
+  <data name="Register_HaveAccount" xml:space="preserve">
+    <value>Har du allerede en konto?</value>
+  </data>
+  <data name="Register_SignIn" xml:space="preserve">
+    <value>Log ind</value>
+  </data>
+  <data name="Reset_Title" xml:space="preserve">
+    <value>Nulstil adgangskode</value>
+  </data>
+  <data name="Reset_Subtitle" xml:space="preserve">
+    <value>Vi sender en kode til din e-mailadresse. Indtast den her sammen med en ny adgangskode.</value>
+  </data>
+  <data name="Reset_SendCode" xml:space="preserve">
+    <value>Send kode</value>
+  </data>
+  <data name="Reset_Code" xml:space="preserve">
+    <value>Kode fra e-mailen</value>
+  </data>
+  <data name="Reset_CodeHint" xml:space="preserve">
+    <value>10 tegn, gyldig i 30 minutter.</value>
+  </data>
+  <data name="Reset_NewPassword" xml:space="preserve">
+    <value>Ny adgangskode</value>
+  </data>
+  <data name="Reset_ConfirmPassword" xml:space="preserve">
+    <value>Gentag ny adgangskode</value>
+  </data>
+  <data name="Reset_Submit" xml:space="preserve">
+    <value>Skift adgangskode</value>
+  </data>
+  <data name="Reset_Resend" xml:space="preserve">
+    <value>Send en ny kode</value>
+  </data>
+  <data name="Reset_ChangeEmail" xml:space="preserve">
+    <value>Brug en anden e-mailadresse</value>
+  </data>
+  <data name="Reset_BackToSignIn" xml:space="preserve">
+    <value>Tilbage til log ind</value>
+  </data>
+  <data name="Reset_CodeSent" xml:space="preserve">
+    <value>Hvis der findes en konto for {0}, er en kode på vej.</value>
+  </data>
+  <data name="Reset_Done" xml:space="preserve">
+    <value>Din adgangskode er ændret. Log ind med den nye adgangskode.</value>
+  </data>
+  <data name="Validation_EmailRequired" xml:space="preserve">
+    <value>Indtast din e-mailadresse.</value>
+  </data>
+  <data name="Validation_EmailInvalid" xml:space="preserve">
+    <value>Indtast en gyldig e-mailadresse.</value>
+  </data>
+  <data name="Validation_PasswordRequired" xml:space="preserve">
+    <value>Indtast en adgangskode.</value>
+  </data>
+  <data name="Validation_PasswordTooShort" xml:space="preserve">
+    <value>Adgangskoden skal være på mindst 10 tegn.</value>
+  </data>
+  <data name="Validation_PasswordTooLong" xml:space="preserve">
+    <value>Adgangskoden må højst være på 128 tegn.</value>
+  </data>
+  <data name="Validation_PasswordMismatch" xml:space="preserve">
+    <value>Adgangskoderne er ikke ens.</value>
+  </data>
+  <data name="Validation_PasswordHint" xml:space="preserve">
+    <value>{0} til {1} tegn.</value>
+  </data>
+  <data name="Validation_CodeRequired" xml:space="preserve">
+    <value>Indtast koden fra e-mailen.</value>
+  </data>
+  <data name="Validation_CodeInvalid" xml:space="preserve">
+    <value>Koden består af 10 tegn.</value>
+  </data>
+  <data name="Validation_DnsRequired" xml:space="preserve">
+    <value>Indtast mindst én DNS-server.</value>
+  </data>
+  <data name="Validation_DnsTooMany" xml:space="preserve">
+    <value>Indtast højst 8 DNS-servere.</value>
+  </data>
+  <data name="Validation_DnsInvalid" xml:space="preserve">
+    <value>Indtast IP-adresser som 9.9.9.9 eller 2620:fe::fe.</value>
+  </data>
+  <data name="Validation_ApiBaseInvalid" xml:space="preserve">
+    <value>Indtast en fuld adresse som https://api.example.net/v1.</value>
+  </data>
+  <data name="Validation_ApiBaseInsecure" xml:space="preserve">
+    <value>Brug https. Almindelig http er kun tilladt for 127.0.0.1 og 10.x-adresser.</value>
+  </data>
+  <data name="Error_BadRequest" xml:space="preserve">
+    <value>Forespørgslen blev ikke accepteret. Tjek oplysningerne, og prøv igen.</value>
+  </data>
+  <data name="Error_InvalidCredentials" xml:space="preserve">
+    <value>E-mailadressen eller adgangskoden er forkert.</value>
+  </data>
+  <data name="Error_Unauthorized" xml:space="preserve">
+    <value>Din session er udløbet. Log ind igen.</value>
+  </data>
+  <data name="Error_Forbidden" xml:space="preserve">
+    <value>Din konto har ikke tilladelse til dette.</value>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>Det findes ikke længere. Opdater, og prøv igen.</value>
+  </data>
+  <data name="Error_Conflict" xml:space="preserve">
+    <value>Det er i konflikt med noget eksisterende. Opdater, og prøv igen.</value>
+  </data>
+  <data name="Error_RateLimited" xml:space="preserve">
+    <value>For mange forsøg. Vent lidt, og prøv igen.</value>
+  </data>
+  <data name="Error_WeakPassword" xml:space="preserve">
+    <value>Vælg en stærkere adgangskode.</value>
+  </data>
+  <data name="Error_EmailTaken" xml:space="preserve">
+    <value>Der findes allerede en konto med denne e-mailadresse.</value>
+  </data>
+  <data name="Error_EmailNotVerified" xml:space="preserve">
+    <value>Din e-mailadresse er ikke bekræftet endnu.</value>
+  </data>
+  <data name="Error_DeviceLimit" xml:space="preserve">
+    <value>Din plans grænse for enheder er nået. Fjern en enhed fra en anden enhed, der er logget ind, og prøv igen.</value>
+  </data>
+  <data name="Error_NoSubscription" xml:space="preserve">
+    <value>Din konto har intet aktivt abonnement.</value>
+  </data>
+  <data name="Error_ServerUnavailable" xml:space="preserve">
+    <value>Denne server er ikke tilgængelig lige nu. Vælg en anden server.</value>
+  </data>
+  <data name="Error_InvalidCode" xml:space="preserve">
+    <value>Koden er forkert eller udløbet.</value>
+  </data>
+  <data name="Error_Internal" xml:space="preserve">
+    <value>Der opstod en fejl på NOVER-serveren. Prøv igen senere.</value>
+  </data>
+  <data name="Error_NotLoggedIn" xml:space="preserve">
+    <value>Log ind først.</value>
+  </data>
+  <data name="Error_Busy" xml:space="preserve">
+    <value>En anden forbindelsesændring er i gang. Vent, til den er færdig.</value>
+  </data>
+  <data name="Error_Unavailable" xml:space="preserve">
+    <value>NOVER-serverne kan ikke nås. Tjek din internetforbindelse.</value>
+  </data>
+  <data name="Error_TunnelFailed" xml:space="preserve">
+    <value>Tunnelen kunne ikke oprettes.</value>
+  </data>
+  <data name="Error_VerificationFailed" xml:space="preserve">
+    <value>Tunnelen er oprettet, men trafikken kunne ikke bekræftes.</value>
+  </data>
+  <data name="Error_ServiceUnavailable" xml:space="preserve">
+    <value>NOVER-tjenesten kører ikke.</value>
+  </data>
+  <data name="Error_Timeout" xml:space="preserve">
+    <value>NOVER-tjenesten svarede ikke i tide. Prøv igen.</value>
+  </data>
+  <data name="Error_ProtocolError" xml:space="preserve">
+    <value>NOVER-tjenesten sendte et uventet svar. Opdater NOVER.</value>
+  </data>
+  <data name="Error_UntrustedService" xml:space="preserve">
+    <value>NOVER-tjenesten kunne ikke bekræftes.</value>
+  </data>
+  <data name="Error_Generic" xml:space="preserve">
+    <value>Noget gik galt. Prøv igen.</value>
+  </data>
+  <data name="Notify_ProtectedTitle" xml:space="preserve">
+    <value>Beskyttet</value>
+  </data>
+  <data name="Notify_ProtectedBody" xml:space="preserve">
+    <value>Forbundet til {0}.</value>
+  </data>
+  <data name="Notify_ProtectedBodyNoServer" xml:space="preserve">
+    <value>Din forbindelse går gennem NOVER.</value>
+  </data>
+  <data name="Notify_ConnectionLostTitle" xml:space="preserve">
+    <value>Forbindelsen blev afbrudt</value>
+  </data>
+  <data name="Notify_ConnectionLostBody" xml:space="preserve">
+    <value>NOVER genopretter forbindelsen.</value>
+  </data>
+  <data name="Notify_ConnectionLostBodyKillSwitch" xml:space="preserve">
+    <value>NOVER genopretter forbindelsen. Kill switch blokerer trafik imens.</value>
+  </data>
+  <data name="Notify_FailedTitle" xml:space="preserve">
+    <value>Forbindelsen mislykkedes</value>
+  </data>
+  <data name="Notify_DisconnectedTitle" xml:space="preserve">
+    <value>Ikke beskyttet</value>
+  </data>
+  <data name="Notify_DisconnectedBody" xml:space="preserve">
+    <value>NOVER blev afbrudt.</value>
+  </data>
+  <data name="Tray_Connect" xml:space="preserve">
+    <value>Forbind</value>
+  </data>
+  <data name="Tray_Disconnect" xml:space="preserve">
+    <value>Afbryd</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>Åbn NOVER</value>
+  </data>
+  <data name="Tray_Quit" xml:space="preserve">
+    <value>Afslut NOVER</value>
+  </data>
+  <data name="Tray_StillRunningTitle" xml:space="preserve">
+    <value>NOVER kører stadig</value>
+  </data>
+  <data name="Tray_StillRunningBody" xml:space="preserve">
+    <value>Åbn den igen fra meddelelsesområdet. At afslutte appen ændrer ikke forbindelsen; NOVER-tjenesten bevarer den.</value>
+  </data>
+</root>

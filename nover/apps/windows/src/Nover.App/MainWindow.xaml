@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Nover.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Nover.App.Helpers"
+    xmlns:l="using:Nover.App.Helpers">
+
+    <Grid x:Name="RootGrid" Background="{StaticResource NoverBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom title bar (the whole strip is the drag region; caption buttons are drawn by Windows). -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Height="48" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="LeftInsetColumn" Width="0" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="RightInsetColumn" Width="138" />
+            </Grid.ColumnDefinitions>
+
+            <Image
+                Grid.Column="1"
+                Height="20"
+                Margin="16,0,0,0"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="NOVER"
+                Source="ms-appx:///Assets/nover-lockup-white.png"
+                Stretch="Uniform" />
+
+            <Border
+                Grid.Column="2"
+                BorderBrush="{StaticResource NoverWarningBrush}"
+                Style="{StaticResource NoverPillStyle}"
+                Visibility="{x:Bind ViewModel.IsDevelopment, Mode=OneWay}">
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{StaticResource NoverWarningBrush}"
+                    Text="{l:Loc Key=Badge_Development}" />
+            </Border>
+
+            <Border Grid.Column="4" Style="{StaticResource NoverPillStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Ellipse
+                        Width="8"
+                        Height="8"
+                        VerticalAlignment="Center"
+                        Fill="{x:Bind h:Ui.Brush(ViewModel.StatusChipColor), Mode=OneWay}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{StaticResource NoverTextSecondaryBrush}"
+                        Text="{x:Bind ViewModel.StatusChipText, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="1">
+
+            <!-- Connecting to noverd -->
+            <StackPanel
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="16"
+                Visibility="{x:Bind ViewModel.IsStarting, Mode=OneWay}">
+                <ProgressRing
+                    Width="32"
+                    Height="32"
+                    Foreground="{StaticResource NoverTextPrimaryBrush}"
+                    IsActive="{x:Bind ViewModel.IsStarting, Mode=OneWay}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource NoverSecondaryTextStyle}"
+                    Text="{l:Loc Key=Service_Checking}" />
+            </StackPanel>
+
+            <!-- noverd missing, stopped or not trusted: no data, only the explanation -->
+            <ScrollViewer Visibility="{x:Bind ViewModel.IsServiceUnavailable, Mode=OneWay}" VerticalScrollBarVisibility="Auto">
+                <Border
+                    MaxWidth="560"
+                    Margin="32"
+                    Padding="32"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource NoverCardStyle}">
+                    <StackPanel Spacing="16">
+                        <FontIcon
+                            HorizontalAlignment="Left"
+                            FontSize="28"
+                            Foreground="{StaticResource NoverDangerBrush}"
+                            Glyph="&#xE7BA;" />
+                        <TextBlock Style="{StaticResource NoverTitleTextStyle}" Text="{x:Bind ViewModel.ServiceProblemTitle, Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource NoverSecondaryTextStyle}" Text="{x:Bind ViewModel.ServiceProblemDetail, Mode=OneWay}" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button
+                                MinWidth="140"
+                                Command="{x:Bind ViewModel.RetryCommand}"
+                                Content="{l:Loc Key=Common_Retry}"
+                                IsEnabled="{x:Bind h:Ui.Not(ViewModel.IsRetrying), Mode=OneWay}"
+                                Style="{StaticResource NoverPrimaryButtonStyle}" />
+                            <ProgressRing
+                                Width="20"
+                                Height="20"
+                                Foreground="{StaticResource NoverTextPrimaryBrush}"
+                                IsActive="{x:Bind ViewModel.IsRetrying, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsRetrying, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+
+            <!-- Signed out: sign in / create account / reset password -->
+            <Grid Visibility="{x:Bind ViewModel.IsAuthVisible, Mode=OneWay}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel
+                        Width="400"
+                        Margin="32,24"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="28">
+                        <Image
+                            Height="40"
+                            HorizontalAlignment="Left"
+                            AutomationProperties.Name="NOVER"
+                            Source="ms-appx:///Assets/nover-mark-white.png"
+                            Stretch="Uniform" />
+                        <Border x:Name="LoginHost" Visibility="{x:Bind ViewModel.IsLoginVisible, Mode=OneWay}" />
+                        <Border x:Name="RegisterHost" Visibility="{x:Bind ViewModel.IsRegisterVisible, Mode=OneWay}" />
+                        <Border x:Name="PasswordResetHost" Visibility="{x:Bind ViewModel.IsPasswordResetVisible, Mode=OneWay}" />
+                    </StackPanel>
+                </ScrollViewer>
+                <Button
+                    Grid.Row="1"
+                    Margin="16"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.LabeledBy="{x:Bind AuthSettingsText}"
+                    Command="{x:Bind ViewModel.ShowSettingsCommand}"
+                    Foreground="{StaticResource NoverTextSecondaryBrush}"
+                    Style="{StaticResource NoverGhostButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon FontSize="14" Glyph="&#xE713;" />
+                        <TextBlock x:Name="AuthSettingsText" Text="{l:Loc Key=Nav_Settings}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Pages: navigation (signed in) and the selected page -->
+            <Grid Visibility="{x:Bind ViewModel.IsWorkspaceVisible, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid
+                    Width="232"
+                    Padding="12,8,12,16"
+                    BorderBrush="{StaticResource NoverBorderBrush}"
+                    BorderThickness="0,0,1,0"
+                    Visibility="{x:Bind ViewModel.IsSignedIn, Mode=OneWay}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Spacing="4">
+                        <Button
+                            AutomationProperties.LabeledBy="{x:Bind NavDashboardText}"
+                            Background="{x:Bind h:Ui.NavBackground(ViewModel.IsDashboardSelected), Mode=OneWay}"
+                            Command="{x:Bind ViewModel.ShowDashboardCommand}"
+                            Foreground="{x:Bind h:Ui.NavForeground(ViewModel.IsDashboardSelected), Mode=OneWay}"
+                            Style="{StaticResource NoverNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon FontSize="16" Glyph="&#xE80F;" />
+                                <TextBlock x:Name="NavDashboardText" VerticalAlignment="Center" Text="{l:Loc Key=Nav_Dashboard}" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            AutomationProperties.LabeledBy="{x:Bind NavServersText}"
+                            Background="{x:Bind h:Ui.NavBackground(ViewModel.IsServersSelected), Mode=OneWay}"
+                            Command="{x:Bind ViewModel.ShowServersCommand}"
+                            Foreground="{x:Bind h:Ui.NavForeground(ViewModel.IsServersSelected), Mode=OneWay}"
+                            Style="{StaticResource NoverNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon FontSize="16" Glyph="&#xE774;" />
+                                <TextBlock x:Name="NavServersText" VerticalAlignment="Center" Text="{l:Loc Key=Nav_Servers}" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            AutomationProperties.LabeledBy="{x:Bind NavAccountText}"
+                            Background="{x:Bind h:Ui.NavBackground(ViewModel.IsAccountSelected), Mode=OneWay}"
+                            Command="{x:Bind ViewModel.ShowAccountCommand}"
+                            Foreground="{x:Bind h:Ui.NavForeground(ViewModel.IsAccountSelected), Mode=OneWay}"
+                            Style="{StaticResource NoverNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon FontSize="16" Glyph="&#xE77B;" />
+                                <TextBlock x:Name="NavAccountText" VerticalAlignment="Center" Text="{l:Loc Key=Nav_Account}" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            AutomationProperties.LabeledBy="{x:Bind NavSettingsText}"
+                            Background="{x:Bind h:Ui.NavBackground(ViewModel.IsSettingsSelected), Mode=OneWay}"
+                            Command="{x:Bind ViewModel.ShowSettingsCommand}"
+                            Foreground="{x:Bind h:Ui.NavForeground(ViewModel.IsSettingsSelected), Mode=OneWay}"
+                            Style="{StaticResource NoverNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon FontSize="16" Glyph="&#xE713;" />
+                                <TextBlock x:Name="NavSettingsText" VerticalAlignment="Center" Text="{l:Loc Key=Nav_Settings}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1" Padding="12,0" ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            Width="28"
+                            Height="28"
+                            Background="{StaticResource NoverSurfaceBrush}"
+                            BorderBrush="{StaticResource NoverBorderStrongBrush}"
+                            BorderThickness="1"
+                            CornerRadius="14">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Text="{x:Bind ViewModel.AccountInitial, Mode=OneWay}" />
+                        </Border>
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{StaticResource NoverTextSecondaryBrush}"
+                            Text="{x:Bind ViewModel.AccountEmail, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </Grid>
+
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Button
+                        Margin="28,8,0,0"
+                        HorizontalAlignment="Left"
+                        AutomationProperties.LabeledBy="{x:Bind BackToSignInText}"
+                        Command="{x:Bind ViewModel.BackToSignInCommand}"
+                        Foreground="{StaticResource NoverTextSecondaryBrush}"
+                        Style="{StaticResource NoverGhostButtonStyle}"
+                        Visibility="{x:Bind ViewModel.IsSignedOutSettings, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon FontSize="14" Glyph="&#xE72B;" />
+                            <TextBlock x:Name="BackToSignInText" Text="{l:Loc Key=Reset_BackToSignIn}" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border x:Name="DashboardHost" Grid.Row="1" Visibility="{x:Bind ViewModel.IsDashboardSelected, Mode=OneWay}" />
+                    <Border x:Name="ServersHost" Grid.Row="1" Visibility="{x:Bind ViewModel.IsServersSelected, Mode=OneWay}" />
+                    <Border x:Name="AccountHost" Grid.Row="1" Visibility="{x:Bind ViewModel.IsAccountSelected, Mode=OneWay}" />
+                    <Border x:Name="SettingsHost" Grid.Row="1" Visibility="{x:Bind ViewModel.IsSettingsSelected, Mode=OneWay}" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

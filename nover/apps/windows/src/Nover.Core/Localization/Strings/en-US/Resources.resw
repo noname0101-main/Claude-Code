@@ -1,0 +1,739 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- NOVER UI strings (en-US). Keys are listed in Nover.Core/Localization/S.cs. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>NOVER</value>
+  </data>
+  <data name="Nav_Dashboard" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Nav_Servers" xml:space="preserve">
+    <value>Servers</value>
+  </data>
+  <data name="Nav_Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Badge_Development" xml:space="preserve">
+    <value>Development mode</value>
+  </data>
+  <data name="Badge_DevelopmentTip" xml:space="preserve">
+    <value>The NOVER service is connected to a development server, not the production service.</value>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common_Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Common_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Status_Protected" xml:space="preserve">
+    <value>Protected</value>
+  </data>
+  <data name="Status_NotProtected" xml:space="preserve">
+    <value>Not protected</value>
+  </data>
+  <data name="Status_Connecting" xml:space="preserve">
+    <value>Connecting</value>
+  </data>
+  <data name="Status_Verifying" xml:space="preserve">
+    <value>Verifying connection</value>
+  </data>
+  <data name="Status_Reconnecting" xml:space="preserve">
+    <value>Reconnecting</value>
+  </data>
+  <data name="Status_Disconnecting" xml:space="preserve">
+    <value>Disconnecting</value>
+  </data>
+  <data name="Status_Error" xml:space="preserve">
+    <value>Connection failed</value>
+  </data>
+  <data name="Status_Unknown" xml:space="preserve">
+    <value>Unknown state</value>
+  </data>
+  <data name="Status_ServiceUnavailable" xml:space="preserve">
+    <value>Service not running</value>
+  </data>
+  <data name="Status_Starting" xml:space="preserve">
+    <value>Starting</value>
+  </data>
+  <data name="Action_Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Action_Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Action_Disconnecting" xml:space="preserve">
+    <value>Disconnecting…</value>
+  </data>
+  <data name="Action_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Format_Latency" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="Format_Load" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="Time_JustNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="Time_SecondsAgo" xml:space="preserve">
+    <value>{0} s ago</value>
+  </data>
+  <data name="Time_MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="Time_HoursAgo" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="Service_NotRunningTitle" xml:space="preserve">
+    <value>NOVER service is not running</value>
+  </data>
+  <data name="Service_NotRunningDetail" xml:space="preserve">
+    <value>The app needs the NOVER VPN Service to connect and to show your account. It is installed with NOVER and normally starts with Windows. Try again, or reinstall NOVER if the problem continues.</value>
+  </data>
+  <data name="Service_UntrustedTitle" xml:space="preserve">
+    <value>The NOVER service could not be verified</value>
+  </data>
+  <data name="Service_UntrustedDetail" xml:space="preserve">
+    <value>Another program is using the name of the NOVER service. NOVER will not send your sign-in details to it. Restart your computer; if this keeps happening, reinstall NOVER and check the computer for unwanted software.</value>
+  </data>
+  <data name="Service_Checking" xml:space="preserve">
+    <value>Connecting to the NOVER service…</value>
+  </data>
+  <data name="Dashboard_StatusCaption" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="Dashboard_ConnectedTo" xml:space="preserve">
+    <value>Connected to</value>
+  </data>
+  <data name="Dashboard_ConnectingTo" xml:space="preserve">
+    <value>Connecting to</value>
+  </data>
+  <data name="Dashboard_SelectedServer" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Dashboard_RecommendedServer" xml:space="preserve">
+    <value>Recommended server</value>
+  </data>
+  <data name="Dashboard_CurrentLocation" xml:space="preserve">
+    <value>Current location</value>
+  </data>
+  <data name="Dashboard_SelectedLocation" xml:space="preserve">
+    <value>Selected location</value>
+  </data>
+  <data name="Dashboard_RecommendedTitle" xml:space="preserve">
+    <value>Recommended</value>
+  </data>
+  <data name="Dashboard_RecommendedHint" xml:space="preserve">
+    <value>Online server with the lowest latency among those the NOVER network recommends.</value>
+  </data>
+  <data name="Dashboard_Latency" xml:space="preserve">
+    <value>Latency</value>
+  </data>
+  <data name="Dashboard_Load" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="Dashboard_Country" xml:space="preserve">
+    <value>Country</value>
+  </data>
+  <data name="Dashboard_AllServers" xml:space="preserve">
+    <value>All servers</value>
+  </data>
+  <data name="Dashboard_ConnectHere" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Dashboard_ConnectionTime" xml:space="preserve">
+    <value>Connection time</value>
+  </data>
+  <data name="Dashboard_DisconnectLink" xml:space="preserve">
+    <value>Disconnect and release the kill switch</value>
+  </data>
+  <data name="Dashboard_Details" xml:space="preserve">
+    <value>Connection details</value>
+  </data>
+  <data name="Dashboard_Protection" xml:space="preserve">
+    <value>Protection</value>
+  </data>
+  <data name="Dashboard_KillSwitch" xml:space="preserve">
+    <value>Kill switch</value>
+  </data>
+  <data name="Dashboard_KillSwitchBlocking" xml:space="preserve">
+    <value>Blocking traffic outside the tunnel</value>
+  </data>
+  <data name="Dashboard_KillSwitchHoldsTraffic" xml:space="preserve">
+    <value>The kill switch is blocking internet traffic until NOVER connects or you disconnect.</value>
+  </data>
+  <data name="Dashboard_VerifyingDetail" xml:space="preserve">
+    <value>The tunnel is up. Checking that your traffic leaves through NOVER.</value>
+  </data>
+  <data name="Dashboard_ExitIp" xml:space="preserve">
+    <value>Exit IP address</value>
+  </data>
+  <data name="Dashboard_TunnelIp" xml:space="preserve">
+    <value>Tunnel address</value>
+  </data>
+  <data name="Dashboard_Received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="Dashboard_Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Dashboard_LastHandshake" xml:space="preserve">
+    <value>Last handshake</value>
+  </data>
+  <data name="Dashboard_Endpoint" xml:space="preserve">
+    <value>Server address</value>
+  </data>
+  <data name="Dashboard_NoServersHint" xml:space="preserve">
+    <value>Servers appear here when the NOVER service has loaded them from your account.</value>
+  </data>
+  <data name="Server_Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="Server_Maintenance" xml:space="preserve">
+    <value>Maintenance</value>
+  </data>
+  <data name="Servers_Title" xml:space="preserve">
+    <value>Servers</value>
+  </data>
+  <data name="Servers_SearchPlaceholder" xml:space="preserve">
+    <value>Search country, city or server</value>
+  </data>
+  <data name="Servers_Sort" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="Servers_SortRecommended" xml:space="preserve">
+    <value>Recommended</value>
+  </data>
+  <data name="Servers_SortName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Servers_Updated" xml:space="preserve">
+    <value>Updated</value>
+  </data>
+  <data name="Servers_Favorites" xml:space="preserve">
+    <value>Favourites</value>
+  </data>
+  <data name="Servers_FavoriteToggle" xml:space="preserve">
+    <value>Favourite</value>
+  </data>
+  <data name="Servers_ConnectTo" xml:space="preserve">
+    <value>Connect to {0}</value>
+  </data>
+  <data name="Servers_CountOne" xml:space="preserve">
+    <value>1 server</value>
+  </data>
+  <data name="Servers_CountMany" xml:space="preserve">
+    <value>{0} servers</value>
+  </data>
+  <data name="Servers_EmptyNone" xml:space="preserve">
+    <value>No servers available yet</value>
+  </data>
+  <data name="Servers_EmptySearch" xml:space="preserve">
+    <value>No servers match “{0}”</value>
+  </data>
+  <data name="Servers_NoneOnline" xml:space="preserve">
+    <value>No server online</value>
+  </data>
+  <data name="Servers_RecommendedRow" xml:space="preserve">
+    <value>Recommended server</value>
+  </data>
+  <data name="Servers_RecommendedDetail" xml:space="preserve">
+    <value>Latency {0} · Load {1}</value>
+  </data>
+  <data name="Servers_Current" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Servers_Selected" xml:space="preserve">
+    <value>Selected</value>
+  </data>
+  <data name="Servers_Latency" xml:space="preserve">
+    <value>Latency</value>
+  </data>
+  <data name="Servers_Load" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="Account_Title" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Account_Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="Account_EmailVerified" xml:space="preserve">
+    <value>Verified</value>
+  </data>
+  <data name="Account_EmailNotVerified" xml:space="preserve">
+    <value>Not verified</value>
+  </data>
+  <data name="Account_Subscription" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="Account_Plan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Account_SubscriptionActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Account_SubscriptionExpired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Account_SubscriptionCanceled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Account_SubscriptionNone" xml:space="preserve">
+    <value>No subscription</value>
+  </data>
+  <data name="Account_Renews" xml:space="preserve">
+    <value>Renews</value>
+  </data>
+  <data name="Account_Ends" xml:space="preserve">
+    <value>Ends</value>
+  </data>
+  <data name="Account_Ended" xml:space="preserve">
+    <value>Ended</value>
+  </data>
+  <data name="Account_Devices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="Account_DevicesOfMax" xml:space="preserve">
+    <value>{0} of {1} devices</value>
+  </data>
+  <data name="Account_DevicesCount" xml:space="preserve">
+    <value>{0} devices</value>
+  </data>
+  <data name="Account_ThisDevice" xml:space="preserve">
+    <value>This computer</value>
+  </data>
+  <data name="Account_UnnamedDevice" xml:space="preserve">
+    <value>Unnamed device</value>
+  </data>
+  <data name="Account_PlatformOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Account_DeviceAdded" xml:space="preserve">
+    <value>Added {0}</value>
+  </data>
+  <data name="Account_RemoveDevice" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Account_RemoveDeviceNamed" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Account_RemoveDeviceTitle" xml:space="preserve">
+    <value>Remove device?</value>
+  </data>
+  <data name="Account_RemoveDeviceMessage" xml:space="preserve">
+    <value>“{0}” will no longer be able to connect to NOVER until it signs in again.</value>
+  </data>
+  <data name="Account_ThisDeviceHint" xml:space="preserve">
+    <value>To remove this computer, sign out.</value>
+  </data>
+  <data name="Account_SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Account_SignOutTitle" xml:space="preserve">
+    <value>Sign out of NOVER?</value>
+  </data>
+  <data name="Account_SignOutMessage" xml:space="preserve">
+    <value>NOVER disconnects and removes this computer's key. You can sign in again at any time.</value>
+  </data>
+  <data name="Account_Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings_ConnectionHeader" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="Settings_AutoConnect" xml:space="preserve">
+    <value>Connect automatically</value>
+  </data>
+  <data name="Settings_AutoConnectDesc" xml:space="preserve">
+    <value>Connect when the NOVER service starts, also before you sign in to Windows.</value>
+  </data>
+  <data name="Settings_KillSwitch" xml:space="preserve">
+    <value>Kill switch</value>
+  </data>
+  <data name="Settings_KillSwitchDesc" xml:space="preserve">
+    <value>Block internet traffic outside the tunnel while connected and after an unexpected drop, until you disconnect.</value>
+  </data>
+  <data name="Settings_AllowLan" xml:space="preserve">
+    <value>Allow local network</value>
+  </data>
+  <data name="Settings_AllowLanDesc" xml:space="preserve">
+    <value>Keep printers, file shares and other devices on your local network reachable.</value>
+  </data>
+  <data name="Settings_DnsHeader" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Settings_DnsNover" xml:space="preserve">
+    <value>NOVER DNS</value>
+  </data>
+  <data name="Settings_DnsNoverDesc" xml:space="preserve">
+    <value>Use the DNS servers provided by NOVER.</value>
+  </data>
+  <data name="Settings_DnsCustom" xml:space="preserve">
+    <value>Custom DNS servers</value>
+  </data>
+  <data name="Settings_DnsCustomDesc" xml:space="preserve">
+    <value>IP addresses separated by commas. Queries are still sent through the tunnel.</value>
+  </data>
+  <data name="Settings_DnsPlaceholder" xml:space="preserve">
+    <value>e.g. 9.9.9.9, 149.112.112.112</value>
+  </data>
+  <data name="Settings_DnsUnsaved" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
+  <data name="Settings_AppHeader" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="Settings_StartWithWindows" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="Settings_StartWithWindowsDesc" xml:space="preserve">
+    <value>Open NOVER when you sign in to Windows.</value>
+  </data>
+  <data name="Settings_StartMinimized" xml:space="preserve">
+    <value>Start minimised</value>
+  </data>
+  <data name="Settings_StartMinimizedDesc" xml:space="preserve">
+    <value>When NOVER starts with Windows, keep it in the notification area.</value>
+  </data>
+  <data name="Settings_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Settings_NotificationsDesc" xml:space="preserve">
+    <value>Notify me when the connection is established, lost or fails.</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_LanguageDesc" xml:space="preserve">
+    <value>The language of the NOVER app.</value>
+  </data>
+  <data name="Settings_LanguageSystem" xml:space="preserve">
+    <value>Windows default</value>
+  </data>
+  <data name="Settings_RestartRequired" xml:space="preserve">
+    <value>Restart NOVER to change the language.</value>
+  </data>
+  <data name="Settings_RestartNow" xml:space="preserve">
+    <value>Restart now</value>
+  </data>
+  <data name="Settings_RestartFailed" xml:space="preserve">
+    <value>NOVER could not restart. Quit it from the notification area and open it again.</value>
+  </data>
+  <data name="Settings_StartupFailed" xml:space="preserve">
+    <value>Start with Windows could not be changed.</value>
+  </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>The setting could not be saved.</value>
+  </data>
+  <data name="Settings_ServiceNote" xml:space="preserve">
+    <value>These settings are stored by the NOVER service and can be changed while it is running.</value>
+  </data>
+  <data name="Settings_DeveloperHeader" xml:space="preserve">
+    <value>Developer</value>
+  </data>
+  <data name="Settings_ApiBase" xml:space="preserve">
+    <value>API address</value>
+  </data>
+  <data name="Settings_ApiBaseDesc" xml:space="preserve">
+    <value>Only available while the NOVER service runs in development mode.</value>
+  </data>
+  <data name="Settings_AboutHeader" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Settings_AppVersion" xml:space="preserve">
+    <value>App version</value>
+  </data>
+  <data name="Settings_ServiceVersion" xml:space="preserve">
+    <value>Service version</value>
+  </data>
+  <data name="Settings_Environment" xml:space="preserve">
+    <value>Environment</value>
+  </data>
+  <data name="Settings_EnvironmentProduction" xml:space="preserve">
+    <value>Production</value>
+  </data>
+  <data name="Settings_EnvironmentDevelopment" xml:space="preserve">
+    <value>Development</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Sign in to NOVER</value>
+  </data>
+  <data name="Login_Subtitle" xml:space="preserve">
+    <value>Use the e-mail address and password of your NOVER account.</value>
+  </data>
+  <data name="Login_Email" xml:space="preserve">
+    <value>E-mail address</value>
+  </data>
+  <data name="Login_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Login_Submit" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Login_Forgot" xml:space="preserve">
+    <value>Forgot password?</value>
+  </data>
+  <data name="Login_NoAccount" xml:space="preserve">
+    <value>No account yet?</value>
+  </data>
+  <data name="Login_CreateAccount" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Register_Title" xml:space="preserve">
+    <value>Create a NOVER account</value>
+  </data>
+  <data name="Register_Subtitle" xml:space="preserve">
+    <value>This computer is added to your account when you sign up.</value>
+  </data>
+  <data name="Register_ConfirmPassword" xml:space="preserve">
+    <value>Repeat password</value>
+  </data>
+  <data name="Register_Submit" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Register_HaveAccount" xml:space="preserve">
+    <value>Already have an account?</value>
+  </data>
+  <data name="Register_SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Reset_Title" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="Reset_Subtitle" xml:space="preserve">
+    <value>We send a code to your e-mail address. Enter it here with a new password.</value>
+  </data>
+  <data name="Reset_SendCode" xml:space="preserve">
+    <value>Send code</value>
+  </data>
+  <data name="Reset_Code" xml:space="preserve">
+    <value>Code from the e-mail</value>
+  </data>
+  <data name="Reset_CodeHint" xml:space="preserve">
+    <value>10 characters, valid for 30 minutes.</value>
+  </data>
+  <data name="Reset_NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Reset_ConfirmPassword" xml:space="preserve">
+    <value>Repeat new password</value>
+  </data>
+  <data name="Reset_Submit" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Reset_Resend" xml:space="preserve">
+    <value>Send a new code</value>
+  </data>
+  <data name="Reset_ChangeEmail" xml:space="preserve">
+    <value>Use another e-mail address</value>
+  </data>
+  <data name="Reset_BackToSignIn" xml:space="preserve">
+    <value>Back to sign in</value>
+  </data>
+  <data name="Reset_CodeSent" xml:space="preserve">
+    <value>If an account exists for {0}, a code is on its way.</value>
+  </data>
+  <data name="Reset_Done" xml:space="preserve">
+    <value>Your password was changed. Sign in with the new password.</value>
+  </data>
+  <data name="Validation_EmailRequired" xml:space="preserve">
+    <value>Enter your e-mail address.</value>
+  </data>
+  <data name="Validation_EmailInvalid" xml:space="preserve">
+    <value>Enter a valid e-mail address.</value>
+  </data>
+  <data name="Validation_PasswordRequired" xml:space="preserve">
+    <value>Enter a password.</value>
+  </data>
+  <data name="Validation_PasswordTooShort" xml:space="preserve">
+    <value>The password must be at least 10 characters.</value>
+  </data>
+  <data name="Validation_PasswordTooLong" xml:space="preserve">
+    <value>The password can be at most 128 characters.</value>
+  </data>
+  <data name="Validation_PasswordMismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="Validation_PasswordHint" xml:space="preserve">
+    <value>{0} to {1} characters.</value>
+  </data>
+  <data name="Validation_CodeRequired" xml:space="preserve">
+    <value>Enter the code from the e-mail.</value>
+  </data>
+  <data name="Validation_CodeInvalid" xml:space="preserve">
+    <value>The code has 10 characters.</value>
+  </data>
+  <data name="Validation_DnsRequired" xml:space="preserve">
+    <value>Enter at least one DNS server.</value>
+  </data>
+  <data name="Validation_DnsTooMany" xml:space="preserve">
+    <value>Enter at most 8 DNS servers.</value>
+  </data>
+  <data name="Validation_DnsInvalid" xml:space="preserve">
+    <value>Enter IP addresses such as 9.9.9.9 or 2620:fe::fe.</value>
+  </data>
+  <data name="Validation_ApiBaseInvalid" xml:space="preserve">
+    <value>Enter a full address such as https://api.example.net/v1.</value>
+  </data>
+  <data name="Validation_ApiBaseInsecure" xml:space="preserve">
+    <value>Use https. Plain http is only allowed for 127.0.0.1 and 10.x addresses.</value>
+  </data>
+  <data name="Error_BadRequest" xml:space="preserve">
+    <value>The request was not accepted. Check the details and try again.</value>
+  </data>
+  <data name="Error_InvalidCredentials" xml:space="preserve">
+    <value>The e-mail address or password is not correct.</value>
+  </data>
+  <data name="Error_Unauthorized" xml:space="preserve">
+    <value>Your session has ended. Sign in again.</value>
+  </data>
+  <data name="Error_Forbidden" xml:space="preserve">
+    <value>Your account is not allowed to do this.</value>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>It no longer exists. Refresh and try again.</value>
+  </data>
+  <data name="Error_Conflict" xml:space="preserve">
+    <value>This conflicts with an existing entry. Refresh and try again.</value>
+  </data>
+  <data name="Error_RateLimited" xml:space="preserve">
+    <value>Too many attempts. Wait a moment and try again.</value>
+  </data>
+  <data name="Error_WeakPassword" xml:space="preserve">
+    <value>Choose a stronger password.</value>
+  </data>
+  <data name="Error_EmailTaken" xml:space="preserve">
+    <value>An account with this e-mail address already exists.</value>
+  </data>
+  <data name="Error_EmailNotVerified" xml:space="preserve">
+    <value>Your e-mail address has not been verified yet.</value>
+  </data>
+  <data name="Error_DeviceLimit" xml:space="preserve">
+    <value>Your plan's device limit is reached. Remove a device from another signed-in device and try again.</value>
+  </data>
+  <data name="Error_NoSubscription" xml:space="preserve">
+    <value>Your account has no active subscription.</value>
+  </data>
+  <data name="Error_ServerUnavailable" xml:space="preserve">
+    <value>This server is not available right now. Choose another server.</value>
+  </data>
+  <data name="Error_InvalidCode" xml:space="preserve">
+    <value>The code is not correct or has expired.</value>
+  </data>
+  <data name="Error_Internal" xml:space="preserve">
+    <value>Something went wrong on the NOVER server. Try again later.</value>
+  </data>
+  <data name="Error_NotLoggedIn" xml:space="preserve">
+    <value>Sign in first.</value>
+  </data>
+  <data name="Error_Busy" xml:space="preserve">
+    <value>Another connection change is in progress. Wait for it to finish.</value>
+  </data>
+  <data name="Error_Unavailable" xml:space="preserve">
+    <value>The NOVER servers cannot be reached. Check your internet connection.</value>
+  </data>
+  <data name="Error_TunnelFailed" xml:space="preserve">
+    <value>The tunnel could not be established.</value>
+  </data>
+  <data name="Error_VerificationFailed" xml:space="preserve">
+    <value>Tunnel established but traffic could not be verified.</value>
+  </data>
+  <data name="Error_ServiceUnavailable" xml:space="preserve">
+    <value>The NOVER service is not running.</value>
+  </data>
+  <data name="Error_Timeout" xml:space="preserve">
+    <value>The NOVER service did not answer in time. Try again.</value>
+  </data>
+  <data name="Error_ProtocolError" xml:space="preserve">
+    <value>The NOVER service sent an unexpected answer. Update NOVER.</value>
+  </data>
+  <data name="Error_UntrustedService" xml:space="preserve">
+    <value>The NOVER service could not be verified.</value>
+  </data>
+  <data name="Error_Generic" xml:space="preserve">
+    <value>Something went wrong. Try again.</value>
+  </data>
+  <data name="Notify_ProtectedTitle" xml:space="preserve">
+    <value>Protected</value>
+  </data>
+  <data name="Notify_ProtectedBody" xml:space="preserve">
+    <value>Connected to {0}.</value>
+  </data>
+  <data name="Notify_ProtectedBodyNoServer" xml:space="preserve">
+    <value>Your connection goes through NOVER.</value>
+  </data>
+  <data name="Notify_ConnectionLostTitle" xml:space="preserve">
+    <value>Connection lost</value>
+  </data>
+  <data name="Notify_ConnectionLostBody" xml:space="preserve">
+    <value>NOVER is reconnecting.</value>
+  </data>
+  <data name="Notify_ConnectionLostBodyKillSwitch" xml:space="preserve">
+    <value>NOVER is reconnecting. The kill switch blocks traffic meanwhile.</value>
+  </data>
+  <data name="Notify_FailedTitle" xml:space="preserve">
+    <value>Connection failed</value>
+  </data>
+  <data name="Notify_DisconnectedTitle" xml:space="preserve">
+    <value>Not protected</value>
+  </data>
+  <data name="Notify_DisconnectedBody" xml:space="preserve">
+    <value>NOVER was disconnected.</value>
+  </data>
+  <data name="Tray_Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Tray_Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>Open NOVER</value>
+  </data>
+  <data name="Tray_Quit" xml:space="preserve">
+    <value>Quit NOVER</value>
+  </data>
+  <data name="Tray_StillRunningTitle" xml:space="preserve">
+    <value>NOVER is still running</value>
+  </data>
+  <data name="Tray_StillRunningBody" xml:space="preserve">
+    <value>Open it again from the notification area. Quitting the app does not change the connection; the NOVER service keeps it.</value>
+  </data>
+</root>
