@@ -13,7 +13,8 @@ namespace Nover.App.Services;
 /// </summary>
 internal sealed class AppHost
 {
-    public AppHost(DispatcherQueue queue, FileLog log, Action quit)
+    /// <param name="transport">The connection to noverd; null for its named pipe (only the screenshot build passes another).</param>
+    public AppHost(DispatcherQueue queue, FileLog log, Action quit, IIpcTransport? transport = null)
     {
         Log = log;
         Dispatcher = new WinUiDispatcher(queue);
@@ -21,6 +22,12 @@ internal sealed class AppHost
 
         // The language is fixed for the lifetime of the process (Settings → Language asks for a restart).
         var language = ReswLocalizer.ResolveLanguage(SettingsStore.Load().Language, CultureInfo.CurrentUICulture);
+#if NOVER_SCREENSHOTS
+        if (Program.Options.ScreenshotLanguage is { } forced)
+        {
+            language = ReswLocalizer.ResolveLanguage(forced, CultureInfo.InvariantCulture);
+        }
+#endif
         Localizer = new ReswLocalizer(language, log);
 
         Lifecycle = new AppLifecycle(quit, log);
@@ -28,7 +35,7 @@ internal sealed class AppHost
         Dialogs = new ContentDialogService();
         Notifications = new AppNotificationService(log);
 
-        var transport = new NamedPipeTransport(expectedServerImagePath: AppPaths.InstalledServiceExecutable);
+        transport ??= new NamedPipeTransport(expectedServerImagePath: AppPaths.InstalledServiceExecutable);
         Client = new NoverDaemonClient(transport, new DaemonClientOptions { ClientVersion = Lifecycle.AppVersion }, log);
         Session = new NoverSession(Client, Dispatcher, log);
         Connection = new ConnectionController(Session, Localizer, log);

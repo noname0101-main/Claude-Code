@@ -1,0 +1,147 @@
+#if NOVER_SCREENSHOTS
+using System.Text.Json.Nodes;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Nover.App.Services;
+using Nover.Core.Tests.Fakes;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
+
+namespace Nover.App.Screenshots;
+
+/// <summary>
+/// Screenshot build only (dotnet build -p:NoverScreenshots=true): drives the
+/// real window through its main screens with an in-memory noverd that serves
+/// test data, and saves each screen as a PNG. Release builds do not contain
+/// this file, the fake service or the --screenshots switch.
+/// The servers and addresses are fixtures for the pictures, not NOVER
+/// locations; 203.0.113.0/24 is a documentation range.
+/// </summary>
+internal static class ScreenshotRunner
+{
+    public static FakeDaemon CreateDaemon()
+    {
+        var daemon = new FakeDaemon
+        {
+            Servers = new JsonArray
+            {
+                TestData.Server("dk-cph-1", "DK", "Denmark", "Copenhagen", load: 23, recommended: true, latency: 9),
+                TestData.Server("de-fra-1", "DE", "Germany", "Frankfurt", load: 12, latency: 21),
+                TestData.Server("de-fra-2", "DE", "Germany", "Frankfurt", status: "maintenance"),
+                TestData.Server("nl-ams-1", "NL", "Netherlands", "Amsterdam", load: 57, latency: 24),
+                TestData.Server("se-sto-1", "SE", "Sweden", "Stockholm", load: 41, favorite: true, latency: 17),
+            },
+            Settings = TestData.Settings(killSwitch: true, lastServerId: "dk-cph-1"),
+        };
+        daemon.Account!["user"]!["email"] = "you@example.com";
+        daemon.State = TestData.State("disconnected", loggedIn: true);
+        return daemon;
+    }
+
+    public static async Task RunAsync(MainWindow window, AppHost host, FakeDaemon daemon, string directory, Action quit)
+    {
+        Directory.CreateDirectory(directory);
+        var log = Path.Combine(directory, "screenshots.log");
+        try
+        {
+            var shell = host.Shell;
+            var server = TestData.Server("dk-cph-1", "DK", "Denmark", "Copenhagen", load: 23, recommended: true, latency: 9);
+            await WaitAsync(() => shell.IsSignedIn, "signed in");
+            await Task.Delay(2000);
+            await CaptureAsync(window, directory, "dashboard_disconnected");
+
+            await daemon.PushStateAsync(TestData.State("connecting", server: server, killSwitchActive: true));
+            await Task.Delay(1200);
+            await CaptureAsync(window, directory, "dashboard_connecting");
+
+            var since = DateTime.UtcNow.AddMinutes(-12).AddSeconds(-34).ToString("yyyy-MM-ddTHH:mm:ssZ");
+            await daemon.PushStateAsync(TestData.State(
+                "connected", isProtected: true, server: server, since: since, exitIp: "203.0.113.10",
+                killSwitchActive: true, rx: 48_300_000, tx: 6_200_000, tunnelIpv4: "10.64.0.2",
+                lastHandshake: DateTime.UtcNow.AddSeconds(-20).ToString("yyyy-MM-ddTHH:mm:ssZ")));
+            await Task.Delay(1500);
+            await CaptureAsync(window, directory, "dashboard_connected");
+
+            await daemon.PushStateAsync(TestData.State(
+                "error", server: server,
+                error: TestData.Error("verification_failed", "Tunnel established but traffic could not be verified.")));
+            await Task.Delay(1500);
+            await CaptureAsync(window, directory, "dashboard_error");
+
+            await daemon.PushStateAsync(TestData.State("disconnected", loggedIn: true));
+            shell.ShowServersCommand.Execute(null);
+            await Task.Delay(1500);
+            await CaptureAsync(window, directory, "servers");
+
+            shell.ShowSettingsCommand.Execute(null);
+            await Task.Delay(1200);
+            await CaptureAsync(window, directory, "settings");
+
+            shell.ShowAccountCommand.Execute(null);
+            await Task.Delay(2000);
+            await CaptureAsync(window, directory, "account");
+
+            await daemon.PushStateAsync(TestData.State("disconnected", loggedIn: false));
+            await WaitAsync(() => shell.IsSignedOut, "signed out");
+            await Task.Delay(1500);
+            await CaptureAsync(window, directory, "login");
+
+            File.AppendAllText(log, "done\n");
+            quit();
+        }
+        catch (Exception ex)
+        {
+            File.AppendAllText(log, ex + "\n");
+            Environment.Exit(1);
+        }
+    }
+
+    private static async Task WaitAsync(Func<bool> condition, string what)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            if (condition())
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException($"The app did not reach '{what}'.");
+    }
+
+    private static async Task CaptureAsync(MainWindow window, string directory, string name)
+    {
+        if (window.Content is not UIElement root)
+        {
+            throw new InvalidOperationException("The window has no content.");
+        }
+
+        var bitmap = new RenderTargetBitmap();
+        await bitmap.RenderAsync(root);
+        var pixels = await bitmap.GetPixelsAsync();
+        var bytes = new byte[pixels.Length];
+        using (var reader = DataReader.FromBuffer(pixels))
+        {
+            reader.ReadBytes(bytes);
+        }
+
+        using var stream = new InMemoryRandomAccessStream();
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            (uint)bitmap.PixelWidth, (uint)bitmap.PixelHeight, 96, 96, bytes);
+        await encoder.FlushAsync();
+
+        stream.Seek(0);
+        var png = new byte[stream.Size];
+        using (var reader = new DataReader(stream.GetInputStreamAt(0)))
+        {
+            await reader.LoadAsync((uint)stream.Size);
+            reader.ReadBytes(png);
+        }
+
+        await File.WriteAllBytesAsync(Path.Combine(directory, name + ".png"), png);
+    }
+}
+#endif

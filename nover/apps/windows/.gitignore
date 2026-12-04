@@ -5,3 +5,4 @@ out/
 .vs/
 TestResults/
 *.binlog
+screenshots-out/

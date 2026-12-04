@@ -162,6 +162,23 @@ The account session lives in noverd, not in the app.
 | Notifications on connection changes | app | |
 | Language: Windows default, English, Dansk | app | Takes effect after a restart (offered in Settings) |
 
+## Screenshots
+
+A separate screenshot build renders the main screens (dashboard in each
+state, servers, settings, account, sign-in) into PNG files. It runs the real
+window against the in-memory fake `noverd` from the tests, which serves test
+data; nothing in it talks to a real service.
+
+```powershell
+dotnet build src\Nover.App\Nover.App.csproj -c Release -p:Platform=x64 -p:NoverScreenshots=true -o $env:TEMP\nover-shots
+& $env:TEMP\nover-shots\Nover.exe --screenshots .\screenshots-out\da --screenshot-language da
+```
+
+The `--screenshots` switch, the fake service and its test data exist only in
+that build (`NOVER_SCREENSHOTS`); `build.ps1` and the installer never include
+them. CI runs it on every push and uploads the pictures as the
+`nover-windows-screenshots` artifact.
+
 ## Command line
 
 | Switch | Used by | Effect |

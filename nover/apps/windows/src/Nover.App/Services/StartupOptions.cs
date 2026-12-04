@@ -27,6 +27,17 @@ internal sealed record StartupOptions
 
     public int? RestartAfterProcessId { get; init; }
 
+#if NOVER_SCREENSHOTS
+    /// <summary>Screenshot build only: "--screenshots DIR [--screenshot-language en|da]".</summary>
+    public const string ScreenshotsSwitch = "--screenshots";
+
+    public const string ScreenshotLanguageSwitch = "--screenshot-language";
+
+    public string? ScreenshotDirectory { get; init; }
+
+    public string? ScreenshotLanguage { get; init; }
+#endif
+
     public bool IsMaintenance => EnableStartup || UninstallCleanup;
 
     public static StartupOptions Parse(IReadOnlyList<string> args)
@@ -53,6 +64,16 @@ internal sealed record StartupOptions
                 options = options with { RestartAfterProcessId = pid };
                 i++;
             }
+#if NOVER_SCREENSHOTS
+            else if (Is(arg, ScreenshotsSwitch) && i + 1 < args.Count)
+            {
+                options = options with { ScreenshotDirectory = Path.GetFullPath(args[++i]) };
+            }
+            else if (Is(arg, ScreenshotLanguageSwitch) && i + 1 < args.Count)
+            {
+                options = options with { ScreenshotLanguage = args[++i] };
+            }
+#endif
         }
 
         return options;

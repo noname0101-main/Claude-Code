@@ -62,7 +62,12 @@ public partial class App : Application
         _queue = queue;
         _log.Info($"NOVER app starting{(Program.Options.AutoStart ? " (with Windows)" : "")}.");
 
+#if NOVER_SCREENSHOTS
+        var fake = Program.Options.ScreenshotDirectory is null ? null : Screenshots.ScreenshotRunner.CreateDaemon();
+        var host = new AppHost(queue, _log, Quit, fake);
+#else
         var host = new AppHost(queue, _log, Quit);
+#endif
         _host = host;
         Loc.Localizer = host.Localizer;
 
@@ -94,6 +99,14 @@ public partial class App : Application
         {
             ShowWindow();
         }
+
+#if NOVER_SCREENSHOTS
+        if (fake is not null)
+        {
+            window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1040, 720));
+            _ = Screenshots.ScreenshotRunner.RunAsync(window, host, fake, Program.Options.ScreenshotDirectory!, Quit);
+        }
+#endif
     }
 
     private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)

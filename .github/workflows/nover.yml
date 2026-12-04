@@ -181,3 +181,27 @@ jobs:
           name: nover-windows-x64
           path: nover/apps/windows/out/
           if-no-files-found: error
+      # Pictures of the main screens for review: a separate screenshot build
+      # (-p:NoverScreenshots=true) runs the real window against an in-memory
+      # fake noverd with test data. It is not the shipped app.
+      - name: Screenshots of the Windows app (test data)
+        continue-on-error: true
+        shell: pwsh
+        working-directory: nover/apps/windows
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'nover-screenshot-build'
+          dotnet build src/Nover.App/Nover.App.csproj -c Release -p:Platform=x64 -p:NoverScreenshots=true -o $build
+          if ($LASTEXITCODE -ne 0) { throw 'screenshot build failed' }
+          foreach ($lang in 'en', 'da') {
+            $dir = Join-Path (Get-Location) "screenshots-out/$lang"
+            $p = Start-Process -FilePath (Join-Path $build 'Nover.exe') -ArgumentList '--screenshots', $dir, '--screenshot-language', $lang -PassThru
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); Get-Content "$dir/screenshots.log" -ErrorAction SilentlyContinue; throw "timeout ($lang)" }
+            Get-Content "$dir/screenshots.log" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode) ($lang)" }
+          }
+          Get-ChildItem -Recurse screenshots-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nover-windows-screenshots
+          path: nover/apps/windows/screenshots-out/
+          if-no-files-found: warn

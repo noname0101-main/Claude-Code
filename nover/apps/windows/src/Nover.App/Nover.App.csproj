@@ -59,4 +59,23 @@
     <Content Include="Assets\nover-mark-white.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!--
+    Screenshot build: dotnet build -p:NoverScreenshots=true adds an in-memory
+    fake noverd (from the tests) and the "screenshots DIR" switch, which
+    renders the main screens with test data into PNG files
+    (Screenshots/ScreenshotRunner.cs). Release builds contain none of it.
+  -->
+  <PropertyGroup Condition="'$(NoverScreenshots)' == 'true'">
+    <DefineConstants>$(DefineConstants);NOVER_SCREENSHOTS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(NoverScreenshots)' == 'true'">
+    <Compile Include="..\..\tests\Nover.Core.Tests\Fakes\FakeDaemon.cs" Link="Screenshots\FakeDaemon.cs" />
+    <Compile Include="..\..\tests\Nover.Core.Tests\Fakes\DuplexPipeStream.cs" Link="Screenshots\DuplexPipeStream.cs" />
+    <Compile Include="..\..\tests\Nover.Core.Tests\Fakes\TestData.cs" Link="Screenshots\TestData.cs" />
+    <PackageReference Include="System.IO.Pipelines" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(NoverScreenshots)' != 'true'">
+    <Compile Remove="Screenshots\**" />
+  </ItemGroup>
+
 </Project>
