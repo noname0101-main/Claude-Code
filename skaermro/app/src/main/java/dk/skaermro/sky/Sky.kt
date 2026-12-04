@@ -1,0 +1,301 @@
+package dk.skaermro.sky
+
+import android.content.Context
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
+import dk.skaermro.model.AppInfo
+import dk.skaermro.model.Barn
+import dk.skaermro.model.Enhed
+import dk.skaermro.model.Familie
+import dk.skaermro.model.Haendelse
+import dk.skaermro.model.HaendelsesType
+import dk.skaermro.model.Placering
+import dk.skaermro.model.Regler
+import dk.skaermro.model.Status
+import dk.skaermro.opsaetning.FirebaseKonfig
+import dk.skaermro.opsaetning.KonfigFejl
+import dk.skaermro.opsaetning.Lager
+import dk.skaermro.opsaetning.QrIndhold
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import java.security.SecureRandom
+
+/**
+ * Alt, der går til og fra familiens Firebase-projekt. Der er ingen server:
+ * telefonerne læser og skriver direkte i Firestore, og sikkerhedsreglerne
+ * (firebase/firestore.rules) bestemmer, hvem der må hvad.
+ */
+object Sky {
+
+    /** Hvor længe en QR-kode til parring virker. */
+    const val PARRING_MINUTTER = 30
+
+    /** Starter Firebase med familiens opsætning. Returnerer false, hvis der ingen opsætning er endnu. */
+    fun start(context: Context): Boolean {
+        val konfig = Lager(context).konfig ?: return false
+        start(context, konfig)
+        return true
+    }
+
+    fun start(context: Context, konfig: FirebaseKonfig) {
+        val eksisterende = FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+        if (eksisterende != null) {
+            if (eksisterende.options.projectId == konfig.projektId && eksisterende.options.applicationId == konfig.appId) return
+            eksisterende.delete()
+        }
+        val options = FirebaseOptions.Builder()
+            .setApiKey(konfig.apiKey)
+            .setApplicationId(konfig.appId)
+            .setProjectId(konfig.projektId)
+            .build()
+        FirebaseApp.initializeApp(context.applicationContext, options)
+    }
+
+    val erStartet: Boolean get() = runCatching { FirebaseApp.getInstance() }.isSuccess
+
+    private val auth get() = FirebaseAuth.getInstance()
+    private val db get() = FirebaseFirestore.getInstance()
+
+    val bruger get() = if (erStartet) auth.currentUser else null
+
+    fun logUd() = auth.signOut()
+
+    private fun familie(fid: String) = db.collection("familier").document(fid)
+    private fun barn(fid: String, bid: String) = familie(fid).collection("boern").document(bid)
+    private fun haendelser(fid: String, bid: String) = barn(fid, bid).collection("haendelser")
+    private fun ikoner(fid: String) = familie(fid).collection("ikoner")
+
+    private fun nyKode(): String {
+        val tegn = "abcdefghjkmnpqrstuvwxyz23456789"
+        val r = SecureRandom()
+        return (1..24).map { tegn[r.nextInt(tegn.length)] }.joinToString("")
+    }
+
+    // ---------------- Forælderen ----------------
+
+    suspend fun mineFamilier(): List<Familie> {
+        val uid = bruger?.uid ?: return emptyList()
+        return db.collection("familier").whereArrayContains("foraeldre", uid).get().await()
+            .documents.map { familieFra(it.id, it.data ?: emptyMap()) }
+    }
+
+    suspend fun invitationer(): List<Familie> {
+        val email = bruger?.email ?: return emptyList()
+        return db.collection("familier").whereArrayContains("inviterede", email).get().await()
+            .documents.map { familieFra(it.id, it.data ?: emptyMap()) }
+    }
+
+    suspend fun opretFamilie(navn: String): String {
+        val b = bruger ?: throw IllegalStateException("Ikke logget ind")
+        val ref = db.collection("familier").document()
+        ref.set(
+            mapOf(
+                "navn" to navn,
+                "foraeldre" to listOf(b.uid),
+                "foraeldreNavne" to mapOf(b.uid to (b.displayName ?: b.email ?: "Forælder")),
+                "inviterede" to emptyList<String>(),
+                "oprettet" to System.currentTimeMillis(),
+            ),
+        ).await()
+        return ref.id
+    }
+
+    suspend fun tagImodInvitation(fid: String) {
+        val b = bruger ?: throw IllegalStateException("Ikke logget ind")
+        familie(fid).update(
+            mapOf(
+                "foraeldre" to FieldValue.arrayUnion(b.uid),
+                "inviterede" to FieldValue.arrayRemove(b.email),
+                "foraeldreNavne.${b.uid}" to (b.displayName ?: b.email ?: "Forælder"),
+            ),
+        ).await()
+    }
+
+    suspend fun inviter(fid: String, email: String) {
+        familie(fid).update("inviterede", FieldValue.arrayUnion(email.trim().lowercase())).await()
+    }
+
+    suspend fun fjernInvitation(fid: String, email: String) {
+        familie(fid).update("inviterede", FieldValue.arrayRemove(email)).await()
+    }
+
+    fun lytTilFamilie(fid: String): Flow<Familie?> = callbackFlow {
+        val l = familie(fid).addSnapshotListener { snap, fejl ->
+            if (fejl != null) { close(fejl); return@addSnapshotListener }
+            trySend(snap?.data?.let { familieFra(snap.id, it) })
+        }
+        awaitClose { l.remove() }
+    }
+
+    fun lytTilBoern(fid: String): Flow<List<Barn>> = callbackFlow {
+        val l = familie(fid).collection("boern").addSnapshotListener { snap, fejl ->
+            if (fejl != null) { close(fejl); return@addSnapshotListener }
+            trySend(snap?.documents?.map { barnFra(it.id, it.data ?: emptyMap()) }?.sortedBy { it.navn } ?: emptyList())
+        }
+        awaitClose { l.remove() }
+    }
+
+    fun lytTilHaendelser(fid: String, bid: String, antal: Long = 30): Flow<List<Haendelse>> = callbackFlow {
+        val l = haendelser(fid, bid).orderBy("tid", Query.Direction.DESCENDING).limit(antal)
+            .addSnapshotListener { snap, fejl ->
+                if (fejl != null) { close(fejl); return@addSnapshotListener }
+                trySend(snap?.documents?.map { haendelseFra(it.id, it.data ?: emptyMap()) } ?: emptyList())
+            }
+        awaitClose { l.remove() }
+    }
+
+    /** Hændelser fra alle børn efter et tidspunkt. Bruges til notifikationer på forælderens telefon. */
+    suspend fun nyeHaendelser(efter: Long): List<Pair<Barn, Haendelse>> = buildList {
+        for (f in mineFamilier()) {
+            val boern = familie(f.id).collection("boern").get().await().documents.map { barnFra(it.id, it.data ?: emptyMap()) }
+            for (b in boern) {
+                haendelser(f.id, b.id).whereGreaterThan("tid", efter).get().await().documents
+                    .map { haendelseFra(it.id, it.data ?: emptyMap()) }
+                    .forEach { add(b to it) }
+            }
+        }
+    }
+
+    /** Opretter et barn og returnerer barnets id og koden til QR-koden. */
+    suspend fun opretBarn(fid: String, navn: String, emoji: String): Pair<String, String> {
+        val ref = familie(fid).collection("boern").document()
+        val kode = nyKode()
+        ref.set(
+            mapOf(
+                "navn" to navn,
+                "emoji" to emoji,
+                "enhedUid" to null,
+                "regler" to Regler().tilMap(),
+                "parring" to mapOf("kode" to kode, "udloeber" to System.currentTimeMillis() + PARRING_MINUTTER * 60_000L),
+                "oprettet" to System.currentTimeMillis(),
+            ),
+        ).await()
+        return ref.id to kode
+    }
+
+    /** Ny QR-kode, fx hvis barnet får en ny telefon. Den gamle telefon mister forbindelsen. */
+    suspend fun nyParring(fid: String, bid: String): String {
+        val kode = nyKode()
+        barn(fid, bid).update(
+            mapOf(
+                "enhedUid" to null,
+                "parring" to mapOf("kode" to kode, "udloeber" to System.currentTimeMillis() + PARRING_MINUTTER * 60_000L),
+            ),
+        ).await()
+        return kode
+    }
+
+    suspend fun gemRegler(fid: String, bid: String, regler: Regler) {
+        barn(fid, bid).update("regler", regler.tilMap()).await()
+    }
+
+    suspend fun omdoebBarn(fid: String, bid: String, navn: String, emoji: String) {
+        barn(fid, bid).update(mapOf("navn" to navn, "emoji" to emoji)).await()
+    }
+
+    suspend fun bedOmPlacering(fid: String, bid: String) {
+        barn(fid, bid).update("kommando.placering", System.currentTimeMillis()).await()
+    }
+
+    /** Sletter barnet og dets hændelser. Barnets telefon holder så op med at spærre. */
+    suspend fun fjernBarn(fid: String, bid: String) {
+        haendelser(fid, bid).get().await().documents.forEach { it.reference.delete().await() }
+        barn(fid, bid).delete().await()
+    }
+
+    // ---------------- Barnets telefon ----------------
+
+    /** Parrer denne telefon med barnet i QR-koden. Returnerer barnets navn. */
+    suspend fun parTelefon(context: Context, qr: QrIndhold, enhed: Enhed): String {
+        if (!qr.erParring) throw KonfigFejl("Det er ikke en QR-kode til et barns telefon.")
+        start(context, qr.konfig)
+        val uid = (auth.currentUser ?: auth.signInAnonymously().await().user)?.uid
+            ?: throw KonfigFejl("Kunne ikke logge ind hos Firebase.")
+        val ref = barn(qr.familieId!!, qr.barnId!!)
+        try {
+            ref.update(
+                mapOf(
+                    "enhedUid" to uid,
+                    "parringsbevis" to qr.kode,
+                    "parring" to null,
+                    "enhed" to enhed.tilMap(),
+                ),
+            ).await()
+        } catch (e: Exception) {
+            throw KonfigFejl("Telefonen kunne ikke parres. QR-koden er måske for gammel (den virker i $PARRING_MINUTTER minutter), eller den er allerede brugt. Lav en ny på forælderens telefon.")
+        }
+        val snap = ref.get().await()
+        return barnFra(snap.id, snap.data ?: emptyMap()).navn
+    }
+
+    /** Barnets eget dokument. Sender null, hvis forælderen har fjernet telefonen. */
+    fun lytTilMigSelv(fid: String, bid: String): Flow<Barn?> = callbackFlow {
+        val l = barn(fid, bid).addSnapshotListener { snap, fejl ->
+            if (fejl != null) {
+                // Ingen adgang betyder, at telefonen ikke længere hører til barnet.
+                if (fejl.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) trySend(null)
+                return@addSnapshotListener
+            }
+            trySend(if (snap != null && snap.exists()) barnFra(snap.id, snap.data ?: emptyMap()) else null)
+        }
+        awaitClose { l.remove() }
+    }
+
+    /** Spørger serveren, om telefonen virkelig er fjernet fra barnet (og ikke bare er offline). */
+    suspend fun erFjernet(fid: String, bid: String): Boolean = try {
+        val snap = barn(fid, bid).get(Source.SERVER).await()
+        !snap.exists() || snap.getString("enhedUid") != auth.currentUser?.uid
+    } catch (e: FirebaseFirestoreException) {
+        e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+    } catch (e: Exception) {
+        false
+    }
+
+    suspend fun sendStatus(fid: String, bid: String, status: Status, apps: List<AppInfo>?, placering: Placering?) {
+        val felter = buildMap<String, Any?> {
+            put("status", status.tilMap())
+            if (apps != null) put("apps", apps.tilAppListe())
+            if (placering != null) put("placering", placering.tilMap())
+        }
+        barn(fid, bid).update(felter).await()
+    }
+
+    /**
+     * Sender appernes logoer, så forældrene kan se dem. Logoerne ligger på
+     * familien, så to børn med samme app deler logoet.
+     */
+    suspend fun sendIkoner(fid: String, bid: String, ikoner: List<Pair<String, ByteArray>>) {
+        for (del in ikoner.chunked(50)) {
+            val batch = db.batch()
+            for ((pakke, billede) in del) {
+                batch.set(
+                    ikoner(fid).document(pakke),
+                    mapOf("billede" to Blob.fromBytes(billede), "tid" to System.currentTimeMillis(), "barn" to bid),
+                )
+            }
+            batch.commit().await()
+        }
+    }
+
+    /**
+     * En apps logo, eller null, hvis barnets telefon ikke har sendt det endnu.
+     * Kaster PERMISSION_DENIED, hvis familiens sikkerhedsregler er fra før logoerne.
+     */
+    suspend fun hentIkon(fid: String, pakke: String): ByteArray? =
+        ikoner(fid).document(pakke).get().await().getBlob("billede")?.toBytes()
+
+    suspend fun skrivHaendelse(fid: String, bid: String, type: HaendelsesType, tekst: String) {
+        haendelser(fid, bid).add(
+            mapOf("type" to type.noegle, "tekst" to tekst.take(500), "tid" to System.currentTimeMillis()),
+        ).await()
+    }
+}

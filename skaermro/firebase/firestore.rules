@@ -1,0 +1,120 @@
+rules_version = '2';
+
+// Sikkerhedsregler for Skærmro. Kopiér hele filen ind under
+// Firestore Database → Regler (Rules) i Firebase-konsollen, og tryk Udgiv (Publish).
+//
+// Kort fortalt:
+// - Kun forældre, der er logget ind med Google, kan se og ændre familiens data.
+// - Et barns telefon kan kun se sit eget dokument og kun sende status, apps,
+//   placering og hændelser. Den kan ikke ændre reglerne.
+// - En telefon bliver barnets ved at vise den hemmelige kode fra QR-koden,
+//   inden den udløber (30 minutter).
+// - En forælder kan invitere den anden forælder med dennes Gmail-adresse.
+// - Børnenes telefoner kan sende appernes logoer, som kun forældrene kan se.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function loggetInd() {
+      return request.auth != null;
+    }
+
+    function medGoogle() {
+      return loggetInd() && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function bekraeftetEmail() {
+      return medGoogle() && request.auth.token.email_verified == true;
+    }
+
+    function erForaelder(fid) {
+      return medGoogle()
+        && request.auth.uid in get(/databases/$(database)/documents/familier/$(fid)).data.foraeldre;
+    }
+
+    function aendrerKun(felter) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(felter);
+    }
+
+    match /familier/{fid} {
+      allow read: if medGoogle() && (
+        request.auth.uid in resource.data.foraeldre
+        || (bekraeftetEmail() && request.auth.token.email in resource.data.inviterede)
+      );
+
+      // En forælder opretter en familie med sig selv som eneste forælder.
+      allow create: if medGoogle()
+        && request.resource.data.keys().hasOnly(['navn', 'foraeldre', 'foraeldreNavne', 'inviterede', 'oprettet'])
+        && request.resource.data.foraeldre == [request.auth.uid]
+        && request.resource.data.navn is string
+        && request.resource.data.inviterede is list;
+
+      allow update: if medGoogle() && (
+        // Forældre kan ændre navn og invitationer, men familien skal altid have en forælder.
+        (request.auth.uid in resource.data.foraeldre
+          && request.resource.data.keys().hasOnly(['navn', 'foraeldre', 'foraeldreNavne', 'inviterede', 'oprettet'])
+          && request.resource.data.foraeldre.size() > 0)
+        ||
+        // En inviteret forælder tager imod invitationen: tilføjer sig selv og fjerner sin e-mail.
+        (bekraeftetEmail()
+          && request.auth.token.email in resource.data.inviterede
+          && !(request.auth.uid in resource.data.foraeldre)
+          && aendrerKun(['foraeldre', 'inviterede', 'foraeldreNavne'])
+          && request.resource.data.foraeldre == resource.data.foraeldre.concat([request.auth.uid])
+          && request.resource.data.inviterede == resource.data.inviterede.removeAll([request.auth.token.email])
+          && request.resource.data.get('foraeldreNavne', {}).diff(resource.data.get('foraeldreNavne', {})).affectedKeys().hasOnly([request.auth.uid]))
+      );
+
+      allow delete: if medGoogle() && request.auth.uid in resource.data.foraeldre;
+
+      // Appernes logoer. De sendes af børnenes telefoner og deles i familien.
+      match /ikoner/{pakke} {
+        allow read, delete: if erForaelder(fid);
+        allow create, update: if loggetInd()
+          && request.resource.data.keys().hasOnly(['billede', 'tid', 'barn'])
+          && request.resource.data.barn is string
+          && get(/databases/$(database)/documents/familier/$(fid)/boern/$(request.resource.data.barn)).data.enhedUid == request.auth.uid
+          && request.resource.data.billede is bytes
+          && request.resource.data.billede.size() <= 32768
+          && request.resource.data.tid is int;
+      }
+
+      match /boern/{bid} {
+        function erEnheden() {
+          return loggetInd() && resource.data.enhedUid == request.auth.uid;
+        }
+
+        allow read: if erForaelder(fid) || erEnheden();
+
+        allow create: if erForaelder(fid) && request.resource.data.enhedUid == null;
+
+        allow delete: if erForaelder(fid);
+
+        allow update: if erForaelder(fid)
+          // Barnets telefon sender status. Den kan ikke røre reglerne.
+          || (erEnheden() && aendrerKun(['status', 'apps', 'placering', 'enhed']))
+          // Parring: en telefon gør krav på barnet med koden fra QR-koden.
+          || (loggetInd()
+              && resource.data.enhedUid == null
+              && resource.data.parring != null
+              && request.time.toMillis() < resource.data.parring.udloeber
+              && request.resource.data.parringsbevis == resource.data.parring.kode
+              && request.resource.data.enhedUid == request.auth.uid
+              && request.resource.data.parring == null
+              && aendrerKun(['enhedUid', 'parringsbevis', 'enhed', 'parring']));
+
+        match /haendelser/{hid} {
+          allow read, delete: if erForaelder(fid);
+          allow create: if (erForaelder(fid)
+              || (loggetInd()
+                  && get(/databases/$(database)/documents/familier/$(fid)/boern/$(bid)).data.enhedUid == request.auth.uid))
+            && request.resource.data.keys().hasOnly(['type', 'tekst', 'tid'])
+            && request.resource.data.type is string
+            && request.resource.data.tekst is string
+            && request.resource.data.tekst.size() <= 500
+            && request.resource.data.tid is int;
+        }
+      }
+    }
+  }
+}

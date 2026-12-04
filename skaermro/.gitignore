@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+# Din egen signeringsnøgle. Den skal holdes hemmelig, så den kommer aldrig i git.
+app/noegle/
