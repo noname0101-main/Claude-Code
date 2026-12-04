@@ -1,10 +1,13 @@
 # NOVER security notes
 
 This document describes what NOVER is designed to protect against, how, and
-where its limits are. NOVER is a personal project. **It has not had an
-independent security audit.** Its building blocks are well studied (Noise IK
-as used by WireGuard, and primitives from `golang.org/x/crypto`), but this
-particular implementation is new code.
+where its limits are. NOVER is in development. **It has not had an
+independent security audit.** Its building blocks are well studied (the
+Noise IK handshake pattern and primitives from `golang.org/x/crypto`), but
+this implementation is new code.
+
+The first part covers the tunnel. The [service](#the-nover-service) (API,
+apps, `noverd`, admin dashboard) follows below.
 
 ## What NOVER protects
 
@@ -73,9 +76,11 @@ particular implementation is new code.
 * **Quantum computers.** X25519 is not post-quantum. Traffic recorded today
   could be decrypted by a future quantum computer. There is no PSK or
   hybrid-PQ mode yet.
-* **Theft of a client key.** Whoever holds a client's config file can connect
-  as that client until you remove its `[[peer]]` from the server and restart.
-  Protect the files, and use one key per device.
+* **Theft of a client key.** Whoever holds a device's private key can
+  connect as that device until it is removed: in the service, remove the
+  device in the app or the admin dashboard (nodes drop it within one sync
+  interval); in self-hosted mode, remove its `[[peer]]` and restart the
+  server. Use one key per device.
 * **Leaks without the kill switch.** If the kill switch is off and the tunnel
   is down, traffic flows normally outside the tunnel. Programs that bind to a
   specific interface may also bypass the routes. Enable `kill_switch` if this
@@ -99,8 +104,114 @@ particular implementation is new code.
 * The macOS kill switch is a pf anchor under `com.apple/`. It depends on the
   stock `/etc/pf.conf` evaluating `com.apple/*` anchors, which is the default.
 
+## The NOVER service
+
+### Accounts, sessions and tokens
+
+* Passwords are 10 to 128 characters and stored as argon2id hashes
+  (19 MiB, 2 passes, per-password salt; verification is constant-time).
+  Hashes with older parameters are upgraded at the next sign-in.
+* Session (`nvs_`), admin (`nva_`) and node (`nvn_`) tokens carry 256
+  random bits. The database stores only their SHA-256 hashes, so a database
+  leak does not hand out working tokens. App sessions expire after a year,
+  or after 90 days unused; admin sessions after 12 hours, or 1 hour unused.
+  Changing the password signs out every other session.
+* E-mail verification and password reset codes are random, stored hashed,
+  valid for 30 minutes, and void after 5 wrong attempts.
+* Sign-in, sign-up, code requests and device creation are rate-limited per
+  e-mail address and per client address. Sign-in errors do not reveal
+  whether an account exists.
+* All input is validated (lengths, formats, address ranges, key validity
+  including low-order X25519 points) before it reaches the database, and SQL
+  uses parameters only. Errors returned to clients carry a code and a short
+  message, never internal details.
+
+### What the NOVER service stores
+
+| Stored | Where | Why |
+|---|---|---|
+| E-mail, password hash, role, verification and disabled timestamps | API database | The account. |
+| Session token hashes, a client label such as "NOVER for Windows", creation, last use, expiry | API database | Signed-in sessions; shown in the account's session list. |
+| Device name, platform, **public** key, tunnel address index | API database | Which keys may connect, and their tunnel addresses. |
+| Subscription status, plan, end date, administrator note | API database | Access control. |
+| Favourite servers | API database | User preference. |
+| Per server: aggregate peer counts, total bytes, CPU load, uptime, version | API database | Server status (latest heartbeat only, overwritten each time). |
+| Administrator actions | API database (`audit_log`) | Accountability for admin changes. |
+
+Not stored anywhere by NOVER: which user connected when or to which server,
+connection durations, traffic, DNS queries, websites, or users' IP
+addresses. Concretely:
+
+* The API sees the address of every request (it is how the connection check
+  works and how rate limits are keyed). It keeps it only in memory, in rate
+  limiter buckets that are dropped once they have refilled (at most about an
+  hour), and never logs it.
+* A node must know each connected device's current address in memory to
+  send packets back. It is not written to disk, and in managed mode it is
+  not logged either (`log_peer_addresses = false`).
+* Node DNS resolvers are configured without query logging
+  (`deploy/unbound-nover.conf`).
+
+What NOVER cannot promise on its own: your hosting providers, reverse
+proxy, firewall, mail provider and operating system may log. That is why
+NOVER makes **no "no-logs" claim**. Operators should only make one after
+their whole setup supports it and an independent review has confirmed it.
+
+### Connection verification
+
+An app reports **Connected** only after (1) the Noise handshake with the
+selected server completed and (2) a request to the API's check URL, sent
+through the tunnel, arrived from that server's registered exit address. The
+check retries three times; if it still fails, the app shows an error and
+tears the tunnel down. It repeats after every reconnection.
+
+The check proves that the client's own traffic leaves through the selected
+server at that moment. It cannot see programs that deliberately bypass the
+system routes; on desktop the kill switch blocks those.
+
+### Client service and apps
+
+* **Windows:** `noverd` runs as a LocalSystem service and does everything
+  privileged. The app runs as the user and talks to it over a named pipe
+  whose ACL allows SYSTEM and Administrators full access and interactive
+  users read/write; remote clients are rejected. `noverd` refuses to start
+  if another process already holds the pipe name, and the app checks that
+  the pipe's server process runs as LocalSystem before it sends anything.
+* **Linux:** `noverd` runs as root; its socket is `0660` root:`nover`.
+* Anyone who may use the pipe or socket (any interactive user on Windows,
+  members of `nover` on Linux) can connect, disconnect, sign in and sign
+  out. On a shared computer, all its users share the NOVER account signed
+  in there.
+* Device private keys never leave the device: DPAPI-sealed in a file only
+  SYSTEM and Administrators can open (Windows), a `0600` root-only file
+  (Linux), AES-256-GCM under an Android Keystore key (Android). Session
+  tokens are kept the same way.
+* The API address is compiled into production builds and cannot be changed
+  at run time. TLS certificates are validated against the system store;
+  Android release builds trust only system CAs and refuse cleartext.
+  Development builds say so in the app and accept plain HTTP only to
+  loopback and private addresses.
+
+### Admin dashboard
+
+The dashboard listens on `127.0.0.1` by default and is meant to be reached
+through SSH. It uses separate admin sessions, `Secure`, `HttpOnly`,
+`SameSite=Strict` cookies, a CSRF token on every form, an `Origin` /
+`Sec-Fetch-Site` check, a Content-Security-Policy without scripts, and
+`X-Frame-Options: DENY`. Destructive actions need the target typed out, and
+every change is written to the audit log.
+
+### Service limits
+
+* Revoking access (cancelled subscription, disabled user, removed device,
+  disabled server) reaches every node within one peer sync interval
+  (15 s by default). Until then, an existing tunnel keeps working.
+* Rate limits live in the memory of each API instance. Several instances
+  behind a load balancer multiply the limits.
+* Payments are not integrated; subscriptions are granted by administrators.
+* The Android and Windows apps have not yet been tested on real devices.
+
 ## Reporting
 
-This is a personal project. If you find a vulnerability, open a private
-security advisory on the repository, or contact the owner directly rather
-than filing a public issue.
+If you find a vulnerability, open a private security advisory on the
+repository rather than a public issue.

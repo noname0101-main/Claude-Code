@@ -20,7 +20,8 @@ internal/core         protocol + packet engine. Pure Go, no OS code (gomobile-re
   pipeline.go         TUN->encrypt->UDP and UDP->decrypt->TUN batch pipelines
   handshake.go        handshake processing, DoS ladder
   peer.go timers.go   per-peer state, keepalive, rekey, roaming, PMTU probing
-internal/tunnel       adapter: golang.zx2c4.com/wireguard/tun (Wintun/utun/Linux tun+offloads)
+internal/tunnel       own TUN layer: Linux /dev/net/tun (vnet_hdr, TSO split), macOS utun,
+                      Windows Wintun driver through NOVER's own wintun.dll binding
 internal/udp          Bind: Linux raw recvmmsg/sendmmsg (zero-alloc), portable fallback
 internal/netcfg       OS network setup behind an interface: addresses, routes, DNS,
                       kill switch (client); forwarding + nftables/iptables NAT (server)
@@ -78,7 +79,7 @@ header (unmasked): type(1) | zero(3) | idx(4 LE) | 8 type-specific bytes
   or a control message (0x00 keepalive/padding, 0x01 PMTU probe, 0x02 probe
   ack). Padding: plaintext to a multiple of 16 (default), plus optional random
   padding; handshakes/keepalives always get random padding (sizes vary).
-* Overhead: 32 bytes (same as WireGuard) + outer IP/UDP. MTU 1420 default.
+* Overhead: 32 bytes + outer IP/UDP. MTU 1420 default.
 
 Session lifecycle: rekey after 120 s or 2^60 msgs (initiator), reject keys after
 180 s or 2^64-2^13-1 msgs; handshake retry every 5 s (+jitter) forever
@@ -157,3 +158,10 @@ Environment limitation noted: the build box kernel has IPv6 compiled out, so
 the netns test exercises IPv4 only; IPv6 paths are covered by unit tests.
 Windows/macOS code is compiled, vetted and staticchecked but cannot be
 run-tested here (no such machines available): treat those clients as beta.
+
+## The NOVER service
+
+This plan covers the protocol and the engine. The service built around it
+(API, managed nodes, `noverd`, the apps and the admin dashboard) is
+described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); what is finished
+and what is not is tracked in [DEVELOPMENT.md](DEVELOPMENT.md).

@@ -1,0 +1,260 @@
+# Deploying NOVER
+
+This guide sets up the NOVER service: the API with its database and admin
+dashboard, one or more VPN nodes, and client builds that point at your API.
+For a single personal server without accounts, see
+[SELF-HOSTED.md](SELF-HOSTED.md) instead.
+
+What you need:
+
+* A Linux host for the API with PostgreSQL 14+ (16 is tested) and a domain
+  name with a TLS certificate, for example `api.example.com`.
+* One Linux host per VPN location with a public IPv4 address (IPv6 is
+  optional), UDP port 51443 open, and its own DNS resolver (unbound).
+* An SMTP account for e-mail verification and password reset.
+
+Build the binaries first (see [DEVELOPMENT.md](../DEVELOPMENT.md)):
+
+```sh
+cd nover
+NOVER_API_BASE=https://api.example.com scripts/build.sh linux/amd64 windows/amd64
+```
+
+`NOVER_API_BASE` is compiled into `noverd`. A build without it is a
+development build: the apps say so and cannot be pointed at a production
+API.
+
+## 1. API host
+
+### Database
+
+```sh
+sudo -u postgres createuser --pwprompt nover
+sudo -u postgres createdb --owner nover nover
+```
+
+### Service user, files and configuration
+
+```sh
+useradd --system --home /nonexistent --shell /usr/sbin/nologin nover-api
+install -m 0755 dist/nover-api-linux-amd64 /usr/local/bin/nover-api
+install -d -m 0750 -g nover-api /etc/nover
+
+# Secret files are read by the service user and must not be readable by
+# anyone else: nover-api refuses to start otherwise.
+install -m 0600 -o nover-api /dev/null /etc/nover/database-url
+echo 'postgres://nover:PASSWORD@127.0.0.1:5432/nover' >/etc/nover/database-url
+install -m 0600 -o nover-api /dev/null /etc/nover/smtp-password
+echo 'SMTP-PASSWORD' >/etc/nover/smtp-password
+
+install -m 0600 deploy/api.env.example /etc/nover/api.env   # then edit it
+```
+
+Configuration is read from the environment (`/etc/nover/api.env` with the
+systemd unit):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `NOVER_ENV` | `production` | `production` or `development`. Production requires an `https://` public URL, refuses `NOVER_MAIL_DIR`, and the dashboard refuses private exit addresses. |
+| `NOVER_PUBLIC_URL` | | The URL clients use, e.g. `https://api.example.com`. The connection check URL is derived from it. |
+| `NOVER_LISTEN` | `:8080` | API listen address. |
+| `NOVER_TLS_CERT`, `NOVER_TLS_KEY` | | Serve TLS directly. Leave unset behind a reverse proxy. |
+| `NOVER_TRUSTED_PROXIES` | | Addresses/prefixes of reverse proxies whose `X-Forwarded-For` is trusted. **Required behind a proxy**, or every connection check sees the proxy's address and fails. |
+| `NOVER_ADMIN_LISTEN` | `127.0.0.1:8081` | Admin dashboard address, or `off`. Keep it on loopback. |
+| `NOVER_ADMIN_SECURE_COOKIE` | `true` in production | `Secure` admin cookie. |
+| `NOVER_DATABASE_URL` / `NOVER_DATABASE_URL_FILE` | | PostgreSQL URL, or a `0600` file containing it (preferred). |
+| `NOVER_AUTO_MIGRATE` | `true` | Apply database migrations at start. |
+| `NOVER_DNS` | `10.64.0.1` | DNS servers for nodes that have none of their own. |
+| `NOVER_ALLOW_REGISTRATION` | `true` | `false`: only administrators create accounts. |
+| `NOVER_REQUIRE_VERIFIED_EMAIL` | `false` | Require a verified e-mail before a device can connect. |
+| `NOVER_TRIAL_DAYS` | `0` | New accounts get a subscription for this many days. |
+| `NOVER_DEFAULT_MAX_DEVICES` | `5` | Device limit for accounts without an active subscription. |
+| `NOVER_SMTP_HOST`, `_PORT` (587), `_USER`, `_PASSWORD_FILE`, `_FROM` | | Mail transport: STARTTLS (required) on 587, implicit TLS on 465, certificates verified. Without it, verification and reset codes cannot be sent; the log and the admin dashboard say so. |
+| `NOVER_MAIL_DIR` | | Development only: write mails as files into this directory. |
+| `NOVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`. Logs never contain passwords, tokens, keys or client IP addresses. |
+
+### TLS reverse proxy
+
+Run nover-api on `127.0.0.1:8080` and terminate TLS in front of it. With
+Caddy:
+
+```
+api.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+Set `NOVER_TRUSTED_PROXIES=127.0.0.1,::1`. Do not expose port 8080 or 8081.
+
+### Start it and create an administrator
+
+```sh
+install -m 0644 deploy/nover-api.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now nover-api
+journalctl -u nover-api -f
+
+# Administrator account. With empty stdin a password is generated and printed;
+# pipe one line into it to choose your own.
+systemd-run --pipe --wait -p User=nover-api -p EnvironmentFile=/etc/nover/api.env \
+    /usr/local/bin/nover-api create-admin -email you@example.com </dev/null
+curl https://api.example.com/v1/health
+```
+
+### Admin dashboard
+
+The dashboard listens only on `127.0.0.1:8081`. Reach it through SSH:
+
+```sh
+ssh -L 8081:127.0.0.1:8081 api-host
+# open http://localhost:8081/admin/ in Firefox or a Chromium-based browser
+```
+
+These browsers treat `localhost` as a secure origin, so the `Secure` session
+cookie works over the tunnel. The dashboard shows users, devices, servers
+(with live heartbeat data), subscriptions and the audit log of administrator
+actions. Payments are not integrated: you grant subscriptions there or with
+`nover-api grant`.
+
+## 2. VPN node
+
+Repeat for every location. On the node, as root:
+
+```sh
+install -m 0755 dist/nover-linux-amd64 /usr/local/bin/nover
+install -d -m 0700 /etc/nover
+nover genkey >/etc/nover/server.key && chmod 600 /etc/nover/server.key
+nover pubkey </etc/nover/server.key          # the node's public key
+```
+
+### Register the node in the API
+
+In the admin dashboard (**Servers → Add server**) or on the API host:
+
+```sh
+nover-api server add -id dk-cph-1 -country-code DK -country Denmark -city Copenhagen \
+    -endpoint vpn-dk-cph-1.example.com:51443 -public-key NODE_PUBLIC_KEY \
+    -exit-ipv4 203.0.113.10 [-exit-ipv6 2001:db8::10] [-dns 10.64.0.1]
+```
+
+* `-exit-ipv4` / `-exit-ipv6` must be the address the node's traffic leaves
+  from (its public address with `nat = "masquerade"`, or `snat_ipv4` with
+  SNAT). The connection check recognises NOVER traffic by this address;
+  if it is wrong, every connection ends in `verification_failed`.
+* The command prints the **node token** once. Store it on the node:
+
+```sh
+install -m 0600 /dev/null /etc/nover/node-token
+echo 'nvn_…' >/etc/nover/node-token
+```
+
+Rotate it with `nover-api server token -id dk-cph-1` (or in the dashboard);
+the old token stops working immediately.
+
+### Node configuration
+
+`/etc/nover/server.toml` (mode 0600):
+
+```toml
+[server]
+private_key_file = "/etc/nover/server.key"
+listen_port = 51443
+interface = "nover0"
+# The node's tunnel addresses. They must lie in the API's address pools
+# (10.64.0.0/10 and fd6e:6f76:6572::/64); clients get addresses from the
+# same pools.
+address = ["10.64.0.1/10", "fd6e:6f76:6572::1/64"]
+nat = "masquerade"
+user = "nobody"
+
+[managed]
+api_url = "https://api.example.com"
+node_token_file = "/etc/nover/node-token"
+# sync_interval = 15        # seconds between peer list polls (5-3600)
+# heartbeat_interval = 30   # seconds between heartbeats (5-80)
+# ca_file = "/etc/nover/ca.pem"   # only for a private CA
+```
+
+In managed mode the node takes its peers from the API; `[[peer]]` entries
+are optional and win over API peers with the same key or address. Client IP
+addresses are not written to the log (set `log_peer_addresses = true` in
+`[server]` only for debugging).
+
+### DNS resolver
+
+Clients use `10.64.0.1` (the node's tunnel address) for DNS:
+
+```sh
+apt install unbound
+install -m 0644 deploy/unbound-nover.conf /etc/unbound/unbound.conf.d/nover.conf
+systemctl restart unbound
+```
+
+The configuration answers only tunnel clients and logs no queries.
+
+### Firewall and start
+
+Allow UDP 51443 in (and keep the API host reachable outbound on 443):
+
+```sh
+nft add rule inet filter input udp dport 51443 accept   # if your input policy is drop
+install -m 0644 deploy/nover-server.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now nover-server
+journalctl -u nover-server -f
+```
+
+Within one heartbeat the server shows as **online** in the dashboard
+(`nover-api server list`). Load is the host's CPU usage; nothing else is
+measured or invented.
+
+Taking a node out of service: set it to **maintenance** (apps show it as
+unavailable and do not connect to it) or **disabled** (the node receives an
+empty peer list and existing tunnels end).
+
+## 3. Clients
+
+### Windows
+
+The installer in `apps/windows/installer` packages the app, `noverd.exe`
+and `wintun.dll` (amd64, from <https://www.wintun.net>; verify its signature
+and checksum) and registers the service:
+
+```powershell
+noverd.exe install      # elevated; creates and starts "NoverService"
+noverd.exe uninstall
+```
+
+The service log is `%ProgramData%\NOVER\noverd.log`.
+
+### Linux (noverd)
+
+```sh
+install -m 0755 dist/noverd-linux-amd64 /usr/local/bin/noverd
+groupadd --system nover && usermod -aG nover USER      # who may control the VPN
+install -m 0644 deploy/noverd.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now noverd
+```
+
+### Android
+
+Build a release with the API URL baked in and sign it with your key:
+
+```sh
+cd apps/android
+scripts/build-engine.sh
+./gradlew assembleRelease -Pnover.apiBaseUrl=https://api.example.com
+```
+
+## 4. Operations
+
+* **Backups:** back up the PostgreSQL database. Node private keys live only
+  on the nodes; a lost node key means adding the node again with a new key.
+* **Updates:** `nover-api` applies migrations at start
+  (`NOVER_AUTO_MIGRATE`). Update nodes one at a time; clients reconnect.
+* **Monitoring:** `GET /v1/health` on the API; the dashboard shows each
+  node's status and last heartbeat, and warns when no node is online.
+* **Data kept:** see [SECURITY.md](../SECURITY.md#what-the-nover-service-stores).
+  Do not advertise a "no-logs" policy unless your hosting, reverse proxy,
+  firewall and operational practices also keep no logs, and an independent
+  review has confirmed it.
