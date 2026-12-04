@@ -227,8 +227,38 @@ func (c *linuxClient) routesUp() error {
 	return nil
 }
 
+// inInitNetNS reports whether this process runs in the host's network
+// namespace. A named namespace ("ip netns add", bind-mounted under
+// /run/netns, as "ip netns identify" checks) or one that differs from
+// PID 1's is not. If it cannot tell, it assumes the host's.
+func inInitNetNS() bool {
+	var self unix.Stat_t
+	if err := unix.Stat("/proc/self/ns/net", &self); err != nil {
+		return true
+	}
+	same := func(path string) bool {
+		var st unix.Stat_t
+		return unix.Stat(path, &st) == nil && st.Dev == self.Dev && st.Ino == self.Ino
+	}
+	if ents, err := os.ReadDir("/run/netns"); err == nil {
+		for _, e := range ents {
+			if same(filepath.Join("/run/netns", e.Name())) {
+				return false
+			}
+		}
+	}
+	var init unix.Stat_t
+	if err := unix.Stat("/proc/1/ns/net", &init); err == nil {
+		return init.Dev == self.Dev && init.Ino == self.Ino
+	}
+	return true
+}
+
+// resolvedActive reports whether DNS should be configured through
+// systemd-resolved. Never inside another network namespace: resolved serves
+// the host's namespace, and interface indexes differ between namespaces.
 func resolvedActive() bool {
-	if !has("resolvectl") {
+	if !has("resolvectl") || !inInitNetNS() {
 		return false
 	}
 	target, err := os.Readlink(resolvConf)
@@ -275,7 +305,13 @@ func (c *linuxClient) dnsUp() error {
 
 // writeResolvConf replaces resolv.conf atomically, or in place when it is a
 // bind mount (containers, "ip netns exec"), where rename fails with EBUSY.
+// Inside another network namespace it always writes in place: /etc is
+// shared with the host there, and replacing the file (or the symlink to
+// it) would change the host's DNS.
 func writeResolvConf(data []byte) error {
+	if !inInitNetNS() {
+		return writeInPlace(data)
+	}
 	tmp := resolvConf + ".nover-tmp"
 	if err := os.WriteFile(tmp, data, 0o644); err != nil {
 		return err
@@ -288,6 +324,12 @@ func writeResolvConf(data []byte) error {
 	if !errors.Is(err, unix.EBUSY) && !errors.Is(err, unix.EXDEV) {
 		return err
 	}
+	return writeInPlace(data)
+}
+
+// writeInPlace overwrites resolv.conf (following a symlink) without
+// replacing it.
+func writeInPlace(data []byte) error {
 	f, err := os.OpenFile(resolvConf, os.O_WRONLY|os.O_TRUNC, 0)
 	if err != nil {
 		return err
@@ -310,7 +352,7 @@ func backupResolvConf() error {
 		}
 		return err
 	}
-	if fi.Mode()&os.ModeSymlink != 0 {
+	if fi.Mode()&os.ModeSymlink != 0 && inInitNetNS() {
 		target, err := os.Readlink(resolvConf)
 		if err != nil {
 			return err

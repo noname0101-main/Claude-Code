@@ -177,6 +177,7 @@ fi
 chmod 600 "$WORK/server.toml"
 
 echo "== server"
+FWD0=$(s sysctl -n net.ipv4.ip_forward) # new namespaces may start with 0 or 1
 if start_server; then ok "server started"; else bad "server did not start"; cat "$WORK/server.log"; exit 1; fi
 WPID=$(pgrep -f "__server-worker" | head -1)
 if [ -n "$WPID" ]; then
@@ -227,7 +228,7 @@ check "server learned the new endpoint" wait_until 5 sh -c "ip netns exec $NS_S 
 echo "== server restart and automatic reconnect"
 if stop_server; then ok "server stopped cleanly"; else bad "server exit status"; fi
 check_not "server nft table removed" s nft list table inet nover
-check "IPv4 forwarding restored" test "$(s sysctl -n net.ipv4.ip_forward)" = 0
+check "IPv4 forwarding restored" test "$(s sysctl -n net.ipv4.ip_forward)" = "$FWD0"
 check_not "server tunnel interface removed" s ip link show vxs0
 start_server >/dev/null || bad "server restart"
 if wait_until 45 c ping -c1 -W1 10.77.0.1; then ok "client reconnected after server restart"; else bad "client did not reconnect"; fi
