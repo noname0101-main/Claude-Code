@@ -36,6 +36,7 @@ public sealed partial class ServersViewModel : ObservableObject
     [ObservableProperty] private bool _isRecommendedCurrent;
     [ObservableProperty] private string _recommendedMarkerText = "";
     [ObservableProperty] private ColorToken _recommendedMarkerColor = ColorToken.TextSecondary;
+    [ObservableProperty] private bool _showMap;
 
     public ServersViewModel(NoverSession session, ConnectionController connection, ILocalizer loc, TimeProvider? time = null, IAppLog? log = null)
     {
@@ -51,6 +52,7 @@ public sealed partial class ServersViewModel : ObservableObject
             new SortOption(ServerSortMode.Name, loc.Get(S.Servers_SortName)),
         };
         _selectedSort = SortOptions[0];
+        Map = new WorldMapViewModel(session, connection, loc);
 
         _session.PropertyChanged += OnSessionChanged;
         _connection.PropertyChanged += OnConnectionChanged;
@@ -60,6 +62,11 @@ public sealed partial class ServersViewModel : ObservableObject
     public IReadOnlyList<SortOption> SortOptions { get; }
 
     public ObservableCollection<ServerGroupViewModel> Groups { get; } = new();
+
+    /// <summary>The map view of the same servers (shown instead of the list when <see cref="ShowMap"/>).</summary>
+    public WorldMapViewModel Map { get; }
+
+    public bool ShowList => !ShowMap;
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
@@ -90,6 +97,14 @@ public sealed partial class ServersViewModel : ObservableObject
 
     [RelayCommand]
     private void ClearSearch() => SearchText = "";
+
+    [RelayCommand]
+    private void ShowListView() => ShowMap = false;
+
+    [RelayCommand]
+    private void ShowMapView() => ShowMap = true;
+
+    partial void OnShowMapChanged(bool value) => OnPropertyChanged(nameof(ShowList));
 
     partial void OnSearchTextChanged(string value) => Rebuild();
 

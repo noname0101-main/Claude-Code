@@ -248,4 +248,15 @@ public static class S
     public const string Tray_Quit = nameof(Tray_Quit);
     public const string Tray_StillRunningTitle = nameof(Tray_StillRunningTitle);
     public const string Tray_StillRunningBody = nameof(Tray_StillRunningBody);
+    public const string Map_Title = nameof(Map_Title);
+    public const string Map_ServerLine = nameof(Map_ServerLine);
+    public const string Map_NoLocations = nameof(Map_NoLocations);
+    public const string Map_UnplacedOne = nameof(Map_UnplacedOne);
+    public const string Map_UnplacedMany = nameof(Map_UnplacedMany);
+    public const string Map_Hint = nameof(Map_Hint);
+    public const string Speed_Down = nameof(Speed_Down);
+    public const string Speed_Up = nameof(Speed_Up);
+    public const string Speed_Hint = nameof(Speed_Hint);
+    public const string Servers_ViewList = nameof(Servers_ViewList);
+    public const string Servers_ViewMap = nameof(Servers_ViewMap);
 }

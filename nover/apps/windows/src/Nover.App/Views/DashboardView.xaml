@@ -98,6 +98,62 @@
                         Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
                 </StackPanel>
 
+                <!-- Server map: only servers whose location an administrator entered.
+                     The speed is the traffic through the tunnel now (noverd's byte counters), shown only while protected. -->
+                <Border Style="{StaticResource NoverCardStyle}" Visibility="{x:Bind ViewModel.HasServers, Mode=OneWay}">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="28">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource NoverOverlineTextStyle}" Text="{l:Loc Key=Map_Title}" />
+                                <TextBlock
+                                    Style="{StaticResource NoverCaptionTextStyle}"
+                                    Text="{l:Loc Key=Map_Hint}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="1"
+                                Spacing="2"
+                                Visibility="{x:Bind ViewModel.ShowSpeed, Mode=OneWay}">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Speed_Down}" />
+                                <TextBlock
+                                    FontSize="18"
+                                    LineHeight="26"
+                                    Style="{StaticResource NoverMonoTextStyle}"
+                                    Text="{x:Bind ViewModel.SpeedDownText, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="2"
+                                Spacing="2"
+                                Visibility="{x:Bind ViewModel.ShowSpeed, Mode=OneWay}">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Speed_Up}" />
+                                <TextBlock
+                                    FontSize="18"
+                                    LineHeight="26"
+                                    Style="{StaticResource NoverMonoTextStyle}"
+                                    Text="{x:Bind ViewModel.SpeedUpText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <h:WorldMap ConnectCommand="{x:Bind ViewModel.Map.ConnectCommand}" Markers="{x:Bind ViewModel.Map.Markers, Mode=OneWay}" />
+                        <TextBlock
+                            Foreground="{StaticResource NoverTextTertiaryBrush}"
+                            Style="{StaticResource NoverCaptionTextStyle}"
+                            Text="{l:Loc Key=Speed_Hint}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind ViewModel.ShowSpeed, Mode=OneWay}" />
+                        <TextBlock
+                            Foreground="{StaticResource NoverTextTertiaryBrush}"
+                            Style="{StaticResource NoverCaptionTextStyle}"
+                            Text="{x:Bind ViewModel.Map.NoteText, Mode=OneWay}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind ViewModel.Map.HasNote, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
                 <!-- Servers: recommended and the current/selected location -->
                 <Grid ColumnSpacing="16" Visibility="{x:Bind ViewModel.HasServers, Mode=OneWay}">
                     <Grid.ColumnDefinitions>

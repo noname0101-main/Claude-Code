@@ -22,6 +22,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     private readonly ILocalizer _loc;
     private readonly IUiDispatcher _dispatcher;
     private readonly TimeProvider _time;
+    private readonly ThroughputMeter _meter = new();
     private ITimer? _timer;
     private bool _syncingCountry;
     private ConnectionPresentation _presentation;
@@ -73,6 +74,11 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _lastHandshakeText = Formatters.Dash;
     [ObservableProperty] private string _endpointText = Formatters.Dash;
 
+    // Live speed of the connection (only while protected)
+    [ObservableProperty] private bool _showSpeed;
+    [ObservableProperty] private string _speedDownText = Formatters.Dash;
+    [ObservableProperty] private string _speedUpText = Formatters.Dash;
+
     // Errors from requests made on this screen
     [ObservableProperty] private string? _errorMessage;
 
@@ -84,6 +90,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         _dispatcher = dispatcher;
         _time = time ?? TimeProvider.System;
         _presentation = ConnectionPresenter.Present(null, false, false);
+        Map = new WorldMapViewModel(session, connection, loc);
 
         _session.PropertyChanged += OnSessionChanged;
         _connection.PropertyChanged += OnConnectionChanged;
@@ -92,6 +99,9 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     }
 
     public ObservableCollection<CountryOption> CountryOptions { get; } = new();
+
+    /// <summary>The server map card.</summary>
+    public WorldMapViewModel Map { get; }
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
@@ -290,6 +300,10 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         SentText = active ? Formatters.Bytes(state.TxBytes, _loc.Culture) : Formatters.Dash;
         EndpointText = active ? Formatters.Text(state.Server?.Endpoint) : Formatters.Dash;
 
+        // Live speed: from noverd's byte counters, only while it reports protected.
+        _meter.Update(ready ? state : DaemonState.Initial, _time.GetUtcNow());
+        ShowSpeed = _presentation.IsProtected;
+
         UpdateClock();
         PrimaryCommand.NotifyCanExecuteChanged();
         ConnectCommand.NotifyCanExecuteChanged();
@@ -337,6 +351,10 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         DurationText = ShowDuration ? Formatters.Duration(state.Since, now) : Formatters.Dash;
         var active = _session.IsReady && state.Kind is ConnectionState.Connected or ConnectionState.Reconnecting;
         LastHandshakeText = active ? Formatters.Ago(state.LastHandshake, now, _loc) : Formatters.Dash;
+
+        var speed = ShowSpeed ? _meter.Current(now) : null;
+        SpeedDownText = Formatters.BitRate(speed?.DownBitsPerSecond, _loc.Culture);
+        SpeedUpText = Formatters.BitRate(speed?.UpBitsPerSecond, _loc.Culture);
     }
 
     private void RebuildCountries()

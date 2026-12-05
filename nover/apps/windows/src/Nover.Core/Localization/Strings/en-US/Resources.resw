@@ -736,4 +736,37 @@
   <data name="Tray_StillRunningBody" xml:space="preserve">
     <value>Open it again from the notification area. Quitting the app does not change the connection; the NOVER service keeps it.</value>
   </data>
+  <data name="Map_Title" xml:space="preserve">
+    <value>Server map</value>
+  </data>
+  <data name="Map_ServerLine" xml:space="preserve">
+    <value>Latency {0} · load {1}</value>
+  </data>
+  <data name="Map_NoLocations" xml:space="preserve">
+    <value>No server locations have been entered yet, so no server is shown on the map.</value>
+  </data>
+  <data name="Map_UnplacedOne" xml:space="preserve">
+    <value>1 server has no location entered and is not shown on the map.</value>
+  </data>
+  <data name="Map_UnplacedMany" xml:space="preserve">
+    <value>{0} servers have no location entered and are not shown on the map.</value>
+  </data>
+  <data name="Map_Hint" xml:space="preserve">
+    <value>Point at a place to see its latency and load. Click it to connect.</value>
+  </data>
+  <data name="Speed_Down" xml:space="preserve">
+    <value>↓ Download now</value>
+  </data>
+  <data name="Speed_Up" xml:space="preserve">
+    <value>↑ Upload now</value>
+  </data>
+  <data name="Speed_Hint" xml:space="preserve">
+    <value>Traffic through the tunnel right now, from the NOVER service's byte counters. This is not a speed test.</value>
+  </data>
+  <data name="Servers_ViewList" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="Servers_ViewMap" xml:space="preserve">
+    <value>Map</value>
+  </data>
 </root>

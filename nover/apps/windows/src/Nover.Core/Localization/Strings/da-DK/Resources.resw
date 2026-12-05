@@ -736,4 +736,37 @@
   <data name="Tray_StillRunningBody" xml:space="preserve">
     <value>Åbn den igen fra meddelelsesområdet. At afslutte appen ændrer ikke forbindelsen; NOVER-tjenesten bevarer den.</value>
   </data>
+  <data name="Map_Title" xml:space="preserve">
+    <value>Serverkort</value>
+  </data>
+  <data name="Map_ServerLine" xml:space="preserve">
+    <value>Latenstid {0} · belastning {1}</value>
+  </data>
+  <data name="Map_NoLocations" xml:space="preserve">
+    <value>Der er endnu ikke indtastet nogen serverplaceringer, så kortet viser ingen servere.</value>
+  </data>
+  <data name="Map_UnplacedOne" xml:space="preserve">
+    <value>1 server har ingen indtastet placering og vises ikke på kortet.</value>
+  </data>
+  <data name="Map_UnplacedMany" xml:space="preserve">
+    <value>{0} servere har ingen indtastet placering og vises ikke på kortet.</value>
+  </data>
+  <data name="Map_Hint" xml:space="preserve">
+    <value>Peg på et sted for at se latenstid og belastning. Klik for at forbinde.</value>
+  </data>
+  <data name="Speed_Down" xml:space="preserve">
+    <value>↓ Download nu</value>
+  </data>
+  <data name="Speed_Up" xml:space="preserve">
+    <value>↑ Upload nu</value>
+  </data>
+  <data name="Speed_Hint" xml:space="preserve">
+    <value>Trafikken gennem tunnelen lige nu, ud fra NOVER-tjenestens byte-tællere. Det er ikke en hastighedstest.</value>
+  </data>
+  <data name="Servers_ViewList" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="Servers_ViewMap" xml:space="preserve">
+    <value>Kort</value>
+  </data>
 </root>

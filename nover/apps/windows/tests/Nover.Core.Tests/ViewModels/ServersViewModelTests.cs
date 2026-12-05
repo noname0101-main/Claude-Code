@@ -197,4 +197,42 @@ public sealed class ServersViewModelTests
         Assert.Contains(host.Daemon.RequestsFor("servers"), r => r.Params!["refresh"]!.GetValue<bool>());
         Assert.False(await host.Ui.Get(() => host.Servers.IsRefreshing));
     }
+
+    [Fact]
+    public async Task Map_view_shows_placed_servers_and_a_click_connects_to_the_best_one_there()
+    {
+        var daemon = new FakeDaemon
+        {
+            Servers = new System.Text.Json.Nodes.JsonArray
+            {
+                TestData.Server("dk-cph-1", "DK", "Denmark", "Copenhagen", latency: 30, latitude: 55.68, longitude: 12.57),
+                TestData.Server("dk-cph-2", "DK", "Denmark", "Copenhagen", latency: 9, latitude: 55.68, longitude: 12.57),
+                TestData.Server("de-fra-1", "DE", "Germany", "Frankfurt", status: "maintenance", latitude: 50.11, longitude: 8.68),
+            },
+        };
+        await using var host = await TestHost.StartAsync(daemon);
+        Assert.True(await host.Ui.Get(() => host.Servers.ShowList));
+        await host.Ui.Run(() => host.Servers.ShowMapViewCommand.Execute(null));
+        Assert.True(await host.Ui.Get(() => host.Servers.ShowMap));
+        Assert.False(await host.Ui.Get(() => host.Servers.ShowList));
+
+        await host.WaitFor(() => host.Servers.Map.Markers.Count == 2, "two places");
+        Assert.False(await host.Ui.Get(() => host.Servers.Map.HasNote));
+        var cph = await host.Ui.Get(() => host.Servers.Map.Markers.Single(m => m.Title == "Copenhagen, Denmark"));
+        var fra = await host.Ui.Get(() => host.Servers.Map.Markers.Single(m => m.Title == "Frankfurt, Germany"));
+        Assert.Equal("dk-cph-2", cph.ConnectServerId);
+        Assert.Null(fra.ConnectServerId);
+
+        await host.Ui.Run(() => host.Servers.Map.ConnectCommand.ExecuteAsync(cph.ConnectServerId));
+        Assert.Equal("{\"server_id\":\"dk-cph-2\"}", host.Daemon.RequestsFor("connect").Single().Params!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Map_says_so_when_no_location_was_entered()
+    {
+        await using var host = await TestHost.StartAsync();
+        await host.WaitFor(() => host.Servers.Map.HasNote, "note");
+        Assert.Empty(await host.Ui.Get(() => host.Servers.Map.Markers));
+        Assert.Equal("No server locations have been entered yet, so no server is shown on the map.", await host.Ui.Get(() => host.Servers.Map.NoteText));
+    }
 }

@@ -142,6 +142,50 @@ public sealed class DashboardViewModelTests
     }
 
     [Fact]
+    public async Task Live_speed_comes_from_the_byte_counters_and_only_while_protected()
+    {
+        await using var host = await TestHost.StartAsync();
+        await host.Daemon.PushStateAsync(TestData.State("connected", isProtected: false, server: Copenhagen(), rx: 0, tx: 0));
+        await host.WaitFor(() => host.Dashboard.StatusText == "Verifying connection", "verifying");
+        Assert.False(await host.Ui.Get(() => host.Dashboard.ShowSpeed));
+
+        await host.Daemon.PushStateAsync(TestData.State("connected", isProtected: true, server: Copenhagen(), rx: 1_000_000, tx: 100_000));
+        await host.WaitFor(() => host.Dashboard.IsProtected, "protected");
+        Assert.True(await host.Ui.Get(() => host.Dashboard.ShowSpeed));
+        Assert.Equal("—", await host.Ui.Get(() => host.Dashboard.SpeedDownText)); // one sample is not a speed
+
+        host.Clock.Advance(TimeSpan.FromSeconds(2));
+        await host.Daemon.PushStateAsync(TestData.State("connected", isProtected: true, server: Copenhagen(), rx: 3_500_000, tx: 350_000));
+        await host.WaitFor(() => host.Dashboard.SpeedDownText == "10.0 Mbit/s", "speed");
+        Assert.Equal("1.0 Mbit/s", await host.Ui.Get(() => host.Dashboard.SpeedUpText));
+
+        await host.Daemon.PushStateAsync(TestData.State("reconnecting", server: Copenhagen(), rx: 3_600_000, tx: 360_000));
+        await host.WaitFor(() => host.Dashboard.StatusText == "Reconnecting", "reconnecting");
+        Assert.False(await host.Ui.Get(() => host.Dashboard.ShowSpeed));
+        Assert.Equal("—", await host.Ui.Get(() => host.Dashboard.SpeedDownText));
+    }
+
+    [Fact]
+    public async Task Map_card_places_servers_with_a_location_and_counts_the_rest()
+    {
+        var daemon = new FakeDaemon
+        {
+            Servers = new System.Text.Json.Nodes.JsonArray
+            {
+                TestData.Server("dk-cph-1", "DK", "Denmark", "Copenhagen", load: 40, recommended: true, latency: 12, latitude: 55.68, longitude: 12.57),
+                TestData.Server("se-sto-1", "SE", "Sweden", "Stockholm", latency: 20),
+            },
+        };
+        await using var host = await TestHost.StartAsync(daemon);
+        await host.WaitFor(() => host.Dashboard.Map.Markers.Count == 1, "marker");
+        Assert.Equal("1 server has no location entered and is not shown on the map.", await host.Ui.Get(() => host.Dashboard.Map.NoteText));
+
+        await host.Daemon.PushStateAsync(TestData.State("connected", isProtected: true, server: Copenhagen()));
+        await host.WaitFor(() => host.Dashboard.Map.Markers[0].Kind == MapMarkerKind.InUse, "in use");
+        Assert.Equal(ColorToken.Success, await host.Ui.Get(() => host.Dashboard.Map.Markers[0].Color));
+    }
+
+    [Fact]
     public async Task Missing_since_shows_a_dash_not_a_made_up_duration()
     {
         await using var host = await TestHost.StartAsync();

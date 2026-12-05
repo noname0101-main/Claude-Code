@@ -30,11 +30,14 @@ internal static class ScreenshotRunner
         {
             Servers = new JsonArray
             {
-                TestData.Server("dk-cph-1", "DK", "Denmark", "Copenhagen", load: 23, recommended: true, latency: 9),
-                TestData.Server("de-fra-1", "DE", "Germany", "Frankfurt", load: 12, latency: 21),
-                TestData.Server("de-fra-2", "DE", "Germany", "Frankfurt", status: "maintenance"),
-                TestData.Server("nl-ams-1", "NL", "Netherlands", "Amsterdam", load: 57, latency: 24),
-                TestData.Server("se-sto-1", "SE", "Sweden", "Stockholm", load: 41, favorite: true, latency: 17),
+                Copenhagen(),
+                TestData.Server("de-fra-1", "DE", "Germany", "Frankfurt", load: 12, latency: 21, latitude: 50.11, longitude: 8.68),
+                TestData.Server("de-fra-2", "DE", "Germany", "Frankfurt", status: "maintenance", latitude: 50.11, longitude: 8.68),
+                TestData.Server("nl-ams-1", "NL", "Netherlands", "Amsterdam", load: 57, latency: 24, latitude: 52.37, longitude: 4.90),
+                TestData.Server("se-sto-1", "SE", "Sweden", "Stockholm", load: 41, favorite: true, latency: 17, latitude: 59.33, longitude: 18.07),
+                TestData.Server("us-nyc-1", "US", "United States", "New York", load: 18, latency: 96, latitude: 40.71, longitude: -74.01),
+                TestData.Server("sg-sin-1", "SG", "Singapore", "Singapore", status: "offline", latitude: 1.35, longitude: 103.82),
+                TestData.Server("ch-zrh-1", "CH", "Switzerland", "Zurich", load: 33, latency: 19), // no location entered
             },
             Settings = TestData.Settings(killSwitch: true, lastServerId: "dk-cph-1"),
         };
@@ -42,6 +45,9 @@ internal static class ScreenshotRunner
         daemon.State = TestData.State("disconnected", loggedIn: true);
         return daemon;
     }
+
+    private static JsonObject Copenhagen() =>
+        TestData.Server("dk-cph-1", "DK", "Denmark", "Copenhagen", load: 23, recommended: true, latency: 9, latitude: 55.68, longitude: 12.57);
 
     public static async Task RunAsync(MainWindow window, AppHost host, FakeDaemon daemon, string directory, Action quit)
     {
@@ -51,7 +57,7 @@ internal static class ScreenshotRunner
         try
         {
             var shell = host.Shell;
-            var server = TestData.Server("dk-cph-1", "DK", "Denmark", "Copenhagen", load: 23, recommended: true, latency: 9);
+            var server = Copenhagen();
             await WaitAsync(() => shell.IsSignedIn, "signed in");
             await Task.Delay(2000);
             problems += await CaptureAsync(window, directory, "dashboard_disconnected", log);
@@ -60,13 +66,26 @@ internal static class ScreenshotRunner
             await Task.Delay(1200);
             problems += await CaptureAsync(window, directory, "dashboard_connecting", log);
 
+            // Two state events two seconds apart, as noverd sends them, so the
+            // dashboard has a measured speed (from the fixture's byte counters).
             var since = DateTime.UtcNow.AddMinutes(-12).AddSeconds(-34).ToString("yyyy-MM-ddTHH:mm:ssZ");
-            await daemon.PushStateAsync(TestData.State(
+            JsonObject Connected(long rx, long tx) => TestData.State(
                 "connected", isProtected: true, server: server, since: since, exitIp: "203.0.113.10",
-                killSwitchActive: true, rx: 48_300_000, tx: 6_200_000, tunnelIpv4: "10.64.0.2",
-                lastHandshake: DateTime.UtcNow.AddSeconds(-20).ToString("yyyy-MM-ddTHH:mm:ssZ")));
+                killSwitchActive: true, rx: rx, tx: tx, tunnelIpv4: "10.64.0.2",
+                lastHandshake: DateTime.UtcNow.AddSeconds(-20).ToString("yyyy-MM-ddTHH:mm:ssZ"));
+            await daemon.PushStateAsync(Connected(48_300_000, 6_200_000));
+            await Task.Delay(2000);
+            await daemon.PushStateAsync(Connected(54_300_000, 6_800_000));
             await Task.Delay(1500);
             problems += await CaptureAsync(window, directory, "dashboard_connected", log);
+
+            shell.ShowServersCommand.Execute(null);
+            host.Servers.ShowMapViewCommand.Execute(null);
+            await Task.Delay(1500);
+            problems += await CaptureAsync(window, directory, "servers_map", log);
+            host.Servers.ShowListViewCommand.Execute(null);
+            shell.ShowDashboardCommand.Execute(null);
+            await Task.Delay(800);
 
             await daemon.PushStateAsync(TestData.State(
                 "error", server: server,
@@ -100,9 +119,9 @@ internal static class ScreenshotRunner
             else
             {
                 problems += await CaptureAsync(window, directory, "wide_account", log);
-                await daemon.PushStateAsync(TestData.State(
-                    "connected", isProtected: true, server: server, since: since, exitIp: "203.0.113.10",
-                    killSwitchActive: true, rx: 48_300_000, tx: 6_200_000, tunnelIpv4: "10.64.0.2"));
+                await daemon.PushStateAsync(Connected(60_300_000, 7_400_000));
+                await Task.Delay(2000);
+                await daemon.PushStateAsync(Connected(67_100_000, 8_100_000));
                 shell.ShowDashboardCommand.Execute(null);
                 await Task.Delay(1500);
                 problems += await CaptureAsync(window, directory, "wide_dashboard_connected", log);

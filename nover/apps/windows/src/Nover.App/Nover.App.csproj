@@ -57,6 +57,7 @@
     <Content Include="Assets\nover-256.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\nover-lockup-white.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\nover-mark-white.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\WorldMap.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--

@@ -54,6 +54,12 @@ public sealed class ServerView
     [JsonPropertyName("favorite")] public bool Favorite { get; init; }
     [JsonPropertyName("endpoint")] public string? Endpoint { get; init; }
     [JsonPropertyName("public_key")] public string? PublicKey { get; init; }
+
+    /// <summary>Map position entered by an administrator; null when none was entered (never guessed).</summary>
+    [JsonPropertyName("latitude")] public double? Latitude { get; init; }
+
+    [JsonPropertyName("longitude")] public double? Longitude { get; init; }
+
     [JsonPropertyName("latency_ms")] public int? LatencyMs { get; init; }
 
     [JsonIgnore] public bool IsOnline => string.Equals(Status, ServerStatuses.Online, StringComparison.Ordinal);
@@ -62,7 +68,7 @@ public sealed class ServerView
     {
         Id = Id, CountryCode = CountryCode, Country = Country, City = City, Status = Status,
         Load = Load, Recommended = Recommended, Favorite = favorite ?? Favorite,
-        Endpoint = Endpoint, PublicKey = PublicKey, LatencyMs = LatencyMs,
+        Endpoint = Endpoint, PublicKey = PublicKey, Latitude = Latitude, Longitude = Longitude, LatencyMs = LatencyMs,
     };
 }
 

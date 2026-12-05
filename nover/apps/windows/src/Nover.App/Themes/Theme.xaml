@@ -256,6 +256,25 @@
         <Setter Property="Foreground" Value="{StaticResource NoverTextSecondaryBrush}" />
     </Style>
 
+    <!-- A place on the server map (Helpers/WorldMap.cs): round hover, no padding. -->
+    <Style x:Key="NoverMapMarkerButtonStyle" TargetType="Button" BasedOn="{StaticResource NoverIconButtonStyle}">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- List / Map switch on the servers page -->
+    <Style x:Key="NoverSegmentButtonStyle" TargetType="Button" BasedOn="{StaticResource NoverGhostButtonStyle}">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinWidth" Value="64" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
     <!-- ===== Accent: white on black, replacing the Windows accent colour ===== -->
     <Color x:Key="SystemAccentColor">#FFF2F2F2</Color>
     <Color x:Key="SystemAccentColorLight1">#FFF2F2F2</Color>

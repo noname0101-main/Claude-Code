@@ -49,10 +49,11 @@
                     Style="{StaticResource NoverSecondaryButtonStyle}" />
             </Grid>
 
-            <!-- Search and sort -->
+            <!-- Search, sort, list or map -->
             <Grid Grid.Row="1" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -77,6 +78,29 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
+                <Border
+                    Grid.Column="3"
+                    Padding="3"
+                    VerticalAlignment="Center"
+                    Background="{StaticResource NoverCardBrush}"
+                    BorderBrush="{StaticResource NoverBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button
+                            Background="{x:Bind h:Ui.NavBackground(ViewModel.ShowList), Mode=OneWay}"
+                            Command="{x:Bind ViewModel.ShowListViewCommand}"
+                            Content="{l:Loc Key=Servers_ViewList}"
+                            Foreground="{x:Bind h:Ui.NavForeground(ViewModel.ShowList), Mode=OneWay}"
+                            Style="{StaticResource NoverSegmentButtonStyle}" />
+                        <Button
+                            Background="{x:Bind h:Ui.NavBackground(ViewModel.ShowMap), Mode=OneWay}"
+                            Command="{x:Bind ViewModel.ShowMapViewCommand}"
+                            Content="{l:Loc Key=Servers_ViewMap}"
+                            Foreground="{x:Bind h:Ui.NavForeground(ViewModel.ShowMap), Mode=OneWay}"
+                            Style="{StaticResource NoverSegmentButtonStyle}" />
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <!-- Recommended server -->
@@ -130,12 +154,40 @@
                 VerticalAlignment="Top"
                 Style="{StaticResource NoverSecondaryTextStyle}"
                 Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
-                Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+                Visibility="{x:Bind h:Ui.VisibleUnless(ViewModel.IsEmpty, ViewModel.ShowMap), Mode=OneWay}" />
+
+            <!-- Map view: the servers whose location was entered; a click connects like a row does -->
+            <Grid
+                Grid.Row="4"
+                Padding="0,0,0,24"
+                RowSpacing="12"
+                Visibility="{x:Bind ViewModel.ShowMap, Mode=OneWay}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Map_Hint}" />
+                <Border
+                    Grid.Row="1"
+                    Padding="12"
+                    Style="{StaticResource NoverCardStyle}">
+                    <h:WorldMap ConnectCommand="{x:Bind ViewModel.Map.ConnectCommand}" Markers="{x:Bind ViewModel.Map.Markers, Mode=OneWay}" />
+                </Border>
+                <TextBlock
+                    Grid.Row="2"
+                    Foreground="{StaticResource NoverTextTertiaryBrush}"
+                    Style="{StaticResource NoverCaptionTextStyle}"
+                    Text="{x:Bind ViewModel.Map.NoteText, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind ViewModel.Map.HasNote, Mode=OneWay}" />
+            </Grid>
 
             <!-- Groups (favourites first, then countries); every value comes from noverd -->
             <ScrollViewer
                 Grid.Row="4"
                 Padding="0,0,12,24"
+                Visibility="{x:Bind ViewModel.ShowList, Mode=OneWay}"
                 HorizontalScrollBarVisibility="Disabled"
                 HorizontalScrollMode="Disabled"
                 VerticalScrollBarVisibility="Auto">

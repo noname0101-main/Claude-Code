@@ -44,7 +44,9 @@ public static class TestData
         int? load = null,
         bool recommended = false,
         bool favorite = false,
-        int? latency = null) => new()
+        int? latency = null,
+        double? latitude = null,
+        double? longitude = null) => new()
     {
         ["id"] = id,
         ["country_code"] = countryCode,
@@ -56,6 +58,8 @@ public static class TestData
         ["favorite"] = favorite,
         ["endpoint"] = $"{id}.example.net:51443",
         ["public_key"] = "q3V0b3RoZXJrZXlxM1YwYjNSb1pYSnJaWGt4TWpNPQ==",
+        ["latitude"] = latitude,
+        ["longitude"] = longitude,
         ["latency_ms"] = latency,
     };
 

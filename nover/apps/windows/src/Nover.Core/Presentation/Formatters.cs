@@ -51,6 +51,28 @@ public static class Formatters
         return string.Format(culture, format, value, units[unit]);
     }
 
+    /// <summary>A bit rate such as "24.1 Mbit/s" (decimal units, as network speeds are usually given).</summary>
+    public static string BitRate(double? bitsPerSecond, CultureInfo culture)
+    {
+        if (bitsPerSecond is not { } bits || !double.IsFinite(bits) || bits < 0)
+        {
+            return Dash;
+        }
+
+        if (bits < 1_000_000)
+        {
+            return string.Format(culture, "{0:0} kbit/s", bits / 1_000);
+        }
+
+        if (bits < 1_000_000_000)
+        {
+            var mbit = bits / 1_000_000;
+            return string.Format(culture, mbit >= 100 ? "{0:0} Mbit/s" : "{0:0.0} Mbit/s", mbit);
+        }
+
+        return string.Format(culture, "{0:0.00} Gbit/s", bits / 1_000_000_000);
+    }
+
     public static string Latency(int? milliseconds, ILocalizer loc) =>
         milliseconds is null or < 0 ? Dash : loc.Format(S.Format_Latency, milliseconds.Value);
 
