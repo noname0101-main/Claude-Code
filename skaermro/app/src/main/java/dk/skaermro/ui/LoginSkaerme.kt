@@ -228,7 +228,7 @@ private fun EmailSkaerm(arbejder: Boolean, fejl: String?, besked: String?, h: Lo
                     value = navn,
                     onValueChange = { navn = it.take(60) },
                     label = { Text("Dit navn") },
-                    placeholder = { Text("Fx Mor eller Christoffer") },
+                    placeholder = { Text("Fx Mor eller Jonas") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
