@@ -410,6 +410,8 @@ fun StorKnap(
     ikon: ImageVector? = null,
     /** En knap i en svagere farve, til valg nummer to og tre. */
     tonal: Boolean = false,
+    /** Tekst ved siden af hjulet, mens knappen arbejder, fx "Henter …". Uden den vises kun hjulet. */
+    arbejderTekst: String? = null,
 ) {
     Button(
         onClick = onClick,
@@ -421,6 +423,10 @@ fun StorKnap(
     ) {
         if (arbejder) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (arbejderTekst != null) {
+                Spacer(Modifier.width(10.dp))
+                Text(arbejderTekst, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            }
         } else {
             if (ikon != null) {
                 Icon(ikon, contentDescription = null, modifier = Modifier.size(20.dp))

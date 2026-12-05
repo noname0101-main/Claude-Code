@@ -29,8 +29,18 @@ android {
         applicationId = "dk.skaermro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.5"
+        versionCode = 8
+        versionName = "1.6"
+        ndk {
+            // Kortet (MapLibre) har et stort bibliotek for hver slags processor. Kun dem, telefoner
+            // (arm64-v8a og ældre armeabi-v7a) og emulatorer på en pc (x86_64) bruger.
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+    }
+
+    // Pak bibliotekerne sammen, så APK-filen er mindre at hente og sende.
+    packaging {
+        jniLibs.useLegacyPackaging = true
     }
 
     signingConfigs {
@@ -104,6 +114,7 @@ dependencies {
     implementation(libs.play.location)
     implementation(libs.play.code.scanner)
     implementation(libs.zxing.core)
+    implementation(libs.maplibre)
 
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)

@@ -151,6 +151,9 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
 
     var skaerm by rememberSaveable { mutableStateOf("boern") }
     var valgtId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Kortet over hele skærmen: barnets id, "" for alle børn og null, når det er lukket.
+    var kortFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var kortOpdater by rememberSaveable { mutableStateOf(false) }
     var nytBarn by rememberSaveable { mutableStateOf(false) }
     val beskedStatus = rememberBeskedStatus()
 
@@ -160,6 +163,7 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
         val id = aabnBarn ?: return@LaunchedEffect
         if (t.boern.any { it.id == id }) {
             valgtId = id
+            kortFor = null
             skaerm = "boern"
             Aabning.barn.value = null
         }
@@ -181,14 +185,21 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
 
     // Skærmene glider ind fra højre, når man går et skridt længere ind, og tilbage igen.
     val side = when {
+        kortFor != null -> "kort"
         skaerm == "indstillinger" -> "indstillinger"
         valgt != null -> "barn:" + valgt.id
         else -> "boern"
     }
+    // Hvor dybt inde en skærm er: forsiden, så barnet eller indstillingerne, så kortet.
+    fun dybde(s: String) = when (s) {
+        "boern" -> 0
+        "kort" -> 2
+        else -> 1
+    }
     AnimatedContent(
         side,
         transitionSpec = {
-            val frem = targetState != "boern"
+            val frem = dybde(targetState) > dybde(initialState)
             val ind = slideInHorizontally(tween(320)) { if (frem) it / 6 else -it / 6 } + fadeIn(tween(220, delayMillis = 60))
             val ud = slideOutHorizontally(tween(320)) { if (frem) -it / 6 else it / 6 } + fadeOut(tween(120))
             (ind togetherWith ud).using(SizeTransform(clip = false))
@@ -197,6 +208,19 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
     ) { s ->
         val barnet = if (s.startsWith("barn:")) t.boern.firstOrNull { it.id == s.removePrefix("barn:") } else null
         when {
+            s == "kort" -> {
+                BackHandler { kortFor = null }
+                KortSkaerm(
+                    boern = t.boern,
+                    valgtId = kortFor?.ifEmpty { null },
+                    nuMs = nuMs,
+                    opdaterNu = kortOpdater,
+                    onVaelg = { kortFor = it; kortOpdater = false },
+                    onOpdater = { vm.bedOmPlacering(it) },
+                    onRute = { b -> b.placering?.let { rutevejledning(ctx, it) } },
+                    onTilbage = { kortFor = null },
+                )
+            }
             s == "indstillinger" -> {
                 BackHandler { skaerm = "boern" }
                 IndstillingerSkaerm(
@@ -233,7 +257,7 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
                     fejl = t.fejl,
                     onRegler = { vm.gemRegler(barnet, it) },
                     onOpdaterPlacering = { vm.bedOmPlacering(barnet) },
-                    onVisKort = { visKort(ctx, it, barnet.navn) },
+                    onVisKort = { opdater -> kortFor = barnet.id; kortOpdater = opdater },
                     onNyParring = { vm.nyParring(barnet) },
                     onOmdoeb = { navn, emoji -> vm.omdoeb(barnet, navn, emoji) },
                     onFjern = { vm.fjernBarn(barnet); valgtId = null },
@@ -262,7 +286,7 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
                         val nu = System.currentTimeMillis()
                         t.boern.filter { erPaaPause(it.regler, nu) }.forEach { vm.gemRegler(it, it.regler.copy(pauseTil = null)) }
                     },
-                    onVisKort = { b -> b.placering?.let { visKort(ctx, it, b.navn) } },
+                    onVisKort = { b -> kortFor = b?.id ?: ""; kortOpdater = false },
                     banner = beskedProblem(beskedStatus, beskedValg.straks, beskedValg.batteriAfvist)?.let { problem ->
                         {
                             BeskedBanner(
@@ -313,9 +337,8 @@ private fun kopierRegler(ctx: Context) {
     kopier(ctx, "Sikkerhedsreglerne", regler)
 }
 
-private fun visKort(ctx: Context, p: Placering, navn: String) {
-    val geo = Uri.parse("geo:${p.lat},${p.lng}?q=${p.lat},${p.lng}(${Uri.encode(navn)})")
-    val web = Uri.parse("https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}")
-    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, geo)) }
-        .onFailure { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, web)) } }
+/** Rutevejledning til stedet i Google Maps, eller i browseren, hvis Google Maps ikke er på telefonen. */
+private fun rutevejledning(ctx: Context, p: Placering) {
+    val rute = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}")
+    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, rute)) }
 }

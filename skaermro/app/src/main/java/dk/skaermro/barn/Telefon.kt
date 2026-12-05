@@ -23,6 +23,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import dk.skaermro.logik.Brugsbegivenhed
@@ -69,6 +70,10 @@ object Telefon {
     fun harForgrundsPlacering(ctx: Context): Boolean =
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** Præcis placering (GPS). Fra Android 12 kan man give Skærmro lov til kun at se omtrent, hvor telefonen er. */
+    fun harPraecisPlacering(ctx: Context): Boolean =
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     fun harPlacering(ctx: Context): Boolean = harForgrundsPlacering(ctx) && (
         Build.VERSION.SDK_INT < 29 ||
@@ -255,13 +260,22 @@ object Telefon {
     fun batteri(ctx: Context): Int? =
         ctx.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
 
+    /**
+     * Hvor telefonen er lige nu, så præcist som muligt: GPS, wi-fi og mobilmaster.
+     * GPS'en er højst tændt et halvt minut, og en placering fra det sidste halve
+     * minut bruges igen, så det ikke koster meget strøm.
+     */
     @SuppressLint("MissingPermission")
     suspend fun placering(ctx: Context): Placering? {
         if (!harForgrundsPlacering(ctx)) return null
         return runCatching {
             val klient = LocationServices.getFusedLocationProviderClient(ctx)
-            val l = klient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await()
-                ?: klient.lastLocation.await()
+            val oenske = CurrentLocationRequest.Builder()
+                .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                .setDurationMillis(30_000)
+                .setMaxUpdateAgeMillis(30_000)
+                .build()
+            val l = klient.getCurrentLocation(oenske, null).await() ?: klient.lastLocation.await()
             l?.let { Placering(it.latitude, it.longitude, it.accuracy, it.time) }
         }.getOrNull()
     }

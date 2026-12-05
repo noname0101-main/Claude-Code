@@ -97,7 +97,8 @@ import androidx.compose.ui.unit.sp
 import dk.skaermro.R
 import dk.skaermro.foraelder.Bruger
 import dk.skaermro.foraelder.Parring
-import dk.skaermro.logik.Prikkort
+import dk.skaermro.logik.erOmtrentlig
+import dk.skaermro.logik.noejagtighedTekst
 import dk.skaermro.logik.erPaaPause
 import dk.skaermro.logik.Niveau
 import dk.skaermro.logik.familiestatus
@@ -437,7 +438,8 @@ fun BoernSkaerm(
     /** Sæt alle forbundne telefoner på pause i så mange minutter, eller til i morgen tidlig (null). */
     onPause: (Int?) -> Unit = {},
     onStopPause: () -> Unit = {},
-    onVisKort: (Barn) -> Unit = {},
+    /** Åbner kortet over hele skærmen med et bestemt barn, eller dem alle (null). */
+    onVisKort: (Barn?) -> Unit = {},
 ) {
     val status = familiestatus(boern, nuMs)
     val parrede = boern.filter { it.parret }
@@ -529,38 +531,36 @@ fun BoernSkaerm(
     }
 }
 
-/** Prikkortet med alle børnene og en række pr. barn, der åbner telefonens placering i et rigtigt kort. */
+/** Kortet med alle børnene og en række pr. barn, der åbner kortet over hele skærmen. */
 @Composable
-private fun PlaceringKort(boern: List<Barn>, nuMs: Long, onVisKort: (Barn) -> Unit) {
+private fun PlaceringKort(boern: List<Barn>, nuMs: Long, onVisKort: (Barn?) -> Unit) {
     Kort {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                "Tryk på et barn for at se stedet på et kort.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Prikkort(
-                boern.mapNotNull { b -> b.placering?.let { Markoer(it.lat, it.lng, b.emoji) } },
-                Modifier.padding(top = 28.dp, bottom = 8.dp),
+        Column {
+            Kortvisning(
+                boern.mapNotNull { it.kortPunkt() },
+                Modifier.fillMaxWidth().height(220.dp),
                 beskrivelse = "Kort over, hvor børnenes telefoner er",
+                onClick = { onVisKort(null) },
             )
-            boern.forEach { b ->
-                val p = b.placering ?: return@forEach
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onVisKort(b) }.padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Ansigt(b.emoji, 32.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(b.navn, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Set ${sidenTekst(p.tid, nuMs)}" + if (Prikkort.sted(p.lat, p.lng) == null) " · uden for Danmark" else "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                boern.forEach { b ->
+                    val p = b.placering ?: return@forEach
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onVisKort(b) }.padding(horizontal = 4.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Ansigt(b.emoji, 32.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(b.navn, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "Set ${sidenTekst(p.tid, nuMs)} · ${noejagtighedTekst(p.noejagtighedMeter)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (p.erOmtrentlig()) Farver.advarsel else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(Icons.Rounded.Map, contentDescription = "Åbn kort", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Icon(Icons.Rounded.Map, contentDescription = "Åbn kort", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

@@ -18,6 +18,13 @@ Der er ingen server, intet abonnement og ingen reklamer. Telefonerne taler samme
 <img src="skaermbilleder/30-boern-tablet.png" width="640" alt="Forsiden på en tablet">
 </p>
 
+<p>
+<img src="skaermbilleder/31-kort.png" width="200" alt="Kortet med Emmas placering og adresse">
+<img src="skaermbilleder/32-kort-omtrentlig.png" width="200" alt="Kun omtrentlig placering">
+</p>
+
+*På skærmbillederne er kortet et prikkort, fordi det rigtige kort hentes fra internettet. I appen er det et rigtigt kort med veje og huse.*
+
 ## Det kan Skærmro
 
 | | Hvad du kan på din telefon |
@@ -32,7 +39,7 @@ Der er ingen server, intet abonnement og ingen reklamer. Telefonerne taler samme
 | 🎮 **Spær kategorier** | Spær spil, sociale medier, video og streaming, internet-browsere eller kameraet på én gang. Apps, I har sagt ja til eller givet en tidsgrænse, er undtaget |
 | 🎒 **Skoletid** | Fx 8.00–14.00 mandag til fredag. I skoletiden virker kun telefon, SMS og apps, der altid er tilladt |
 | 🙋 **Bed om lov** | Barnet kan bede om mere tid, om lov til en spærret eller ny app og om lov til at hente en app. I svarer under **Venter på dig**, og barnet får en besked, når I siger ja |
-| 📍 **Placering** | Se, hvor telefonerne sidst var, på et kort over Danmark tegnet med prikker, og bed om en frisk placering. Åbner i Google Maps |
+| 📍 **Præcis placering** | Se præcis, hvor telefonerne er, på et rigtigt kort med adresse og nøjagtighed (fx ± 12 m). Barnets telefon bruger GPS. *Find telefon* beder om en frisk placering med det samme, og *Rute* åbner rutevejledning i Google Maps. Kortet er gratis og kræver ingen API-nøgle |
 | 🔔 **Beskeder med det samme** | Du får besked med det samme, også når appen er lukket: når barnet beder om mere tid eller om lov, når en grænse er nået, når der installeres en ny app, og hvis beskyttelsen bliver slået fra. Barnet får selv en påmindelse 5 minutter før tiden er brugt |
 | 💬 **Svar fra beskeden** | Beder barnet om mere tid, svarer du direkte i beskeden med *+15 min*, *+30 min* eller *Nej*. Det samme gælder lov til en app (*Tillad*), app-butikken (*Åbn i 30 min*) og nye apps (*Spær*/*Tillad*). Knapperne virker kun, når din telefon er låst op |
 | 🎨 **Design** | Mørkt og roligt, inspireret af VPN-appen Nover: forsiden viser med store bogstaver, om børnenes telefoner er **Beskyttet**, og har en stor rund knap, der sætter alle børn på pause, med en nedtælling. Tal med lige brede tegn, animationer og startskærm. Virker også på tablets |
@@ -82,11 +89,16 @@ Nye børn får "Nye apps skal godkendes" og "App-butikker kræver lov" slået ti
 ```
 
 - **Reglerne** (grænser, sengetid, spærrede apps) skrives af forælderen og hentes af barnets telefon med det samme. Barnets telefon gemmer dem også lokalt, så de virker uden internet.
-- **Barnets telefon** måler selv skærmtiden og spærrer selv. Hvert kvarter sender den status: skærmtid pr. app, skærmtiden de seneste 7 dage, installerede apps, batteri og placering. Nye apps' logoer sendes én gang (små billeder på højst 32 KB), og forælderens telefon gemmer dem.
+- **Barnets telefon** måler selv skærmtiden og spærrer selv. Hvert kvarter sender den status: skærmtid pr. app, skærmtiden de seneste 7 dage, installerede apps, batteri og placering. Placeringen måles med GPS, wi-fi og mobilmaster; GPS'en er højst tændt et halvt minut ad gangen. Nye apps' logoer sendes én gang (små billeder på højst 32 KB), og forælderens telefon gemmer dem.
 - **Forælderens telefon** holder forbindelsen til Firestore åben og får nye hændelser fra børnene med det samme, også når appen er lukket. Det er en forgrundstjeneste med en lille, stille notifikation ("Klar til beskeder fra børnene"), ligesom fx ntfy gør. Push-beskeder fra Firebase (FCM) ville kræve en server (Cloud Functions og Blaze-planen); det gør det her ikke. Slås det fra under **Indstillinger → Beskeder**, kigger telefonen efter beskeder hvert kvarter som før.
+- **Kortet** er OpenStreetMap, tegnet med [MapLibre](https://maplibre.org) og hentet fra [OpenFreeMap](https://openfreemap.org), som er gratis og uden API-nøgle, konto eller grænser. Adressen under kortet finder forælderens telefon selv. Kan kortet ikke hentes, fx uden internet, vises et prikkort over Danmark i stedet.
 - **Sikkerhedsreglerne** i Firestore ([firebase/firestore.rules](firebase/firestore.rules)) sørger for, at kun familiens forældre kan læse noget, og at barnets telefon ikke kan ændre reglerne.
 
 Firebases gratis plan (Spark) er rigeligt til Google og e-mail. Et barn giver cirka 100–200 skrivninger om dagen; grænsen er 20.000. **Login med telefonnummer kræver Blaze-planen** (betaling efter forbrug), fordi Google tager betaling for SMS'erne. Vil I ikke det, så brug bare Google eller e-mail.
+
+### Opdatering fra version 1.5
+
+Version 1.6 har ingen nye sikkerhedsregler. Opdatér appen på **barnets telefon**, så den bruger GPS og sender den præcise placering. Har barnets telefon Android 12 eller nyere, så tjek under Tilladelser i Skærmro, at placering står til **Præcis**. Forælderens telefon viser nu et rigtigt kort i stedet for prikkortet.
 
 ### Opdatering fra version 1.4
 
@@ -158,7 +170,7 @@ Det er den samme app til forældre og børn. Hent `Skaermro.apk` over på telefo
    - **Brugsadgang**, så Skærmro kan måle skærmtiden.
    - **Tilgængelighed**, så Skærmro kan spærre apps. På Android 13 og nyere står der måske "Begrænset indstilling". Tryk så på **Tillad begrænsede indstillinger** i Skærmro (eller gå til Indstillinger → Apps → Skærmro → ⋮ → *Tillad begrænsede indstillinger*), og prøv igen.
    - **Beskyttelse mod afinstallation** (enhedsadministrator).
-   - **Notifikationer**, **placering** ("Tillad altid") og **kør i baggrunden** er valgfrie, men anbefales.
+   - **Notifikationer**, **placering** ("Præcis" og "Tillad altid") og **kør i baggrunden** er valgfrie, men anbefales.
 
 Når det er gjort, står barnets telefon på forælderens telefon. Den første status kommer inden for et minut.
 
@@ -178,7 +190,7 @@ Skærmro er åben om, hvad den gør. Barnets telefon viser hele tiden en notifik
 | --- | --- |
 | Skærmtid i alt og pr. app i dag og de seneste 7 dage | Beskeder, chats eller opkald |
 | Hvilke apps der er installeret, med deres logoer | Hvad barnet skriver |
-| Hvor telefonen er (hvis placering er tilladt) | Billeder, videoer eller filer |
+| Præcis, hvor telefonen er, med adresse (hvis placering er tilladt) | Billeder, videoer eller filer |
 | Batteri og telefonmodel | Hjemmesider eller søgninger |
 | Når barnet beder om mere tid eller om lov | Hvad der står på skærmen |
 
@@ -193,6 +205,7 @@ Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`can
 - **Installation af APK-filer** spærres kun på Android 10 og nyere. På Android 8 og 9 viser installationsprogrammet også appernes tilladelser, så der spærres det ikke; nye apps skal stadig godkendes, før de kan åbnes.
 - **Nye apps** er apps med et ikon på startskærmen, der er installeret, efter I slog godkendelse til. Det gælder også apps, der installeres fra en computer via Google Play.
 - **Skærmtiden** kommer fra Androids egne brugsdata. Den kan afvige lidt fra Digital Wellbeing.
+- **Placeringen** er der, hvor telefonen var sidst, den meldte sig: hvert kvarter, og når du trykker *Find telefon* eller åbner kortet. Det er ikke live-sporing. Indendørs er GPS'en mindre nøjagtig, og cirklen på kortet viser, hvor sikker placeringen er. Har barnets telefon kun lov til "Omtrentlig" placering, står der det på kortet.
 - **Kun Android** med Google Play-tjenester (bruges til QR-scanneren, placering, Google-login og SMS-login).
 - **Login med telefonnummer** kræver Blaze-planen i Firebase, og hver SMS koster lidt. Firebase kan også bede om en kort kontrol (reCAPTCHA), før koden sendes.
 - Nogle telefoner (især Xiaomi, Huawei, OnePlus) lukker baggrundsapps hårdt. Giv Skærmro lov til at "køre i baggrunden" og evt. "autostart" i telefonens egne indstillinger.
@@ -205,6 +218,7 @@ Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`can
 - En invitation står på en e-mail eller et telefonnummer. Kun den, der er logget ind med netop den **bekræftede** e-mail eller det telefonnummer (bekræftet med SMS), kan tage imod, og de kan kun tilføje sig selv og fjerne deres egen invitation.
 - Knapperne i beskederne på forælderens telefon (*+30 min*, *Tillad* …) virker kun, når telefonen er låst op, og på låseskærmen står der kun, at barnet beder om noget. Så kan barnet ikke selv sige ja på forælderens telefon.
 - Barnets telefon kan bede om lov, men aldrig selv svare. Kun forældrene kan svare "ja" eller "nej" på en anmodning, og svaret kan ikke ændre resten af hændelsen.
+- Kortet hentes fra OpenFreeMap, ligesom en hjemmeside henter billeder. De kan se, hvilket område forælderens telefon henter, og telefonens IP-adresse, men ikke hvis telefon der er på kortet. Placeringerne selv går kun gennem jeres Firebase-projekt.
 - Firebases "API key" i google-services.json og i QR-koden er ikke en hemmelighed. Den fortæller bare, hvilket projekt appen skal tale med. Sikkerheden ligger i reglerne.
 
 Reglerne er testet i Firebases emulator med 18 tests:
@@ -226,7 +240,7 @@ cd skaermro
 ./gradlew recordRoborazziDebug  # tegner skærmbillederne i skaermbilleder/ igen
 ```
 
-Skærmbillederne bruger stedfortræder-logoer (ikoner på farvede cirkler). På en rigtig telefon vises appernes egne logoer.
+Skærmbillederne bruger stedfortræder-logoer (ikoner på farvede cirkler). På en rigtig telefon vises appernes egne logoer. Kortet hentes fra internettet og tegnes af telefonens grafikkort, så skærmbillederne viser prikkortet, som appen også viser uden internet.
 
 **Byg jeres Firebase-projekt ind i appen:** Læg `google-services.json` i `app/`. Så bruger Gradle Googles `google-services`-plugin, og appen starter direkte på login. Filen er i `.gitignore`, så den ikke kommer med i git. Med Firebase CLI kan du hente den sådan:
 
@@ -268,7 +282,8 @@ Kotlin og Jetpack Compose (Material 3), Firebase Authentication og Firestore.
 | `logik/Forbrug.kt` | Regner skærmtid pr. app ud fra Androids brugshændelser |
 | `logik/Valg.kt` | Forælderens valg for en app, pause til i morgen, "ikke hørt fra" |
 | `logik/Status.kt` | Den store status øverst: "Beskyttet", "Delvist beskyttet" eller "Ikke beskyttet". Den telefon, der har det værst, bestemmer. Ren Kotlin, testet |
-| `logik/Prikkort.kt` | Danmark som prikker: håndtegnede kyster, nabolande og fjorde. Ren Kotlin, testet |
+| `logik/Kortlogik.kt` | Udsnittet af kortet, cirklen for nøjagtigheden, "± 12 m" og adresser. Ren Kotlin, testet |
+| `logik/Prikkort.kt` | Danmark som prikker, når kortet ikke kan hentes: håndtegnede kyster, nabolande og fjorde. Ren Kotlin, testet |
 | `opsaetning/` | Læser google-services.json og QR-koder; husker opsætningen på telefonen. `Indbygget.kt` finder det projekt, der er bygget ind i appen |
 | `sky/Sky.kt` | Alt, der læses og skrives i Firestore |
 | `sky/GoogleLogin.kt` | Google-login med Credential Manager |
@@ -286,6 +301,8 @@ Kotlin og Jetpack Compose (Material 3), Firebase Authentication og Firestore.
 | `foraelder/ForaelderVM.kt` | Forælderens data: login, familien, børnene og svarene |
 | `ui/tema/Tema.kt` | Det mørke tema: farver, skrift og former |
 | `ui/Helt.kt` | Ordmærket, statuspillen, den store status og den store runde knap |
+| `ui/Kort.kt` | Det rigtige kort (MapLibre og OpenFreeMap) med barnets figur, en lysende prik og nøjagtighedscirklen, og adresser fra telefonen |
+| `ui/KortSkaerm.kt` | Kortet over hele skærmen med adresse, *Opdatér* og *Rute* |
 | `ui/PrikkortUi.kt` | Prikkortet med en lysende prik for hver telefon |
 | `ui/AppLogo.kt` | Appernes logoer: fra telefonen selv, fra disken eller fra Firebase. Finder logoets farve til ringen |
 | `ui/Diagram.kt` | Ugeoversigten med søjler, gennemsnit og grænse |

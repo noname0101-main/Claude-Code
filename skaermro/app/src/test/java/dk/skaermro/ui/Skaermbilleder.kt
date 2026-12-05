@@ -163,10 +163,20 @@ class Skaermbilleder {
         Haendelse("4", HaendelsesType.PARRET, "Emmas telefon (Samsung Galaxy A35) er forbundet.", ms(18, 40, dag = 3)),
     )
 
+    /**
+     * Det rigtige kort hentes fra internettet og tegnes af telefonens grafikkort,
+     * så skærmbillederne viser prikkortet, som appen også viser uden internet.
+     */
+    private val eksempelKort = Prikkortkilde(note = null) { _, lat, _ ->
+        if (lat > 56) "Banegårdspladsen 1, 8000 Aarhus C" else "Rådhuspladsen 1, 1550 København V"
+    }
+
     private fun vis(indhold: @Composable () -> Unit) {
         compose.setContent {
             SkaermroTema {
-                CompositionLocalProvider(LocalIkonKilde provides eksempelLogoer()) { Surface { indhold() } }
+                CompositionLocalProvider(LocalIkonKilde provides eksempelLogoer(), LocalKortkilde provides eksempelKort) {
+                    Surface { indhold() }
+                }
             }
         }
     }
@@ -245,6 +255,21 @@ class Skaermbilleder {
         )
         vis { BoernSkaerm(boern, nu, false, null, {}, {}, {}, {}) }
         gem("29-boern-pause")
+    }
+
+    /** Kortet over hele skærmen med Emma valgt. Hendes placering er 9 minutter gammel, så telefonen bedes om en ny. */
+    @Test
+    fun kortet() {
+        vis { KortSkaerm(listOf(emma, oliver), "emma", nu, false, {}, {}, {}, {}) }
+        gem("31-kort")
+    }
+
+    /** Telefonen har kun fået lov til at sige omtrent, hvor den er. */
+    @Test
+    fun kortetOmtrentlig() {
+        val omtrent = oliver.copy(placering = Placering(56.16, 10.2, 1800f, nu - 2 * 60_000))
+        vis { KortSkaerm(listOf(emma, omtrent), "oliver", nu, false, {}, {}, {}, {}) }
+        gem("32-kort-omtrentlig")
     }
 
     @Config(qualifiers = "w1280dp-h800dp-xhdpi")

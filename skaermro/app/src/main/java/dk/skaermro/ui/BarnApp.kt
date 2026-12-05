@@ -6,6 +6,7 @@ import android.app.Application
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -27,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -199,7 +201,9 @@ private fun tilladelsestrin(ctx: Context, t: BarnTilstand): List<Trin> {
     val notifikationer = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val baggrundsplacering = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val placering = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { svar ->
-        if (svar.values.any { it } && Build.VERSION.SDK_INT >= 29) {
+        if (svar.values.any { it } && Build.VERSION.SDK_INT >= 29 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) {
             baggrundsplacering.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         }
     }
@@ -250,12 +254,17 @@ private fun tilladelsestrin(ctx: Context, t: BarnTilstand): List<Trin> {
         ),
         Trin(
             "Placering",
-            "Så forældrene kan se, hvor telefonen er. Vælg \"Tillad altid\", så det også virker, når Skærmro ikke er åben.",
-            t.beskyttelse.placering, "Tillad placering", false,
+            if (t.beskyttelse.placering && !Telefon.harPraecisPlacering(ctx)) {
+                "Skærmro må kun se omtrent, hvor telefonen er. Tryk på knappen, og vælg \"Præcis\", så forældrene kan se det præcise sted."
+            } else {
+                "Så forældrene kan se præcis, hvor telefonen er. Vælg \"Præcis\" og \"Tillad altid\", så det også virker, når Skærmro ikke er åben."
+            },
+            t.beskyttelse.placering && Telefon.harPraecisPlacering(ctx), "Tillad placering", false,
             onAabn = {
-                if (Telefon.harForgrundsPlacering(ctx) && Build.VERSION.SDK_INT >= 29) {
+                if (Telefon.harPraecisPlacering(ctx) && Build.VERSION.SDK_INT >= 29) {
                     baggrundsplacering.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                 } else {
+                    // Har telefonen kun omtrentlig placering, spørger Android nu, om den må blive præcis.
                     placering.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
             },

@@ -103,14 +103,14 @@ import dk.skaermro.logik.spoergsmaal
 import dk.skaermro.logik.startAfDag
 import dk.skaermro.logik.Niveau
 import dk.skaermro.logik.telefonstatus
-import dk.skaermro.logik.Prikkort
+import dk.skaermro.logik.erOmtrentlig
+import dk.skaermro.logik.noejagtighedTekst
 import dk.skaermro.logik.varighed
 import dk.skaermro.logik.venterStadig
 import dk.skaermro.model.AppInfo
 import dk.skaermro.model.Barn
 import dk.skaermro.model.Haendelse
 import dk.skaermro.model.HaendelsesType
-import dk.skaermro.model.Placering
 import dk.skaermro.model.Regler
 import dk.skaermro.ui.tema.Farver
 import java.time.Instant
@@ -135,7 +135,8 @@ fun BarnDetalje(
     fejl: String?,
     onRegler: (Regler) -> Unit,
     onOpdaterPlacering: () -> Unit,
-    onVisKort: (Placering) -> Unit,
+    /** Åbner kortet over hele skærmen; med [opdaterNu] bedes telefonen også om en ny placering. */
+    onVisKort: (opdaterNu: Boolean) -> Unit,
     onNyParring: () -> Unit,
     onOmdoeb: (String, String) -> Unit,
     onFjern: () -> Unit,
@@ -239,7 +240,7 @@ fun BarnDetalje(
                         Genvej("Ekstra tid", Icons.Rounded.MoreTime, onClick = { ark = AabentArk.EKSTRA }, modifier = Modifier.weight(1f))
                         Genvej(
                             "Find telefon", Icons.Rounded.MyLocation,
-                            onClick = { placeringBedt = true; onOpdaterPlacering() },
+                            onClick = { onVisKort(true) },
                             enabled = barn.parret,
                             modifier = Modifier.weight(1f),
                         )
@@ -408,23 +409,33 @@ fun BarnDetalje(
             item { Sektion("Placering") }
             item {
                 Kort {
+                    val p = barn.placering
+                    val punkt = barn.kortPunkt()
+                    if (punkt != null) {
+                        Kortvisning(
+                            listOf(punkt),
+                            Modifier.fillMaxWidth().height(200.dp),
+                            beskrivelse = "Kort over, hvor ${barn.navn}s telefon er",
+                            onClick = { onVisKort(false) },
+                        )
+                    }
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        val p = barn.placering
-                        if (p != null && Prikkort.sted(p.lat, p.lng) != null) {
-                            Prikkort(listOf(Markoer(p.lat, p.lng)), beskrivelse = "Kort over, hvor ${barn.navn}s telefon er")
-                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IkonCirkel(Icons.Rounded.LocationOn, stoerrelse = 44.dp)
                             Spacer(Modifier.width(16.dp))
                             Column {
                                 Text(
-                                    if (p == null) "Ingen placering endnu" else "Set ${sidenTekst(p.tid, nuMs)}",
+                                    if (p == null) "Ingen placering endnu" else adresse(p) ?: "Finder adressen …",
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Text(
-                                    if (p == null) "Barnet skal tillade placering i Skærmro." else "Nøjagtighed ca. ${p.noejagtighedMeter.toInt()} m",
+                                    if (p == null) {
+                                        "Barnet skal tillade placering i Skærmro."
+                                    } else {
+                                        "Set ${sidenTekst(p.tid, nuMs)} · ${noejagtighedTekst(p.noejagtighedMeter)}"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (p?.erOmtrentlig() == true) Farver.advarsel else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -437,7 +448,7 @@ fun BarnDetalje(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (p != null) {
-                                Button(onClick = { onVisKort(p) }) {
+                                Button(onClick = { onVisKort(false) }) {
                                     Icon(Icons.Rounded.Map, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text("Åbn kort")
