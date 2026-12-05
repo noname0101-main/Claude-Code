@@ -116,6 +116,15 @@ journalctl -u nover-api -f
 systemd-run --pipe --wait -p User=nover-api -p EnvironmentFile=/etc/nover/api.env \
     /usr/local/bin/nover-api create-admin -email you@example.com </dev/null
 curl https://api.example.com/v1/health
+
+# A new password for any account (without SMTP there is no reset by e-mail).
+# read -s keeps it off the screen and out of the shell history. The account
+# is signed out everywhere.
+read -rsp 'New password: ' PW; echo
+printf '%s\n' "$PW" | systemd-run --quiet --pipe --wait -p User=nover-api \
+    -p EnvironmentFile=/etc/nover/api.env \
+    /usr/local/bin/nover-api set-password -email you@example.com
+unset PW
 ```
 
 ### Admin dashboard

@@ -40,6 +40,10 @@ Usage:
   nover-api create-admin -email E          create an administrator; the password
                                            is read from stdin (one line) or
                                            generated and printed if stdin is empty
+  nover-api set-password -email E          set an account's password and sign it
+                                           out everywhere; the password is read
+                                           from stdin (one line) or generated and
+                                           printed if stdin is empty
   nover-api server add -id ID -country-code CC -country NAME -city CITY
                        -endpoint HOST:PORT -public-key KEY -exit-ipv4 IP
                        [-exit-ipv6 IP] [-dns IP,IP] [-status active|maintenance]
@@ -75,6 +79,8 @@ func main() {
 		})
 	case "create-admin":
 		err = createAdmin(os.Args[2:])
+	case "set-password":
+		err = setPasswordCmd(os.Args[2:])
 	case "server":
 		err = serverCmd(os.Args[2:])
 	case "grant":
@@ -366,23 +372,9 @@ func createAdmin(args []string) error {
 	if !ok {
 		return errors.New("-email: a valid e-mail address is required")
 	}
-	pw, generated := "", false
-	if fi, err := os.Stdin.Stat(); err == nil && fi.Mode()&os.ModeCharDevice == 0 {
-		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-		if err != nil && line == "" && !errors.Is(err, io.EOF) {
-			return err
-		}
-		pw = strings.TrimRight(line, "\r\n")
-	}
-	if pw == "" {
-		var b [18]byte
-		if _, err := rand.Read(b[:]); err != nil {
-			return err
-		}
-		pw, generated = base64.RawURLEncoding.EncodeToString(b[:]), true
-	}
-	if err := secret.CheckPolicy(pw, addr); err != nil {
-		return fmt.Errorf("password: %w", err)
+	pw, generated, err := readPassword(addr)
+	if err != nil {
+		return err
 	}
 	return withStore(func(ctx context.Context, st *store.Store) error {
 		hash, err := secret.HashPassword(ctx, pw)
@@ -405,6 +397,79 @@ func createAdmin(args []string) error {
 		}
 		return nil
 	})
+}
+
+// readPassword reads a password for addr as one line from stdin when stdin
+// is not a terminal. With nothing there it generates one, which the caller
+// prints once. The password must meet the account password policy.
+func readPassword(addr string) (pw string, generated bool, err error) {
+	if fi, err := os.Stdin.Stat(); err == nil && fi.Mode()&os.ModeCharDevice == 0 {
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && line == "" && !errors.Is(err, io.EOF) {
+			return "", false, err
+		}
+		pw = strings.TrimRight(line, "\r\n")
+	}
+	if pw == "" {
+		var b [18]byte
+		if _, err := rand.Read(b[:]); err != nil {
+			return "", false, err
+		}
+		pw, generated = base64.RawURLEncoding.EncodeToString(b[:]), true
+	}
+	if err := secret.CheckPolicy(pw, addr); err != nil {
+		return "", false, fmt.Errorf("password: %w", err)
+	}
+	return pw, generated, nil
+}
+
+func setPasswordCmd(args []string) error {
+	fs := flag.NewFlagSet("set-password", flag.ExitOnError)
+	email := fs.String("email", "", "account e-mail address")
+	_ = fs.Parse(args)
+	addr, ok := api.NormalizeEmail(*email)
+	if !ok {
+		return errors.New("-email: a valid e-mail address is required")
+	}
+	pw, generated, err := readPassword(addr)
+	if err != nil {
+		return err
+	}
+	return withStore(func(ctx context.Context, st *store.Store) error {
+		if err := setPassword(ctx, st, addr, pw); err != nil {
+			return err
+		}
+		fmt.Println("password changed for", addr+"; it is signed out everywhere")
+		if generated {
+			fmt.Println("password:", pw)
+			fmt.Println("(shown once)")
+		}
+		return nil
+	})
+}
+
+// setPassword replaces the password of the account addr (a normalised
+// e-mail address) and deletes all its sessions, apps and dashboard alike.
+func setPassword(ctx context.Context, st *store.Store, addr, pw string) error {
+	u, err := st.UserByEmail(ctx, addr)
+	if errors.Is(err, store.ErrNotFound) {
+		return fmt.Errorf("no account with the e-mail address %s", addr)
+	}
+	if err != nil {
+		return err
+	}
+	hash, err := secret.HashPassword(ctx, pw)
+	if err != nil {
+		return err
+	}
+	if err := st.SetPassword(ctx, u.ID, hash); err != nil {
+		return err
+	}
+	if err := st.DeleteSessions(ctx, u.ID, ""); err != nil {
+		return err
+	}
+	_ = st.Audit(ctx, "", "password.set", addr, "command line")
+	return nil
 }
 
 func serverCmd(args []string) error {

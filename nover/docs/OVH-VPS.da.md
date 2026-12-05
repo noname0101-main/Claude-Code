@@ -311,6 +311,16 @@ napi create-admin -email din@mail.dk </dev/null
 Kommandoen udskriver en genereret adgangskode. Gem den i din
 adgangskodemanager.
 
+**Ny adgangskode** til en konto (også din egen), fx hvis du har glemt den.
+Uden SMTP kan man ikke nulstille den via mail. Skriv adgangskoden, når der
+står "Ny adgangskode:". Den vises ikke, og den gemmes ikke i historikken.
+Kontoen bliver logget ud alle steder.
+
+```sh
+read -rsp 'Ny adgangskode: ' PW; echo
+printf '%s\n' "$PW" | napi set-password -email din@mail.dk; unset PW
+```
+
 Dashboardet kan kun nås gennem SSH, ikke fra internettet. På din pc:
 
 ```powershell
