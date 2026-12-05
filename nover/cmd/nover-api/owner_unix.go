@@ -17,3 +17,6 @@ func fileOwner(fi os.FileInfo) (owner, bool) {
 	}
 	return owner{int(st.Uid), int(st.Gid)}, true
 }
+
+// openToOthers reports whether the file's group or others may read it.
+func openToOthers(fi os.FileInfo) bool { return fi.Mode().Perm()&0o077 != 0 }

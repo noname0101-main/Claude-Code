@@ -166,7 +166,7 @@ func readSecretPath(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if fi.Mode().Perm()&0o077 != 0 {
+	if openToOthers(fi) {
 		return "", fmt.Errorf("%s must not be readable by group or others (chmod 600)", path)
 	}
 	b, err := os.ReadFile(path)

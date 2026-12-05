@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -28,6 +29,13 @@ func TestStripeSetup(t *testing.T) {
 	if err := os.WriteFile(envFile, []byte("# NOVER API\nNOVER_PUBLIC_URL=\"https://api.example.com/\"\nNOVER_WEBSITE_URL=https://example.com\nNOVER_STRIPE_DIR=/old\n"), 0o640); err != nil {
 		t.Fatal(err)
 	}
+	envBefore, err := os.Stat(envFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Unix mode bits say who may read a file; on Windows its ACL does, and
+	// Go reports every writable file as 0666.
+	unixModes := runtime.GOOS != "windows"
 	// An endpoint from an earlier run, and one for another address.
 	fake.Endpoints["we_old"] = "https://api.example.com/v1/stripe/webhook"
 	fake.Endpoints["we_other"] = "https://shop.example.com/hook"
@@ -72,7 +80,7 @@ func TestStripeSetup(t *testing.T) {
 	}
 	for _, f := range []string{"secret-key", "webhook-secret", "portal-config"} {
 		fi, err := os.Stat(filepath.Join(dir, f))
-		if err != nil || fi.Mode().Perm() != 0o600 {
+		if err != nil || (unixModes && fi.Mode().Perm() != 0o600) {
 			t.Fatal(f, err)
 		}
 	}
@@ -80,19 +88,21 @@ func TestStripeSetup(t *testing.T) {
 	if !strings.Contains(string(env), "NOVER_STRIPE_DIR="+dir+"\n") || strings.Contains(string(env), "=/old") || !strings.HasPrefix(string(env), "# NOVER API\n") {
 		t.Fatal(string(env))
 	}
-	if fi, _ := os.Stat(envFile); fi.Mode().Perm() != 0o640 {
-		t.Fatal("env file mode changed:", fi.Mode())
+	if fi, _ := os.Stat(envFile); fi.Mode() != envBefore.Mode() {
+		t.Fatal("env file mode changed:", envBefore.Mode(), "->", fi.Mode())
 	}
 	// The API reads back what was saved.
 	c, wh, portal, err := stripeConfig(dir)
 	if err != nil || !c.TestMode() || wh != "whsec_fakesecret" || !strings.HasPrefix(portal, "bpc_") {
 		t.Fatal(err, wh, portal)
 	}
-	if err := os.Chmod(filepath.Join(dir, "secret-key"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, _, err := stripeConfig(dir); err == nil || !strings.Contains(err.Error(), "chmod 600") {
-		t.Fatal("readable key accepted:", err)
+	if unixModes {
+		if err := os.Chmod(filepath.Join(dir, "secret-key"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, _, err := stripeConfig(dir); err == nil || !strings.Contains(err.Error(), "chmod 600") {
+			t.Fatal("readable key accepted:", err)
+		}
 	}
 
 	// A live key needs LIVE typed.

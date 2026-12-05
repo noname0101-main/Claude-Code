@@ -20,6 +20,7 @@ import (
 
 	"github.com/noname0101-main/Claude-Code/nover/internal/api"
 	"github.com/noname0101-main/Claude-Code/nover/internal/billing"
+	"github.com/noname0101-main/Claude-Code/nover/internal/securefile"
 	"github.com/noname0101-main/Claude-Code/nover/internal/store"
 	"github.com/noname0101-main/Claude-Code/nover/internal/totp"
 )
@@ -334,17 +335,14 @@ func stripeSetup(ctx context.Context, o stripeSetupOpts, in *bufio.Reader, readK
 	return nil
 }
 
-// writePrivate writes a file that only its owner can read, atomically.
+// writePrivate writes a file that only its owner can read, atomically:
+// mode 0600 on Unix, an owner-only DACL on Windows, both from creation.
 func writePrivate(path, content string, uid, gid int) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*")
+	tmp, err := securefile.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-", securefile.OwnerAndSystem)
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	if err := tmp.Chmod(0o600); err != nil {
-		tmp.Close()
-		return err
-	}
 	if uid >= 0 {
 		if err := tmp.Chown(uid, gid); err != nil {
 			tmp.Close()
