@@ -541,6 +541,15 @@ Release-APK'en skal signeres med din egen nøgle, før den kan installeres.
 
 **Hvis noget ikke virker**
 
+Siger appen "Tunnelen er oprettet, men trafikken kunne ikke bekræftes", så
+kør tjekket på VPN-serveren og tryk **Forbind** i appen, mens det lytter.
+Det ændrer ingenting og siger, hvor trafikken stopper:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/noname0101-main/Claude-Code/refs/heads/claude/inspiring-dirac-c7d3b4/nover/deploy/check-node.sh
+sudo bash check-node.sh
+```
+
 | Det du ser | Typisk årsag |
 |---|---|
 | `verification_failed` | `-exit-ipv4` er ikke VPN-serverens adresse (tjek `curl …/v1/connection/check` fra VPN-serveren), eller API'en kører på samme IP som VPN-serveren. |
