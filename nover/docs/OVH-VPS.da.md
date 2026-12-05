@@ -479,7 +479,10 @@ viser "Udviklingstilstand".
 **Uden at bygge selv:** Skriv din adresse i `NOVER_RELEASE_API_BASE` øverst i
 `.github/workflows/nover.yml`. Så bygger GitHub et Windows-installationsprogram
 (`nover-windows-installer`) og en Android-test-APK (`nover-android-test-apk`),
-som du henter under **Actions** → kørslen → **Artifacts**.
+som du henter under **Actions** → kørslen → **Artifacts** (kræver login på
+GitHub). Når alle test er bestået, lægges de også i udgivelsen
+**nover-testudgave** under **Releases**, hvor alle kan hente dem, også fra en
+telefon.
 - Installationsprogrammet er ikke kodesigneret, så Windows viser en advarsel
   ("Windows beskyttede din pc" → **Flere oplysninger** → **Kør alligevel**).
 - APK'en er en testudgave. Afinstallér den gamle, før du installerer en nyere.
@@ -607,17 +610,16 @@ Caddy-opsætning som API'en.
    Scriptet tjekker DNS, sætter HTTPS op og åbner port 80 og 443 i `ufw`,
    hvis den er slået til. `www.eksempel.dk` sender videre til `eksempel.dk`.
 
-**Downloads på siden:** Uden filer siger downloadsiden, at testudgaver gives
-på forespørgsel. Vil du lægge dem på siden, så kopiér dem til VPN-serveren og
-kør scriptet igen:
+**Downloads på siden:** Scriptet henter selv de nyeste testudgaver
+(Windows-installationsprogrammet og Android-APK'en) og lægger dem på
+downloadsiden. GitHub bygger dem, hver gang koden ændres og alle test er
+bestået, og lægger dem i udgivelsen **nover-testudgave** under **Releases**
+i dit repository. Kør scriptet igen for at få en nyere udgave på siden. Du
+behøver ikke kopiere noget fra din pc.
 
-```sh
-# på din pc
-scp NOVER-Setup-0.1.0-x64.exe NOVER-test.apk ubuntu@NODE_IP:/tmp/
-# på VPN-serveren
-sudo mv /tmp/NOVER-Setup-*.exe /tmp/NOVER-test.apk /opt/nover/downloads/
-sudo bash setup-web.sh eksempel.dk api.eksempel.dk kontakt@eksempel.dk
-```
+Vil du hellere lægge filerne på selv, så kopiér dem til
+`/opt/nover/downloads/` på VPN-serveren og kør scriptet med
+`NOVER_WEB_RELEASE=` foran (så henter det ingenting).
 
 Siden viser filernes størrelse og SHA-256, så brugerne kan tjekke dem.
 

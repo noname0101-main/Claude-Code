@@ -309,10 +309,16 @@ sudo bash setup-web.sh example.com api.example.com contact@example.com
   and requests only to the API.
 * `NOVER_WEB_OWNER="Name"` names the data controller in the privacy policy.
   Add it (and company details once there are any) before selling anything.
-* Installers placed in `/opt/nover/downloads` (`NOVER-Setup-*.exe`,
-  `*.apk`) are offered on the download page with size and SHA-256; without
-  them the page says test builds are given on request. Run the script again
-  after any change.
+* The download page offers the newest `NOVER-Setup-*.exe` and `*.apk` in
+  `/opt/nover/downloads`, with size and SHA-256; without them it says test
+  builds are given on request. The script fills that folder itself. Once all
+  CI jobs pass, CI replaces the GitHub pre-release `nover-testudgave` with the
+  Windows installer, the Android test APK and `SHA256SUMS` (only for the
+  repository's own branches, and only when `NOVER_RELEASE_API_BASE` is set).
+  Each run of the script fetches those files again if they changed, checks
+  them against `SHA256SUMS` and replaces the ones it fetched before. Files
+  placed in the folder by hand are kept. `NOVER_WEB_RELEASE=` (empty) turns
+  the fetching off. Run the script again to publish a newer build.
 
 ## 5. Operations
 
