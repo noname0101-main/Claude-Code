@@ -49,6 +49,9 @@ undervejs:
 - `deploy/setup-api.sh` til API-serveren.
 - `deploy/setup-node.sh` til VPN-serveren.
 
+Hjemmesiden sættes op med et tredje script, `deploy/setup-web.sh` (se
+[trin 11](#11-hjemmeside)).
+
 Begge kan køres igen senere for at opdatere NOVER. Dine indstillinger og
 data bliver ikke rørt.
 
@@ -565,3 +568,64 @@ install -m 0755 dist/nover-linux-amd64 /usr/local/bin/nover && systemctl restart
   gemmer, står i [SECURITY.md](../SECURITY.md).
 - **Flere byer:** Gentag trin 3 og 5 med en ny VPS-3 og et nyt `-id`. Hver
   server får sin egen prik på kortet.
+
+---
+
+## 11. Hjemmeside
+
+Hjemmesiden (`web/`) viser, hvad NOVER kan, den rigtige serverliste med kort,
+download, spørgsmål og svar og en privatlivspolitik. Den sætter ingen cookies
+og henter intet fra andre. Den kan ligge på VPN-serveren, men ikke i samme
+Caddy-opsætning som API'en.
+
+1. **Opdatér API-serveren**, så den kan levere serverlisten til siden. Kør
+   det samme som i "Den hurtige vej" igen. Dine data bliver ikke rørt:
+
+   ```sh
+   curl -fsSLO https://raw.githubusercontent.com/noname0101-main/Claude-Code/refs/heads/claude/inspiring-dirac-c7d3b4/nover/deploy/setup-api.sh
+   sudo bash setup-api.sh api.eksempel.dk din@mail.dk
+   ```
+
+2. **DNS** hos din domæneudbyder. Opret to A-poster til **VPN-serverens** IP:
+
+   | Type | Navn | Peger på |
+   |---|---|---|
+   | A | `@` (selve domænet) | VPN-serverens IPv4 |
+   | A | `www` | VPN-serverens IPv4 |
+
+   Slet andre A- og AAAA-poster for `@` og `www`, fx udbyderens
+   standardside. `api` skal blive ved med at pege på API-serveren.
+3. **Kontakt-e-mail:** Opret adressen (fx `kontakt@eksempel.dk`) som
+   mailboks eller videresendelse hos din domæneudbyder. Den står på siden.
+4. **På VPN-serveren:**
+
+   ```sh
+   curl -fsSLO https://raw.githubusercontent.com/noname0101-main/Claude-Code/refs/heads/claude/inspiring-dirac-c7d3b4/nover/deploy/setup-web.sh
+   sudo bash setup-web.sh eksempel.dk api.eksempel.dk kontakt@eksempel.dk
+   ```
+
+   Scriptet tjekker DNS, sætter HTTPS op og åbner port 80 og 443 i `ufw`,
+   hvis den er slået til. `www.eksempel.dk` sender videre til `eksempel.dk`.
+
+**Downloads på siden:** Uden filer siger downloadsiden, at testudgaver gives
+på forespørgsel. Vil du lægge dem på siden, så kopiér dem til VPN-serveren og
+kør scriptet igen:
+
+```sh
+# på din pc
+scp NOVER-Setup-0.1.0-x64.exe NOVER-test.apk ubuntu@NODE_IP:/tmp/
+# på VPN-serveren
+sudo mv /tmp/NOVER-Setup-*.exe /tmp/NOVER-test.apk /opt/nover/downloads/
+sudo bash setup-web.sh eksempel.dk api.eksempel.dk kontakt@eksempel.dk
+```
+
+Siden viser filernes størrelse og SHA-256, så brugerne kan tjekke dem.
+
+**Dataansvarlig:** Privatlivspolitikken nævner "NOVER" som dataansvarlig.
+Skriv dit eget navn (eller firmanavn) ind, før du sælger noget:
+
+```sh
+sudo NOVER_WEB_OWNER="Dit Navn" bash setup-web.sh eksempel.dk api.eksempel.dk kontakt@eksempel.dk
+```
+
+Når du har et CVR-nummer, skal firmanavn, adresse og CVR også stå på siden.

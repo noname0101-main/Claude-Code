@@ -1,8 +1,10 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/noname0101-main/Claude-Code/nover/internal/store"
@@ -114,4 +116,65 @@ func (s *Server) setFavorite(on bool) func(http.ResponseWriter, *http.Request, *
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+// publicServerJSON is what anyone may see about a server, without signing
+// in: where it is and whether it is up. No endpoint, key, load or counts.
+type publicServerJSON struct {
+	ID          string   `json:"id"`
+	CountryCode string   `json:"country_code"`
+	Country     string   `json:"country"`
+	City        string   `json:"city"`
+	Status      string   `json:"status"`
+	Latitude    *float64 `json:"latitude"`
+	Longitude   *float64 `json:"longitude"`
+}
+
+// publicServersTTL is how long one answer of GET /v1/public/servers is
+// reused, so unauthenticated callers cannot make every request a database
+// query.
+const publicServersTTL = 15 * time.Second
+
+type publicServersCache struct {
+	mu   sync.Mutex
+	at   time.Time
+	body []byte
+}
+
+// publicServers lists the servers that are not disabled, for the website.
+// Any origin may read it (it holds nothing that is not meant to be public).
+func (s *Server) publicServers(w http.ResponseWriter, r *http.Request) {
+	c := &s.public
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	if c.body == nil || now.Sub(c.at) >= publicServersTTL {
+		servers, err := s.st.ListServers(r.Context(), false)
+		if err != nil {
+			s.internal(w, r, err)
+			return
+		}
+		out := make([]publicServerJSON, 0, len(servers))
+		for _, x := range servers {
+			j := publicServerJSON{ID: x.ID, CountryCode: x.CountryCode, Country: x.Country, City: x.City,
+				Status: x.Status(now)}
+			if x.Location != nil {
+				lat, lon := x.Location.Latitude, x.Location.Longitude
+				j.Latitude, j.Longitude = &lat, &lon
+			}
+			out = append(out, j)
+		}
+		body, err := json.Marshal(map[string]any{"servers": out, "updated_at": now.UTC()})
+		if err != nil {
+			s.internal(w, r, err)
+			return
+		}
+		c.body, c.at = append(body, '\n'), now
+	}
+	h := w.Header()
+	h.Set("Access-Control-Allow-Origin", "*")
+	h.Set("Cache-Control", "public, max-age=15")
+	h.Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(c.body)
 }

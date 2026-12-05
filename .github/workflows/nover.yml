@@ -113,6 +113,15 @@ jobs:
           go-version-file: nover/go.mod
           cache-dependency-path: nover/go.sum
       - run: ./scripts/build.sh
+      - name: Website renders (web/render.py)
+        run: |
+          mkdir -p "$RUNNER_TEMP/dl"
+          head -c 1000 /dev/urandom >"$RUNNER_TEMP/dl/NOVER-Setup-0.0.0-x64.exe"
+          python3 -I web/render.py --out "$RUNNER_TEMP/site" --domain example.com \
+            --api https://api.example.com --contact kontakt@example.com --owner "Test Owner" \
+            --downloads "$RUNNER_TEMP/dl"
+          python3 -I web/render.py --out "$RUNNER_TEMP/site-min" --domain example.com --api https://api.example.com
+          bash -n deploy/setup-web.sh
       - uses: actions/upload-artifact@v4
         with:
           name: nover-binaries

@@ -283,7 +283,38 @@ scripts/build-engine.sh
 ./gradlew assembleRelease -Pnover.apiBaseUrl=https://api.example.com
 ```
 
-## 4. Operations
+## 4. Website
+
+`web/` is a static site in Danish: what NOVER does, the live server list
+and map, downloads, questions and answers, and a privacy policy written from
+[SECURITY.md](../SECURITY.md#what-the-nover-service-stores). It sets no
+cookies, loads nothing from third parties, and makes no claim the code does
+not back (no "no-logs", no audit, no invented servers or speeds).
+
+The server list comes from `GET /v1/public/servers` (country, city,
+location and status only), so the API must be a version that has it.
+`deploy/setup-web.sh` renders the pages with `web/render.py` and serves
+them with Caddy and HTTPS:
+
+```sh
+sudo bash setup-web.sh example.com api.example.com contact@example.com
+```
+
+* `example.com` and `www.example.com` need A records to the host; `www`
+  redirects. The site can run on a VPN node (it is static and light) or any
+  other host, but not in the same Caddyfile as the API: the script refuses
+  to overwrite a Caddyfile it did not write.
+* Caddy writes no access log for the site. The headers include a
+  Content-Security-Policy that allows scripts and styles from the site only,
+  and requests only to the API.
+* `NOVER_WEB_OWNER="Name"` names the data controller in the privacy policy.
+  Add it (and company details once there are any) before selling anything.
+* Installers placed in `/opt/nover/downloads` (`NOVER-Setup-*.exe`,
+  `*.apk`) are offered on the download page with size and SHA-256; without
+  them the page says test builds are given on request. Run the script again
+  after any change.
+
+## 5. Operations
 
 * **Backups:** back up the PostgreSQL database. Node private keys live only
   on the nodes; a lost node key means adding the node again with a new key.

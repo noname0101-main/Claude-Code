@@ -476,6 +476,62 @@ func TestServersListAndFavorites(t *testing.T) {
 	}
 }
 
+func TestPublicServers(t *testing.T) {
+	h := newHarness(t, nil)
+	ctx := context.Background()
+	addServer(t, h.st, "fr-gra-1", "FR", "198.51.100.1", true, 40)
+	addServer(t, h.st, "nl-ams-1", "NL", "198.51.100.2", false, 0)
+	dis := netip.MustParseAddr("198.51.100.5")
+	h.st.CreateServer(ctx, store.ServerInput{ID: "us-nyc-1", CountryCode: "US", Country: "US", City: "NYC",
+		Endpoint: "x:1", PublicKey: pubKey(t), ExitIPv4: &dis, AdminStatus: "disabled"}, nil)
+	gra, _ := h.st.ServerByID(ctx, "fr-gra-1")
+	if _, err := h.st.UpdateServer(ctx, store.ServerInput{ID: gra.ID, CountryCode: gra.CountryCode, Country: gra.Country,
+		City: gra.City, Endpoint: gra.Endpoint, PublicKey: gra.PublicKey, ExitIPv4: gra.ExitIPv4, DNS: gra.DNS,
+		AdminStatus: gra.AdminStatus, Location: &store.Location{Latitude: 50.9869, Longitude: 2.1281}}); err != nil {
+		t.Fatal(err)
+	}
+
+	// No sign-in needed; any origin may read it.
+	r := h.do("GET", "/v1/public/servers", "", nil, "Origin", "https://novervpn.example")
+	h.want(r, 200, "")
+	if r.header.Get("Access-Control-Allow-Origin") != "*" || r.header.Get("Cache-Control") != "public, max-age=15" {
+		t.Fatal("headers:", r.header)
+	}
+	// Only location and status: nothing that helps connect or that the
+	// signed-in list keeps for users.
+	for _, k := range []string{"endpoint", "public_key", "load", "recommended", "favorite", "198.51.100"} {
+		if strings.Contains(r.raw, k) {
+			t.Fatalf("public list contains %q: %s", k, r.raw)
+		}
+	}
+	got := map[string]map[string]any{}
+	for _, x := range r.body["servers"].([]any) {
+		m := x.(map[string]any)
+		got[m["id"].(string)] = m
+	}
+	if len(got) != 2 || got["us-nyc-1"] != nil {
+		t.Fatal("disabled server listed or servers missing:", r.raw)
+	}
+	if got["fr-gra-1"]["status"] != "online" || got["fr-gra-1"]["latitude"] != 50.9869 || got["fr-gra-1"]["longitude"] != 2.1281 {
+		t.Fatal("fr-gra-1:", got["fr-gra-1"])
+	}
+	if got["nl-ams-1"]["status"] != "offline" || got["nl-ams-1"]["latitude"] != nil {
+		t.Fatal("nl-ams-1:", got["nl-ams-1"])
+	}
+
+	// The answer is reused for a while, then rebuilt.
+	addServer(t, h.st, "de-fra-1", "DE", "198.51.100.3", true, 10)
+	if r := h.do("GET", "/v1/public/servers", "", nil); strings.Contains(r.raw, "de-fra-1") {
+		t.Fatal("answer not reused:", r.raw)
+	}
+	h.api.public.mu.Lock()
+	h.api.public.at = time.Now().Add(-publicServersTTL)
+	h.api.public.mu.Unlock()
+	if r := h.do("GET", "/v1/public/servers", "", nil); !strings.Contains(r.raw, "de-fra-1") {
+		t.Fatal("answer not rebuilt:", r.raw)
+	}
+}
+
 func TestRecommend(t *testing.T) {
 	l := func(v int) *int { return &v }
 	list := []serverJSON{

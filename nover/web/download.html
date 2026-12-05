@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hent NOVER – Windows og Android</title>
+  <meta name="description" content="Hent NOVER til Windows 10 og 11 eller Android 8.0 og nyere.">
+  <meta name="theme-color" content="#080808">
+  <link rel="canonical" href="https://{{DOMAIN}}/download">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body data-page="download">
+  <a class="skip" href="#indhold">Gå til indhold</a>
+<!--include _header.html-->
+
+  <main id="indhold">
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow"><span class="dot dot-warning"></span>Testudgaver</span>
+        <h1>Hent NOVER.</h1>
+        <p class="lead">NOVER findes til Windows og Android. Appsene er i testfase: de virker, men er endnu ikke prøvet af mange brugere.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid grid-2">
+          <article class="card platform">
+            <div class="platform-head">
+              <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 5.5 10.5 4.5v7h-7Z"/><path d="M12.5 4.2 20.5 3v8.5h-8Z"/><path d="M3.5 12.5h7v7l-7-1Z"/><path d="M12.5 12.5h8V21l-8-1.2Z"/></svg></div>
+              <div><h2>Windows</h2><p>Windows 10 (1809 eller nyere) og Windows 11, 64-bit</p></div>
+            </div>
+<!--if windows-->
+            <div class="actions"><a class="btn btn-primary" href="{{WINDOWS_URL}}" download>Hent til Windows</a></div>
+            <div class="file-meta">
+              <span>{{WINDOWS_NAME}} · {{WINDOWS_SIZE}}</span>
+              <span>SHA-256: <span class="mono">{{WINDOWS_SHA256}}</span></span>
+            </div>
+            <p class="small">Installationsprogrammet er endnu ikke kodesigneret, så Windows viser en advarsel. Vælg <strong>Flere oplysninger</strong> og derefter <strong>Kør alligevel</strong>. Det installerer appen og NOVER-tjenesten, som opretter forbindelsen.</p>
+<!--else windows-->
+            <p class="muted">Testudgaven gives på forespørgsel.<!--if contact--> Skriv til <a href="mailto:{{CONTACT}}?subject=NOVER%20til%20Windows">{{CONTACT}}</a>, så sender vi den.<!--end contact--></p>
+<!--end windows-->
+          </article>
+
+          <article class="card platform">
+            <div class="platform-head">
+              <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="10" rx="2"/><path d="M8 9a4 4 0 0 1 8 0"/><path d="m8 4.5 1.3 2"/><path d="m16 4.5-1.3 2"/><path d="M9.5 12.5h.01M14.5 12.5h.01"/></svg></div>
+              <div><h2>Android</h2><p>Android 8.0 eller nyere, telefon og tablet</p></div>
+            </div>
+<!--if android-->
+            <div class="actions"><a class="btn btn-primary" href="{{ANDROID_URL}}" download>Hent APK</a></div>
+            <div class="file-meta">
+              <span>{{ANDROID_NAME}} · {{ANDROID_SIZE}}</span>
+              <span>SHA-256: <span class="mono">{{ANDROID_SHA256}}</span></span>
+            </div>
+            <p class="small">Appen findes ikke i Google Play endnu. Når du åbner filen, beder Android dig om at tillade installation fra browseren eller filappen. Er en ældre testudgave installeret, så afinstallér den først.</p>
+<!--else android-->
+            <p class="muted">Testudgaven gives på forespørgsel.<!--if contact--> Skriv til <a href="mailto:{{CONTACT}}?subject=NOVER%20til%20Android">{{CONTACT}}</a>, så sender vi den.<!--end contact--></p>
+<!--end android-->
+          </article>
+
+          <article class="card platform is-unavailable">
+            <div class="platform-head">
+              <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg></div>
+              <div><h2>iPhone og iPad</h2><p>Ikke tilgængelig endnu</p></div>
+            </div>
+            <p class="muted">Der er ingen app til iOS eller iPadOS. Vi skriver det her, når der er.</p>
+          </article>
+
+          <article class="card platform is-unavailable">
+            <div class="platform-head">
+              <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="11" rx="1.5"/><path d="M8 19.5h8M12 15.5v4"/></svg></div>
+              <div><h2>Mac og Linux</h2><p>Ingen app endnu</p></div>
+            </div>
+            <p class="muted">Der er ingen app til macOS eller Linux med grafisk brugerflade.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+<!--if download-->
+    <section class="section">
+      <div class="wrap prose">
+        <h2>Tjek, at filen er ægte</h2>
+        <p>SHA-256 er et fingeraftryk af filen. Er det samme som på denne side, er filen ikke ændret undervejs.</p>
+        <p><strong>På Windows:</strong> Åbn PowerShell i mappen med filen og skriv <code>Get-FileHash</code> efterfulgt af filnavnet, fx <code>Get-FileHash .\NOVER-Setup.exe</code>. Sammenlign tallet med SHA-256 ovenfor.</p>
+        <p><strong>På Android:</strong> En filhåndtering med kontrolsum-funktion kan vise det samme tal for APK-filen.</p>
+      </div>
+    </section>
+<!--end download-->
+  </main>
+
+<!--include _footer.html-->
+</body>
+</html>

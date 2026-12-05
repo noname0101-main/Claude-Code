@@ -49,6 +49,8 @@ type Server struct {
 	ctx   context.Context
 	stop  context.CancelFunc
 	check *checkCache
+	// The last answer of GET /v1/public/servers.
+	public publicServersCache
 }
 
 // New creates the API server.
@@ -100,6 +102,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/health", s.health)
 	mux.HandleFunc("GET /v1/connection/check", s.connectionCheck)
+	mux.HandleFunc("GET /v1/public/servers", s.publicServers)
 
 	mux.HandleFunc("POST /v1/auth/register", s.register)
 	mux.HandleFunc("POST /v1/auth/login", s.login)

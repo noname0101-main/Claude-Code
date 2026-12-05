@@ -201,6 +201,20 @@ system routes; on desktop the kill switch blocks those.
   Development builds say so in the app and accept plain HTTP only to
   loopback and private addresses.
 
+### Public server list and website
+
+`GET /v1/public/servers` needs no sign-in and answers any origin
+(`Access-Control-Allow-Origin: *`), so the website can show the real server
+list. It returns only each enabled server's id, country, city, status and
+map coordinates: never its endpoint, public key, load or traffic. The
+response is cached for 15 seconds, so repeated requests do not reach the
+database.
+
+The website (`web/`, served by `deploy/setup-web.sh`) is static. It sets no
+cookies, loads nothing from other origins, and its Content-Security-Policy
+allows scripts, styles and images only from itself and connections only to
+the API. Its Caddy site writes no access log.
+
 ### Admin dashboard
 
 The dashboard listens on `127.0.0.1` by default and is meant to be reached
