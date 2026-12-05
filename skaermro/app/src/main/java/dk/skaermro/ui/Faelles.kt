@@ -379,12 +379,15 @@ fun StorKnap(
     enabled: Boolean = true,
     arbejder: Boolean = false,
     ikon: ImageVector? = null,
+    /** En knap i en svagere farve, til valg nummer to og tre. */
+    tonal: Boolean = false,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled && !arbejder,
         modifier = modifier.fillMaxWidth().height(56.dp),
         shape = RoundedCornerShape(28.dp),
+        colors = if (tonal) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
     ) {
         if (arbejder) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)

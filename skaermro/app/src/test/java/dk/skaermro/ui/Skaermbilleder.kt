@@ -39,6 +39,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dk.skaermro.foraelder.Bruger
 import dk.skaermro.foraelder.Parring
+import dk.skaermro.foraelder.SmsVenter
 import dk.skaermro.logik.AppValg
 import dk.skaermro.logik.Grund
 import dk.skaermro.model.AppBrug
@@ -139,7 +140,7 @@ class Skaermbilleder {
     private val familie = Familie(
         "f", "Familien Jensen", listOf("far", "mor"),
         mapOf("far" to "Jonas Jensen", "mor" to "Sara Jensen"),
-        listOf("mormor.hansen@gmail.com"),
+        listOf("mormor.hansen@gmail.com", "+4522334455"),
     )
 
     private val haendelser = listOf(
@@ -266,6 +267,47 @@ class Skaermbilleder {
             )
         }
         gem("08-indstillinger")
+    }
+
+    @Test
+    fun login() {
+        vis { LoginSkaerm("familien-jensen", false, null, null, null, LoginHandlinger(), onGlem = null) }
+        gem("14-login")
+    }
+
+    @Test
+    fun loginEmail() {
+        vis { LoginSkaerm("familien-jensen", false, null, null, null, LoginHandlinger(), onGlem = null, start = LoginSide.EMAIL) }
+        gem("15-login-email")
+    }
+
+    @Test
+    fun loginTelefon() {
+        vis { LoginSkaerm("familien-jensen", false, null, null, null, LoginHandlinger(), onGlem = null, start = LoginSide.TELEFON) }
+        gem("16-login-telefon")
+    }
+
+    @Test
+    fun loginSmsKode() {
+        vis {
+            LoginSkaerm(
+                "familien-jensen", false, null, null, SmsVenter("+4512345678", sendt = true), LoginHandlinger(),
+                onGlem = null,
+            )
+        }
+        gem("17-login-sms-kode")
+    }
+
+    @Test
+    fun bekraeftEmail() {
+        vis {
+            FamilieStartSkaerm(
+                // Invitationer kan først ses, når e-mailen er bekræftet.
+                Bruger("mor", "Sara Jensen", "sara.jensen@outlook.dk", emailBekraeftet = false),
+                emptyList(), false, null, {}, {}, {}, {},
+            )
+        }
+        gem("18-familie-bekraeft-email")
     }
 
     // ---------------- Barnets telefon ----------------

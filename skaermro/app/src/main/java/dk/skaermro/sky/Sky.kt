@@ -23,6 +23,7 @@ import dk.skaermro.opsaetning.FirebaseKonfig
 import dk.skaermro.opsaetning.KonfigFejl
 import dk.skaermro.opsaetning.Lager
 import dk.skaermro.opsaetning.QrIndhold
+import dk.skaermro.opsaetning.aktuelKonfig
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -41,7 +42,7 @@ object Sky {
 
     /** Starter Firebase med familiens opsætning. Returnerer false, hvis der ingen opsætning er endnu. */
     fun start(context: Context): Boolean {
-        val konfig = Lager(context).konfig ?: return false
+        val konfig = aktuelKonfig(context) ?: return false
         start(context, konfig)
         return true
     }
@@ -88,10 +89,26 @@ object Sky {
             .documents.map { familieFra(it.id, it.data ?: emptyMap()) }
     }
 
+    /**
+     * De adresser, en invitation til brugeren kan stå på: en bekræftet e-mail og
+     * et telefonnummer. En e-mail, der ikke er bekræftet, tæller ikke (se reglerne).
+     */
+    fun mineAdresser(): List<String> {
+        val b = bruger ?: return emptyList()
+        return listOfNotNull(b.email?.lowercase()?.takeIf { b.isEmailVerified }, b.phoneNumber?.takeIf { it.isNotBlank() })
+    }
+
+    /** Navnet, de andre forældre ser. */
+    fun visningsnavn(): String {
+        val b = bruger ?: return "Forælder"
+        return b.displayName?.takeIf { it.isNotBlank() } ?: b.email ?: b.phoneNumber ?: "Forælder"
+    }
+
     suspend fun invitationer(): List<Familie> {
-        val email = bruger?.email ?: return emptyList()
-        return db.collection("familier").whereArrayContains("inviterede", email).get().await()
-            .documents.map { familieFra(it.id, it.data ?: emptyMap()) }
+        // Én forespørgsel pr. adresse, så sikkerhedsreglerne kan se, at de er lovlige.
+        return mineAdresser().flatMap { adresse ->
+            db.collection("familier").whereArrayContains("inviterede", adresse).get().await().documents
+        }.distinctBy { it.id }.map { familieFra(it.id, it.data ?: emptyMap()) }
     }
 
     suspend fun opretFamilie(navn: String): String {
@@ -101,7 +118,7 @@ object Sky {
             mapOf(
                 "navn" to navn,
                 "foraeldre" to listOf(b.uid),
-                "foraeldreNavne" to mapOf(b.uid to (b.displayName ?: b.email ?: "Forælder")),
+                "foraeldreNavne" to mapOf(b.uid to visningsnavn().take(60)),
                 "inviterede" to emptyList<String>(),
                 "oprettet" to System.currentTimeMillis(),
             ),
@@ -114,8 +131,8 @@ object Sky {
         familie(fid).update(
             mapOf(
                 "foraeldre" to FieldValue.arrayUnion(b.uid),
-                "inviterede" to FieldValue.arrayRemove(b.email),
-                "foraeldreNavne.${b.uid}" to (b.displayName ?: b.email ?: "Forælder"),
+                "inviterede" to FieldValue.arrayRemove(*mineAdresser().toTypedArray()),
+                "foraeldreNavne.${b.uid}" to visningsnavn().take(60),
             ),
         ).await()
     }

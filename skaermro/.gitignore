@@ -7,3 +7,5 @@ local.properties
 captures/
 # Din egen signeringsnøgle. Den skal holdes hemmelig, så den kommer aldrig i git.
 app/noegle/
+# Firebase-opsætningen til familiens eget projekt. Hentes med Firebase CLI (se README).
+app/google-services.json

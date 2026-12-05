@@ -21,6 +21,9 @@ const far = () => db(FAR, google(FAR, 'far@gmail.com'));
 const mor = () => db(MOR, google(MOR, 'mor@gmail.com'));
 const fremmed = () => db(FREMMED, google(FREMMED, 'fremmed@gmail.com'));
 const telefon = (uid = ENHED) => db(uid, { firebase: { sign_in_provider: 'anonymous' } });
+// Forældre, der logger ind med e-mail og adgangskode eller med telefonnummer.
+const medEmail = (uid, email, email_verified = true) => db(uid, { firebase: { sign_in_provider: 'password' }, email, email_verified });
+const medTelefon = (uid, phone_number) => db(uid, { firebase: { sign_in_provider: 'phone' }, phone_number });
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -64,7 +67,7 @@ test('en fremmed kan hverken se familien eller barnet', async () => {
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'familier/f1/boern/emma')));
 });
 
-test('man kan kun oprette en familie med sig selv som forælder og kun med Google', async () => {
+test('man kan kun oprette en familie med sig selv som forælder og ikke anonymt', async () => {
   await assertSucceeds(setDoc(doc(fremmed(), 'familier/f2'), { navn: 'Min', foraeldre: [FREMMED], inviterede: [], oprettet: NU }));
   await assertFails(setDoc(doc(fremmed(), 'familier/f3'), { navn: 'Snyd', foraeldre: [FREMMED, FAR], inviterede: [], oprettet: NU }));
   await assertFails(setDoc(doc(telefon(), 'familier/f4'), { navn: 'Anonym', foraeldre: [ENHED], inviterede: [], oprettet: NU }));
@@ -158,4 +161,49 @@ test('en inviteret kan ikke smide den anden forælder ud eller invitere sig selv
 
 test('familien kan ikke stå uden forældre', async () => {
   await assertFails(updateDoc(doc(far(), 'familier/f1'), { foraeldre: [] }));
+});
+
+test('forældre kan også logge ind med e-mail og adgangskode eller telefonnummer', async () => {
+  const opret = (d, id, uid) => setDoc(doc(d, 'familier/' + id), { navn: 'Min', foraeldre: [uid], inviterede: [], oprettet: NU });
+  await assertSucceeds(opret(medEmail('e-uid', 'e@eksempel.dk'), 'fe', 'e-uid'));
+  await assertSucceeds(opret(medTelefon('t-uid', '+4512345678'), 'ft', 't-uid'));
+  await assertSucceeds(getDoc(doc(medTelefon('t-uid', '+4512345678'), 'familier/ft')));
+  // En anonym bruger er altid et barns telefon, også selv om den har et telefonnummer.
+  await assertFails(opret(db('a-uid', { firebase: { sign_in_provider: 'anonymous' }, phone_number: '+4512345678' }), 'fa', 'a-uid'));
+  // Andre måder at logge ind på tæller ikke som forældre.
+  await assertFails(opret(db('c-uid', { firebase: { sign_in_provider: 'custom' }, email: 'c@x.dk', email_verified: true }), 'fc', 'c-uid'));
+});
+
+test('en invitation med telefonnummer kan kun bruges af den med nummeret', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'familier/f1'), { inviterede: ['mor@gmail.com', '+4511223344'] });
+  });
+  const bedstemor = () => medTelefon('bm-uid', '+4511223344');
+  const andenTelefon = () => medTelefon('x-uid', '+4599999999');
+  await assertSucceeds(getDocs(query(collection(bedstemor(), 'familier'), where('inviterede', 'array-contains', '+4511223344'))));
+  await assertFails(getDoc(doc(andenTelefon(), 'familier/f1')));
+  await assertFails(updateDoc(doc(andenTelefon(), 'familier/f1'), { foraeldre: [FAR, 'x-uid'], inviterede: ['mor@gmail.com'] }));
+  // Hun må ikke fjerne de andres invitationer …
+  await assertFails(updateDoc(doc(bedstemor(), 'familier/f1'), { foraeldre: [FAR, 'bm-uid'], inviterede: [] }));
+  // … kun sin egen.
+  await assertSucceeds(updateDoc(doc(bedstemor(), 'familier/f1'), {
+    foraeldre: [FAR, 'bm-uid'], inviterede: ['mor@gmail.com'], foraeldreNavne: { [FAR]: 'Far', 'bm-uid': 'Mormor' },
+  }));
+  await assertSucceeds(getDoc(doc(bedstemor(), 'familier/f1/boern/emma')));
+});
+
+test('en invitation med e-mail kræver, at e-mailen er bekræftet', async () => {
+  const ubekraeftet = () => medEmail(MOR, 'mor@gmail.com', false);
+  await assertFails(getDoc(doc(ubekraeftet(), 'familier/f1')));
+  await assertFails(updateDoc(doc(ubekraeftet(), 'familier/f1'), { foraeldre: [FAR, MOR], inviterede: [] }));
+  await assertSucceeds(updateDoc(doc(medEmail(MOR, 'mor@gmail.com'), 'familier/f1'), { foraeldre: [FAR, MOR], inviterede: [] }));
+});
+
+test('familiens dokument skal have den rigtige form', async () => {
+  await assertFails(updateDoc(doc(far(), 'familier/f1'), { navn: 'x'.repeat(61) }));
+  await assertFails(updateDoc(doc(far(), 'familier/f1'), { navn: '' }));
+  await assertFails(updateDoc(doc(far(), 'familier/f1'), { inviterede: Array.from({ length: 11 }, (_, i) => `p${i}@x.dk`) }));
+  await assertFails(updateDoc(doc(far(), 'familier/f1'), { oprettet: 1 }));
+  await assertFails(updateDoc(doc(far(), 'familier/f1'), { ekstra: true }));
+  await assertSucceeds(updateDoc(doc(far(), 'familier/f1'), { navn: 'Familien Hansen', inviterede: ['mor@gmail.com', '+4511223344'] }));
 });

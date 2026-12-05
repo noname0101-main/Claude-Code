@@ -4,13 +4,29 @@ rules_version = '2';
 // Firestore Database → Regler (Rules) i Firebase-konsollen, og tryk Udgiv (Publish).
 //
 // Kort fortalt:
-// - Kun forældre, der er logget ind med Google, kan se og ændre familiens data.
-// - Et barns telefon kan kun se sit eget dokument og kun sende status, apps,
-//   placering og hændelser. Den kan ikke ændre reglerne.
+// - Forældre logger ind med Google, e-mail og adgangskode eller telefonnummer.
+//   Kun familiens forældre kan se og ændre familiens data.
+// - Et barns telefon logger ind anonymt. Den kan kun se sit eget dokument og kun
+//   sende status, apps, placering og hændelser. Den kan ikke ændre reglerne.
 // - En telefon bliver barnets ved at vise den hemmelige kode fra QR-koden,
 //   inden den udløber (30 minutter).
-// - En forælder kan invitere den anden forælder med dennes Gmail-adresse.
+// - En forælder kan invitere den anden forælder med en e-mailadresse eller et
+//   telefonnummer. En e-mail skal være bekræftet, før invitationen kan bruges.
 // - Børnenes telefoner kan sende appernes logoer, som kun forældrene kan se.
+//
+// Datamodel (det, reglerne går ud fra):
+//
+// familier/{fid}
+//   navn: string (1–60 tegn)
+//   foraeldre: list<string> (1–10 uid'er) – kun dem her har adgang
+//   foraeldreNavne: map uid → navn (højst 10)
+//   inviterede: list<string> (højst 10) – e-mails med små bogstaver eller
+//     telefonnumre som +4512345678
+//   oprettet: int (millisekunder), ændres ikke
+// familier/{fid}/ikoner/{pakke}: billede (bytes, højst 32 KB), tid (int), barn (string)
+// familier/{fid}/boern/{bid}: navn, emoji, regler, status, apps, placering, enhed,
+//   enhedUid (barnets telefons anonyme uid eller null), parring {kode, udloeber}, parringsbevis
+// familier/{fid}/boern/{bid}/haendelser/{hid}: type, tekst (højst 500 tegn), tid (int)
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -19,17 +35,47 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function medGoogle() {
-      return loggetInd() && request.auth.token.firebase.sign_in_provider == 'google.com';
+    // En voksen er logget ind med Google, e-mail og adgangskode eller telefonnummer.
+    // Anonyme brugere er altid børnenes telefoner og kan aldrig være forældre.
+    function erVoksen() {
+      return loggetInd()
+        && request.auth.token.firebase.sign_in_provider in ['google.com', 'password', 'phone'];
     }
 
     function bekraeftetEmail() {
-      return medGoogle() && request.auth.token.email_verified == true;
+      return erVoksen()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', null) is string;
+    }
+
+    function harTelefon() {
+      return erVoksen() && request.auth.token.get('phone_number', null) is string;
+    }
+
+    // Brugerens egne adresser, som en invitation kan stå på.
+    function mineAdresser() {
+      return (bekraeftetEmail() ? [request.auth.token.email] : [])
+        .concat(harTelefon() ? [request.auth.token.phone_number] : []);
+    }
+
+    function erInviteret(data) {
+      return (bekraeftetEmail() && request.auth.token.email in data.inviterede)
+        || (harTelefon() && request.auth.token.phone_number in data.inviterede);
     }
 
     function erForaelder(fid) {
-      return medGoogle()
+      return erVoksen()
         && request.auth.uid in get(/databases/$(database)/documents/familier/$(fid)).data.foraeldre;
+    }
+
+    // Familiens dokument skal altid se sådan ud, både når det oprettes og ændres.
+    function erGyldigFamilie(d) {
+      return d.keys().hasOnly(['navn', 'foraeldre', 'foraeldreNavne', 'inviterede', 'oprettet'])
+        && d.navn is string && d.navn.size() > 0 && d.navn.size() <= 60
+        && d.foraeldre is list && d.foraeldre.size() > 0 && d.foraeldre.size() <= 10
+        && d.get('inviterede', []) is list && d.get('inviterede', []).size() <= 10
+        && d.get('foraeldreNavne', {}) is map && d.get('foraeldreNavne', {}).size() <= 10
+        && (!('oprettet' in d) || d.oprettet is int);
     }
 
     function aendrerKun(felter) {
@@ -37,35 +83,33 @@ service cloud.firestore {
     }
 
     match /familier/{fid} {
-      allow read: if medGoogle() && (
+      allow read: if erVoksen() && (
         request.auth.uid in resource.data.foraeldre
-        || (bekraeftetEmail() && request.auth.token.email in resource.data.inviterede)
+        || erInviteret(resource.data)
       );
 
       // En forælder opretter en familie med sig selv som eneste forælder.
-      allow create: if medGoogle()
-        && request.resource.data.keys().hasOnly(['navn', 'foraeldre', 'foraeldreNavne', 'inviterede', 'oprettet'])
-        && request.resource.data.foraeldre == [request.auth.uid]
-        && request.resource.data.navn is string
-        && request.resource.data.inviterede is list;
+      allow create: if erVoksen()
+        && erGyldigFamilie(request.resource.data)
+        && request.resource.data.foraeldre == [request.auth.uid];
 
-      allow update: if medGoogle() && (
-        // Forældre kan ændre navn og invitationer, men familien skal altid have en forælder.
+      allow update: if erVoksen() && erGyldigFamilie(request.resource.data) && (
+        // Forældre kan ændre navn og invitationer, men familien skal altid have en forælder,
+        // og oprettelsestidspunktet ændres ikke.
         (request.auth.uid in resource.data.foraeldre
-          && request.resource.data.keys().hasOnly(['navn', 'foraeldre', 'foraeldreNavne', 'inviterede', 'oprettet'])
-          && request.resource.data.foraeldre.size() > 0)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['oprettet']))
         ||
-        // En inviteret forælder tager imod invitationen: tilføjer sig selv og fjerner sin e-mail.
-        (bekraeftetEmail()
-          && request.auth.token.email in resource.data.inviterede
+        // En inviteret forælder tager imod invitationen: tilføjer sig selv og fjerner
+        // kun sine egne adresser (e-mail og/eller telefonnummer) fra invitationerne.
+        (erInviteret(resource.data)
           && !(request.auth.uid in resource.data.foraeldre)
           && aendrerKun(['foraeldre', 'inviterede', 'foraeldreNavne'])
           && request.resource.data.foraeldre == resource.data.foraeldre.concat([request.auth.uid])
-          && request.resource.data.inviterede == resource.data.inviterede.removeAll([request.auth.token.email])
+          && request.resource.data.inviterede == resource.data.inviterede.removeAll(mineAdresser())
           && request.resource.data.get('foraeldreNavne', {}).diff(resource.data.get('foraeldreNavne', {})).affectedKeys().hasOnly([request.auth.uid]))
       );
 
-      allow delete: if medGoogle() && request.auth.uid in resource.data.foraeldre;
+      allow delete: if erVoksen() && request.auth.uid in resource.data.foraeldre;
 
       // Appernes logoer. De sendes af børnenes telefoner og deles i familien.
       match /ikoner/{pakke} {

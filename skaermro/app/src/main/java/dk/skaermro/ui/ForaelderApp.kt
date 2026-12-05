@@ -39,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dk.skaermro.foraelder.ForaelderVM
 import dk.skaermro.foraelder.appensSha1
 import dk.skaermro.model.Placering
+import dk.skaermro.opsaetning.indbyggetKonfig
 import kotlinx.coroutines.delay
 
 /** Forælderens app: opsætning → login → familie → børn. */
@@ -86,22 +87,55 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, vm: ForaelderVM) {
         return
     }
 
+    // Er projektet bygget ind i appen, er der ikke noget at glemme.
+    val indbygget = remember { indbyggetKonfig(ctx) }
+    val onGlem: (() -> Unit)? = if (konfig == indbygget) null else ({ vm.glemOpsaetning() })
+
     val bruger = t.bruger
     if (bruger == null) {
-        LoginSkaerm(konfig.projektId, t.arbejder, t.fejl, onLogInd = { vm.logInd(ctx) }, onLukFejl = vm::lukFejl, onGlem = vm::glemOpsaetning)
+        BackHandler(enabled = t.sms == null, onBack = onTilbage)
+        LoginSkaerm(
+            projekt = konfig.projektId,
+            arbejder = t.arbejder,
+            fejl = t.fejl,
+            besked = t.besked,
+            sms = t.sms,
+            h = remember(vm) {
+                LoginHandlinger(
+                    google = { vm.logInd(ctx) },
+                    emailLogInd = vm::logIndEmail,
+                    emailOpret = vm::opretEmail,
+                    glemtAdgangskode = vm::nulstilAdgangskode,
+                    sendSms = { nummer, navn -> vm.sendSms(ctx, nummer, navn) },
+                    bekraeftSms = vm::bekraeftSms,
+                    gensendSms = { vm.gensendSms(ctx) },
+                    annullerSms = vm::annullerSms,
+                    lukFejl = vm::lukFejl,
+                    lukBesked = vm::lukBesked,
+                )
+            },
+            onGlem = onGlem,
+        )
         return
     }
 
     val familie = t.familie
     if (familie == null) {
         if (!t.hentet) {
-            if (t.fejl != null) {
-                LoginSkaerm(konfig.projektId, t.arbejder, t.fejl, onLogInd = { vm.hentFamilie() }, onLukFejl = vm::lukFejl, onGlem = vm::glemOpsaetning)
+            val fejl = t.fejl
+            if (fejl != null) {
+                IndlaesFejlSkaerm(fejl, t.arbejder, onProevIgen = { vm.hentFamilie() }, onLogUd = { vm.logUd() })
             } else {
                 Indlaeser()
             }
         } else {
-            FamilieStartSkaerm(bruger, t.invitationer, t.arbejder, t.fejl, vm::opretFamilie, vm::tagImod, vm::lukFejl, vm::logUd)
+            FamilieStartSkaerm(
+                bruger, t.invitationer, t.arbejder, t.fejl, vm::opretFamilie, vm::tagImod, vm::lukFejl, vm::logUd,
+                besked = t.besked,
+                onLukBesked = vm::lukBesked,
+                onTjekEmail = vm::tjekEmail,
+                onSendIgen = vm::sendBekraeftelseIgen,
+            )
         }
         return
     }
@@ -157,7 +191,7 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, vm: ForaelderVM) {
                     onFjernInvitation = vm::fjernInvitation,
                     onKopierRegler = { kopierRegler(ctx) },
                     onLogUd = vm::logUd,
-                    onGlem = vm::glemOpsaetning,
+                    onGlem = onGlem,
                     onLukFejl = vm::lukFejl,
                     onTilbage = { skaerm = "boern" },
                 )

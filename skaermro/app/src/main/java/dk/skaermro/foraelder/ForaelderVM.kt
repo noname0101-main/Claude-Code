@@ -1,10 +1,14 @@
 package dk.skaermro.foraelder
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.PhoneAuthProvider
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -18,9 +22,18 @@ import dk.skaermro.opsaetning.KonfigFejl
 import dk.skaermro.opsaetning.Lager
 import dk.skaermro.opsaetning.QrIndhold
 import dk.skaermro.opsaetning.Rolle
+import dk.skaermro.opsaetning.aktuelKonfig
+import dk.skaermro.opsaetning.indbyggetKonfig
 import dk.skaermro.opsaetning.laesGoogleServices
+import dk.skaermro.logik.erEmail
+import dk.skaermro.logik.invitationsadresse
+import dk.skaermro.logik.normaliserTelefon
+import dk.skaermro.sky.EmailLogin
 import dk.skaermro.sky.GoogleLogin
+import dk.skaermro.sky.LoginFejl
 import dk.skaermro.sky.Sky
+import dk.skaermro.sky.TelefonLogin
+import dk.skaermro.sky.saetNavn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,7 +46,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-data class Bruger(val uid: String, val navn: String, val email: String?)
+data class Bruger(
+    val uid: String,
+    val navn: String,
+    val email: String?,
+    val telefon: String? = null,
+    /** Er e-mailen bekræftet? Google-konti er altid bekræftede. */
+    val emailBekraeftet: Boolean = true,
+)
+
+/** Login med telefonnummer: SMS'en er sendt (eller ved at blive det) til [nummer]. */
+data class SmsVenter(val nummer: String, val sendt: Boolean = false)
 
 /** En QR-kode, der venter på at blive scannet af barnets telefon. */
 data class Parring(val barnId: String, val navn: String, val qr: String, val udloeber: Long)
@@ -48,12 +71,15 @@ data class ForaelderTilstand(
     val boern: List<Barn> = emptyList(),
     val arbejder: Boolean = false,
     val fejl: String? = null,
+    /** En god nyhed, fx at en mail er sendt. */
+    val besked: String? = null,
+    val sms: SmsVenter? = null,
 )
 
 class ForaelderVM(app: Application) : AndroidViewModel(app) {
 
     private val lager = Lager(app)
-    private val _t = MutableStateFlow(ForaelderTilstand(konfig = lager.konfig))
+    private val _t = MutableStateFlow(ForaelderTilstand(konfig = aktuelKonfig(app)))
     val tilstand: StateFlow<ForaelderTilstand> = _t.asStateFlow()
 
     private val _haendelser = MutableStateFlow<List<Haendelse>>(emptyList())
@@ -68,13 +94,15 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
     init {
         if (Sky.start(app)) {
             Sky.bruger?.takeIf { !it.isAnonymous }?.let { b ->
-                _t.update { it.copy(bruger = Bruger(b.uid, b.displayName ?: b.email ?: "Forælder", b.email)) }
+                _t.update { it.copy(bruger = brugerFra(b)) }
                 hentFamilie()
             }
         }
     }
 
     fun lukFejl() = _t.update { it.copy(fejl = null) }
+
+    fun lukBesked() = _t.update { it.copy(besked = null) }
 
     // ---------------- Opsætning ----------------
 
@@ -103,7 +131,7 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
     }
 
     /** QR-koden, den anden forælder kan scanne for at få samme opsætning. */
-    fun konfigQr(): String? = lager.konfig?.let { QrIndhold(konfig = it).tilTekst() }
+    fun konfigQr(): String? = aktuelKonfig(getApplication())?.let { QrIndhold(konfig = it).tilTekst() }
 
     // ---------------- Login ----------------
 
@@ -115,10 +143,132 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
         )
         Sky.start(getApplication(), konfig)
         if (!GoogleLogin.logInd(aktivitet, klient)) return@udfoer
-        val b = Sky.bruger ?: return@udfoer
-        _t.update { it.copy(bruger = Bruger(b.uid, b.displayName ?: b.email ?: "Forælder", b.email)) }
+        efterLogin()
+    }
+
+    fun logIndEmail(email: String, adgangskode: String) = udfoer {
+        startSky()
+        if (!erEmail(email)) throw LoginFejl("Det ligner ikke en e-mailadresse.")
+        if (adgangskode.isEmpty()) throw LoginFejl("Skriv din adgangskode.")
+        EmailLogin.logInd(email, adgangskode)
+        efterLogin()
+    }
+
+    fun opretEmail(navn: String, email: String, adgangskode: String) = udfoer {
+        startSky()
+        if (navn.isBlank()) throw LoginFejl("Skriv dit navn, så den anden forælder kan se, hvem du er.")
+        if (!erEmail(email)) throw LoginFejl("Det ligner ikke en e-mailadresse.")
+        if (adgangskode.length < 6) throw LoginFejl("Adgangskoden skal have mindst 6 tegn.")
+        EmailLogin.opret(navn, email, adgangskode)
+        efterLogin()
+        _t.update { it.copy(besked = "Vi har sendt en mail til ${email.trim()}. Tryk på linket i den for at bekræfte din e-mail.") }
+    }
+
+    fun nulstilAdgangskode(email: String) = udfoer {
+        startSky()
+        if (!erEmail(email)) throw LoginFejl("Skriv din e-mail først, så sender vi et link til en ny adgangskode.")
+        EmailLogin.nulstil(email)
+        _t.update { it.copy(besked = "Vi har sendt et link til en ny adgangskode til ${email.trim()}.") }
+    }
+
+    fun sendBekraeftelseIgen() = udfoer {
+        EmailLogin.sendBekraeftelse()
+        _t.update { it.copy(besked = "Mailen er sendt igen til ${it.bruger?.email.orEmpty()}.") }
+    }
+
+    /** Forælderen har trykket på linket i mailen. */
+    fun tjekEmail() = udfoer {
+        if (EmailLogin.erBekraeftet()) {
+            Sky.bruger?.let { b -> _t.update { it.copy(bruger = brugerFra(b), besked = "Din e-mail er bekræftet.") } }
+            hentFamilie()
+        } else {
+            _t.update { it.copy(besked = "E-mailen er ikke bekræftet endnu. Tryk på linket i mailen fra Firebase.") }
+        }
+    }
+
+    // ---------------- Login med telefonnummer ----------------
+
+    private var smsId: String? = null
+    private var gensend: PhoneAuthProvider.ForceResendingToken? = null
+    private var smsNavn: String? = null
+
+    fun sendSms(ctx: Context, nummer: String, navn: String) {
+        val n = normaliserTelefon(nummer)
+        if (n == null) {
+            _t.update { it.copy(fejl = "Det ligner ikke et telefonnummer. Skriv fx 12 34 56 78.") }
+            return
+        }
+        smsNavn = navn
+        sendSms(ctx, n, gensend = null)
+    }
+
+    fun gensendSms(ctx: Context) {
+        val n = _t.value.sms?.nummer ?: return
+        sendSms(ctx, n, gensend)
+    }
+
+    private fun sendSms(ctx: Context, nummer: String, gensend: PhoneAuthProvider.ForceResendingToken?) {
+        val aktivitet = ctx.findActivity() ?: return
+        runCatching { startSky() }.onFailure { e -> _t.update { it.copy(fejl = fejltekst(e)) }; return }
+        _t.update { it.copy(arbejder = true, fejl = null, besked = null, sms = SmsVenter(nummer, sendt = it.sms?.sendt == true)) }
+        TelefonLogin.sendKode(aktivitet, nummer, gensend) { svar ->
+            when (svar) {
+                is TelefonLogin.Svar.KodeSendt -> {
+                    smsId = svar.id
+                    this.gensend = svar.gensend
+                    _t.update { it.copy(arbejder = false, sms = SmsVenter(nummer, sendt = true)) }
+                }
+                is TelefonLogin.Svar.Bekraeftet -> udfoer { TelefonLogin.logInd(svar.bevis); efterSms() }
+                is TelefonLogin.Svar.Fejl -> _t.update { it.copy(arbejder = false, fejl = svar.fejl.message, sms = it.sms?.takeIf { s -> s.sendt }) }
+            }
+        }
+    }
+
+    fun bekraeftSms(kode: String) = udfoer {
+        val id = smsId ?: throw LoginFejl("Tryk Send kode først.")
+        if (kode.trim().length < 6) throw LoginFejl("Koden har 6 cifre.")
+        TelefonLogin.bekraeft(id, kode)
+        efterSms()
+    }
+
+    fun annullerSms() {
+        smsId = null
+        gensend = null
+        _t.update { it.copy(sms = null, fejl = null) }
+    }
+
+    private suspend fun efterSms() {
+        saetNavn(smsNavn)
+        smsId = null
+        gensend = null
+        _t.update { it.copy(sms = null) }
+        efterLogin()
+    }
+
+    // ---------------- Fælles for alle login ----------------
+
+    private fun startSky() {
+        _t.value.konfig?.let { Sky.start(getApplication(), it) } ?: throw KonfigFejl("Appen mangler Firebase-opsætningen.")
+    }
+
+    /** Husker, at det er forælderens telefon, og henter familien. */
+    private fun efterLogin() {
+        val b = Sky.bruger ?: return
+        if (lager.rolle != Rolle.FORAELDER) {
+            lager.rolle = Rolle.FORAELDER
+            HaendelsesArbejder.planlaeg(getApplication())
+        }
+        _t.update { it.copy(bruger = brugerFra(b)) }
         hentFamilie()
     }
+
+    private fun brugerFra(b: FirebaseUser) = Bruger(
+        uid = b.uid,
+        navn = Sky.visningsnavn(),
+        email = b.email,
+        telefon = b.phoneNumber?.takeIf { it.isNotBlank() },
+        emailBekraeftet = b.email == null || b.isEmailVerified,
+    )
 
     fun logUd() = udfoer {
         stopLyttere()
@@ -132,7 +282,7 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
         if (Sky.erStartet) GoogleLogin.logUd(getApplication())
         HaendelsesArbejder.stop(getApplication())
         lager.glemAlt()
-        _t.value = ForaelderTilstand()
+        _t.value = ForaelderTilstand(konfig = indbyggetKonfig(getApplication()))
     }
 
     // ---------------- Familien ----------------
@@ -176,11 +326,10 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
         hentFamilie()
     }
 
-    fun inviter(email: String) = udfoer {
+    fun inviter(adresse: String) = udfoer {
         val fid = _t.value.familie?.id ?: return@udfoer
-        val e = email.trim().lowercase()
-        if (!Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(e)) throw KonfigFejl("Det ligner ikke en e-mailadresse.")
-        Sky.inviter(fid, e)
+        val a = invitationsadresse(adresse) ?: throw KonfigFejl("Skriv en e-mailadresse eller et telefonnummer, fx 12 34 56 78.")
+        Sky.inviter(fid, a)
     }
 
     fun fjernInvitation(email: String) = udfoer {
@@ -277,7 +426,7 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
 
 /** Gør Firebases fejl forståelige. */
 fun fejltekst(e: Throwable): String = when {
-    e is KonfigFejl || e is GoogleLogin.LoginFejl -> e.message ?: "Der skete en fejl."
+    e is KonfigFejl || e is LoginFejl -> e.message ?: "Der skete en fejl."
     e is FirebaseFirestoreException -> when (e.code) {
         FirebaseFirestoreException.Code.PERMISSION_DENIED ->
             "Firebase afviste adgang. Har du indsat sikkerhedsreglerne fra vejledningen under Firestore → Regler?"
@@ -292,4 +441,10 @@ fun fejltekst(e: Throwable): String = when {
     }
     e.javaClass.simpleName.contains("MlKit") -> "QR-scanneren virker ikke på denne telefon: ${e.message}"
     else -> "Det gik ikke: ${e.message ?: e.javaClass.simpleName}"
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

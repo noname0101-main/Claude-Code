@@ -17,8 +17,6 @@ import kotlinx.coroutines.tasks.await
 /** Forældre logger ind med deres Google-konto. Firebase bruger det samme login. */
 object GoogleLogin {
 
-    class LoginFejl(besked: String) : Exception(besked)
-
     /**
      * Viser Googles login-vindue og logger ind i Firebase.
      * [context] skal være en Activity, fordi vinduet vises oven på den.

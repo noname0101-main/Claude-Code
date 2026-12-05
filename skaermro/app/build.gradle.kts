@@ -7,6 +7,14 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// Familiens Firebase-projekt. google-services.json hentes med
+//   npx -y firebase-tools@latest apps:sdkconfig ANDROID <app-id> --project <projekt>
+// og lægges i app/. Den er ikke i git. Uden filen vælger forælderen den i appen,
+// og barnets telefon får opsætningen fra QR-koden, ligesom før.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Din egen signeringsnøgle (se README). Findes den ikke, bruges Androids debug-nøgle.
 val noegleFil = file("noegle/noegle.properties")
 val noegle = Properties().apply { if (noegleFil.exists()) noegleFil.inputStream().use { load(it) } }
@@ -21,8 +29,8 @@ android {
         applicationId = "dk.skaermro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     signingConfigs {

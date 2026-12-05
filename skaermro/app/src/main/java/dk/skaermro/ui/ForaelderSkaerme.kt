@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Schedule
@@ -98,7 +99,9 @@ import dk.skaermro.logik.minutterTilbage
 import dk.skaermro.logik.ekstraMinutter
 import dk.skaermro.logik.sidenTekst
 import dk.skaermro.logik.startAfDag
+import dk.skaermro.logik.invitationsadresse
 import dk.skaermro.logik.varighed
+import dk.skaermro.logik.visTelefon
 import dk.skaermro.model.Barn
 import dk.skaermro.model.Familie
 import dk.skaermro.ui.tema.Farver
@@ -141,13 +144,13 @@ fun FejlBoks(fejl: String?, onLuk: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Arbejder(arbejder: Boolean) {
+internal fun Arbejder(arbejder: Boolean) {
     if (arbejder) LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)))
 }
 
 /** Overskrift og forklaring øverst på en skærm. */
 @Composable
-private fun Overskrift(titel: String, tekst: String?, modifier: Modifier = Modifier) {
+internal fun Overskrift(titel: String, tekst: String?, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(titel, style = MaterialTheme.typography.headlineMedium)
         if (tekst != null) Text(tekst, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -319,45 +322,6 @@ fun OpsaetningSkaerm(
     }
 }
 
-// ---------------- Login ----------------
-
-@Composable
-fun LoginSkaerm(projekt: String, arbejder: Boolean, fejl: String?, onLogInd: () -> Unit, onLukFejl: () -> Unit, onGlem: () -> Unit) {
-    var spoerg by rememberSaveable { mutableStateOf(false) }
-    Scaffold(
-        bottomBar = {
-            Bundknapper {
-                StorKnap("Fortsæt med Google", onLogInd, arbejder = arbejder)
-                TextButton(onClick = { spoerg = true }) { Text("Brug et andet Firebase-projekt") }
-            }
-        },
-    ) { indre ->
-        Column(
-            Modifier.fillMaxSize().padding(indre).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Spacer(Modifier.height(48.dp))
-            HeroIkon(Icons.Rounded.Person)
-            Overskrift(
-                "Log ind",
-                "Brug din Google-konto. Den viser bare, at det er dig, så kun du og den anden forælder kan se børnenes telefoner.",
-            )
-            Maerke("Firebase-projekt: $projekt", ikon = Icons.Rounded.Cloud)
-            FejlBoks(fejl, onLukFejl)
-        }
-    }
-    if (spoerg) {
-        BekraeftDialog(
-            "Glem opsætningen?",
-            "Telefonen glemmer forbindelsen til \"$projekt\". Data i projektet bliver ikke slettet.",
-            "Glem",
-            onJa = onGlem,
-            onLuk = { spoerg = false },
-            ikon = Icons.Rounded.Cloud,
-        )
-    }
-}
-
 // ---------------- Ingen familie endnu ----------------
 
 @Composable
@@ -370,6 +334,10 @@ fun FamilieStartSkaerm(
     onTagImod: (String) -> Unit,
     onLukFejl: () -> Unit,
     onLogUd: () -> Unit,
+    besked: String? = null,
+    onLukBesked: () -> Unit = {},
+    onTjekEmail: () -> Unit = {},
+    onSendIgen: () -> Unit = {},
 ) {
     var navn by rememberSaveable { mutableStateOf("") }
     Scaffold(
@@ -388,6 +356,10 @@ fun FamilieStartSkaerm(
                 HeroIkon(Icons.Rounded.FamilyRestroom)
                 Overskrift("Hej, ${bruger.navn.substringBefore(' ')}", "Opret jeres familie. Bagefter tilføjer du børnene og inviterer den anden forælder.")
                 FejlBoks(fejl, onLukFejl)
+                if (besked != null) Banner(besked, tone = Tone.GOD, onLuk = onLukBesked)
+                if (!bruger.emailBekraeftet && bruger.email != null) {
+                    BekraeftEmailBanner(bruger.email, onTjek = onTjekEmail, onSendIgen = onSendIgen)
+                }
             }
             if (invitationer.isNotEmpty()) {
                 Sektion("Du er inviteret")
@@ -416,7 +388,7 @@ fun FamilieStartSkaerm(
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "Venter du på en invitation? Bed den anden forælder invitere ${bruger.email ?: "din Gmail-adresse"}.",
+                "Venter du på en invitation? Bed den anden forælder invitere ${invitationsnavn(bruger)}.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
@@ -424,6 +396,10 @@ fun FamilieStartSkaerm(
         }
     }
 }
+
+/** Det, den anden forælder skal invitere for at nå denne forælder. */
+internal fun invitationsnavn(bruger: Bruger): String =
+    bruger.email ?: bruger.telefon?.let(::visTelefon) ?: "din e-mail eller dit telefonnummer"
 
 // ---------------- Børnene ----------------
 
@@ -700,7 +676,8 @@ fun IndstillingerSkaerm(
     onFjernInvitation: (String) -> Unit,
     onKopierRegler: () -> Unit,
     onLogUd: () -> Unit,
-    onGlem: () -> Unit,
+    /** null, når Firebase-projektet er bygget ind i appen. */
+    onGlem: (() -> Unit)?,
     onLukFejl: () -> Unit,
     onTilbage: () -> Unit,
 ) {
@@ -732,7 +709,7 @@ fun IndstillingerSkaerm(
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(bruger.navn, style = MaterialTheme.typography.titleLarge)
-                        Text(bruger.email ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(bruger.email ?: bruger.telefon?.let(::visTelefon).orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -747,7 +724,12 @@ fun IndstillingerSkaerm(
                     )
                 }
                 familie.inviterede.forEach { e ->
-                    Raekke(e, undertekst = "Inviteret, har ikke taget imod endnu", ikon = Icons.Rounded.Mail) {
+                    val telefon = e.startsWith("+")
+                    Raekke(
+                        if (telefon) visTelefon(e) else e,
+                        undertekst = "Inviteret, har ikke taget imod endnu",
+                        ikon = if (telefon) Icons.Rounded.Phone else Icons.Rounded.Mail,
+                    ) {
                         IconButton(onClick = { onFjernInvitation(e) }) { Icon(Icons.Rounded.Close, contentDescription = "Fjern invitation") }
                     }
                 }
@@ -792,14 +774,16 @@ fun IndstillingerSkaerm(
             Sektion("Konto")
             Gruppe {
                 Raekke("Log ud", ikon = Icons.AutoMirrored.Rounded.Logout, onClick = onLogUd)
-                Raekke(
-                    "Glem Firebase-opsætningen",
-                    ikon = Icons.Rounded.DeleteForever,
-                    ikonFarve = MaterialTheme.colorScheme.errorContainer,
-                    ikonIndhold = MaterialTheme.colorScheme.onErrorContainer,
-                    titelFarve = MaterialTheme.colorScheme.error,
-                    onClick = { spoerg = true },
-                )
+                if (onGlem != null) {
+                    Raekke(
+                        "Glem Firebase-opsætningen",
+                        ikon = Icons.Rounded.DeleteForever,
+                        ikonFarve = MaterialTheme.colorScheme.errorContainer,
+                        ikonIndhold = MaterialTheme.colorScheme.onErrorContainer,
+                        titelFarve = MaterialTheme.colorScheme.error,
+                        onClick = { spoerg = true },
+                    )
+                }
             }
             Text(
                 "Skærmro ${BuildConfig.VERSION_NAME} · Ingen server, ingen reklamer. Data ligger kun i jeres eget Firebase-projekt.",
@@ -821,7 +805,7 @@ fun IndstillingerSkaerm(
             )
         }
     }
-    if (spoerg) {
+    if (spoerg && onGlem != null) {
         BekraeftDialog(
             "Glem opsætningen?",
             "Telefonen logger ud og glemmer Firebase-projektet. Børnenes telefoner og data i projektet påvirkes ikke.",
@@ -835,18 +819,23 @@ fun IndstillingerSkaerm(
 
 @Composable
 private fun InviterDialog(onInviter: (String) -> Unit, onLuk: () -> Unit) {
-    var email by rememberSaveable { mutableStateOf("") }
+    var adresse by rememberSaveable { mutableStateOf("") }
+    val gyldig = invitationsadresse(adresse) != null
     AlertDialog(
         onDismissRequest = onLuk,
         icon = { Icon(Icons.Rounded.PersonAdd, contentDescription = null) },
         title = { Text("Inviter den anden forælder") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Skriv deres Gmail-adresse. De logger ind med Google og trykker Tag imod.")
+                Text(
+                    "Skriv den e-mail eller det telefonnummer, de logger ind med. " +
+                        "Bagefter logger de ind i Skærmro og trykker Tag imod.",
+                )
                 OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it.trim() },
-                    label = { Text("Gmail-adresse") },
+                    value = adresse,
+                    onValueChange = { adresse = it.take(120) },
+                    label = { Text("E-mail eller telefonnummer") },
+                    placeholder = { Text("navn@gmail.com eller 12 34 56 78") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
@@ -854,7 +843,7 @@ private fun InviterDialog(onInviter: (String) -> Unit, onLuk: () -> Unit) {
                 )
             }
         },
-        confirmButton = { Button(onClick = { onInviter(email); onLuk() }, enabled = email.contains('@')) { Text("Inviter") } },
+        confirmButton = { Button(onClick = { onInviter(adresse); onLuk() }, enabled = gyldig) { Text("Inviter") } },
         dismissButton = { TextButton(onClick = onLuk) { Text("Annuller") } },
     )
 }

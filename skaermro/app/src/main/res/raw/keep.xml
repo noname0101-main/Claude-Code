@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Google-login slår default_web_client_id op ved navn (se opsaetning/Indbygget.kt),
+  fordi ressourcen kun findes, når appen bygges med google-services.json.
+  Uden denne linje fjerner R8 den fra release-APK'en.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/default_web_client_id" />

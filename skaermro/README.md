@@ -1,6 +1,6 @@
 # Skærmro
 
-Forældrekontrol til Android uden server. Fra din egen telefon kan du se børnenes skærmtid, sætte grænser, give sengetid og pause, spærre apps og se, hvor telefonen er. Du logger ind med Google, og den anden forælder kan også være med.
+Forældrekontrol til Android uden server. Fra din egen telefon kan du se børnenes skærmtid, sætte grænser, give sengetid og pause, spærre apps og se, hvor telefonen er. Du logger ind med Google, e-mail eller telefonnummer, og den anden forælder kan også være med.
 
 Der er ingen server, intet abonnement og ingen reklamer. Telefonerne taler sammen gennem jeres **eget, gratis Firebase-projekt** hos Google. Det opretter I én gang, og det tager cirka 10 minutter (se [Kom i gang](#kom-i-gang)).
 
@@ -23,7 +23,8 @@ Der er ingen server, intet abonnement og ingen reklamer. Telefonerne taler samme
 | 📍 **Placering** | Se, hvor telefonen sidst var, og bed om en frisk placering. Åbner i Google Maps |
 | 🔔 **Beskeder** | Du får besked, når barnet beder om mere tid, når en grænse er nået, når der installeres en ny app, og hvis beskyttelsen bliver slået fra. Barnet får selv en påmindelse 5 minutter før tiden er brugt |
 | 🎨 **Design** | Material You: farverne kan følge telefonens baggrundsbillede (Android 12+). Lyst og mørkt tema, animationer og startskærm |
-| 👨‍👩‍👧 **To forældre** | Inviter den anden forælder med deres Gmail-adresse. I ser og styrer det samme |
+| 🔑 **Login** | Forældre logger ind med Google, med e-mail og adgangskode eller med telefonnummer og en kode på SMS |
+| 👨‍👩‍👧 **To forældre** | Inviter den anden forælder med deres e-mail eller telefonnummer. I ser og styrer det samme |
 
 Når en app ikke er tilladt, ser barnet en venlig spærreskærm med appens logo, grunden ("Det er sengetid", "Tiden er brugt" …) og en knap til at bede om mere tid. Telefon, SMS, tastatur og Indstillinger virker altid, så barnet kan altid ringe hjem.
 
@@ -35,20 +36,32 @@ Når en app ikke er tilladt, ser barnet en venlig spærreskærm med appens logo,
 <img src="skaermbilleder/11-barn-sengetid.png" width="200" alt="Sengetid på barnets telefon">
 </p>
 
+<p>
+<img src="skaermbilleder/14-login.png" width="200" alt="Login for forældre">
+<img src="skaermbilleder/15-login-email.png" width="200" alt="Login med e-mail">
+<img src="skaermbilleder/17-login-sms-kode.png" width="200" alt="Kode på SMS">
+<img src="skaermbilleder/18-familie-bekraeft-email.png" width="200" alt="Bekræft din e-mail">
+</p>
+
 ## Sådan virker det uden server
 
 ```
  Forælderens telefon  ──┐                       ┌──  Barnets telefon
   (logget ind med       │   jeres eget          │    (forbundet med QR-kode,
-   Google)              ├── Firebase-projekt ───┤     sender status hvert kvarter
- Den anden forælder   ──┘   (Firestore)         │     og spærrer apps selv)
+   Google, e-mail       ├── Firebase-projekt ───┤     sender status hvert kvarter
+   eller telefon)       │   (Authentication     │     og spærrer apps selv)
+ Den anden forælder   ──┘    og Firestore)      │
 ```
 
 - **Reglerne** (grænser, sengetid, spærrede apps) skrives af forælderen og hentes af barnets telefon med det samme. Barnets telefon gemmer dem også lokalt, så de virker uden internet.
 - **Barnets telefon** måler selv skærmtiden og spærrer selv. Hvert kvarter sender den status: skærmtid pr. app, skærmtiden de seneste 7 dage, installerede apps, batteri og placering. Nye apps' logoer sendes én gang (små billeder på højst 32 KB), og forælderens telefon gemmer dem.
 - **Sikkerhedsreglerne** i Firestore ([firebase/firestore.rules](firebase/firestore.rules)) sørger for, at kun familiens forældre kan læse noget, og at barnets telefon ikke kan ændre reglerne.
 
-Firebases gratis plan (Spark) er rigeligt. Et barn giver cirka 100–200 skrivninger om dagen; grænsen er 20.000.
+Firebases gratis plan (Spark) er rigeligt til Google og e-mail. Et barn giver cirka 100–200 skrivninger om dagen; grænsen er 20.000. **Login med telefonnummer kræver Blaze-planen** (betaling efter forbrug), fordi Google tager betaling for SMS'erne. Vil I ikke det, så brug bare Google eller e-mail.
+
+### Opdatering fra version 1.1
+
+Version 1.2 har nye sikkerhedsregler, så forældre også kan logge ind med e-mail og telefonnummer og inviteres med dem. Kopiér reglerne ind igen (se nedenfor), eller udgiv dem med Firebase CLI: `cd firebase && npx firebase-tools deploy --only firestore:rules --project DIT-PROJEKT`. Med de gamle regler virker Google-login som før.
 
 ### Opdatering fra version 1.0
 
@@ -66,9 +79,11 @@ Det er den samme app til forældre og børn. Hent `Skaermro.apk` over på telefo
 
 1. Gå til **[console.firebase.google.com](https://console.firebase.google.com)**, og log ind med din Google-konto.
 2. Tryk **Opret et projekt** (*Create a project*). Kald det fx `familien-jensen`. Google Analytics behøves ikke; slå det fra.
-3. **Login:** Gå til **Build → Authentication → Kom i gang** (*Get started*). Under **Sign-in method**:
-   - Vælg **Google** → slå til → vælg din e-mail som support-e-mail → **Gem**.
-   - Vælg **Tilføj ny udbyder** → **Anonymous** → slå til → **Gem**. (Barnets telefon logger ind anonymt.)
+3. **Login:** Gå til **Build → Authentication → Kom i gang** (*Get started*). Under **Sign-in method** slår du de måder til, forældrene skal kunne logge ind på:
+   - **Google** → slå til → vælg din e-mail som support-e-mail → **Gem**.
+   - **E-mail/adgangskode** (*Email/Password*) → slå den øverste til → **Gem**.
+   - **Telefon** (*Phone*) → slå til → **Gem**. Kræver Blaze-planen. Gå bagefter til **Authentication → Indstillinger → SMS-regionspolitik** (*SMS region policy*), og tillad kun **Danmark**, så ingen kan sende dyre SMS'er til andre lande på jeres regning.
+   - **Anonymous** → slå til → **Gem**. Den skal altid være slået til: barnets telefon logger ind anonymt.
 4. **Database:** Gå til **Build → Firestore Database → Opret database**. Vælg en placering i Europa, fx `eur3` eller `europe-west1`, og **produktionstilstand**.
 5. **Sikkerhedsregler:** Gå til fanen **Regler** (*Rules*) i Firestore. Slet det, der står, og indsæt hele indholdet af [firebase/firestore.rules](firebase/firestore.rules). Tryk **Udgiv** (*Publish*). Appen har også en knap, der kopierer reglerne.
 6. **Android-appen:** Tryk på tandhjulet → **Projektindstillinger** → nederst under **Dine apps** på Android-ikonet.
@@ -80,11 +95,15 @@ Det er den samme app til forældre og børn. Hent `Skaermro.apk` over på telefo
 
 > Slå Google til (trin 3), **før** du henter google-services.json. Ellers mangler filen det, Google-login skal bruge, og appen beder dig hente den igen.
 
+> **Bygger du selv appen**, kan du lægge google-services.json i `app/` (se [Byg den selv](#byg-den-selv)). Så er projektet bygget ind i appen: forælderen skal ikke vælge filen, men bare logge ind, og trin 7 og "Vælg google-services.json" springes over.
+
 ### 3. Forælderens telefon
 
 1. Åbn Skærmro, og vælg **Min telefon (forælder)**.
-2. Tryk **Vælg google-services.json**, og vælg filen.
-3. Tryk **Log ind med Google**.
+2. Tryk **Vælg google-services.json**, og vælg filen. (Er projektet bygget ind i appen, kommer du direkte til login.)
+3. Log ind med **Google**, med **e-mail** eller med **telefonnummer**:
+   - **E-mail:** Tryk **Ny konto**, skriv navn, e-mail og en adgangskode på mindst 6 tegn. Du får en mail fra Firebase; tryk på linket i den, og tryk **Jeg har bekræftet** i appen. Glemmer du adgangskoden, så tryk **Glemt adgangskode?**.
+   - **Telefonnummer:** Skriv dit navn og nummer (danske numre uden +45), og tryk **Send kode**. Skriv koden fra SMS'en. Mange telefoner læser selv koden.
 4. Skriv familiens navn, og tryk **Opret familie**.
 5. Tryk **Tilføj barn**, skriv navnet, og vælg en figur. Nu vises en QR-kode.
 
@@ -102,10 +121,9 @@ Når det er gjort, står barnets telefon på forælderens telefon. Den første s
 
 ### 5. Den anden forælder (valgfrit)
 
-1. På din telefon: **Indstillinger** (tandhjulet) → skriv den anden forælders Gmail-adresse → **Inviter**.
-2. På den anden forælders telefon: installér Skærmro → **Min telefon (forælder)** → **Scan QR-kode fra den anden forælder**.
-3. På din telefon: **Indstillinger → Vis QR-kode**, og lad dem scanne den.
-4. De logger ind med Google og trykker **Tag imod**.
+1. På din telefon: **Indstillinger** (tandhjulet) → **Inviter den anden forælder** → skriv den e-mail eller det telefonnummer, de vil logge ind med → **Inviter**.
+2. På den anden forælders telefon: installér Skærmro → **Min telefon (forælder)**. Er projektet ikke bygget ind i appen: tryk **Scan QR-kode fra den anden forælder**, og scan koden fra **Indstillinger → Del opsætningen** på din telefon.
+3. De logger ind med den samme e-mail eller det samme telefonnummer og trykker **Tag imod**. Logger de ind med e-mail og adgangskode, skal e-mailen være bekræftet først.
 
 QR-koden indeholder kun oplysningerne om Firebase-projektet. Adgangen til børnene får man kun med en invitation.
 
@@ -129,18 +147,19 @@ Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`can
 - **Et barn, der kender Android godt, kan slå tilgængelighed fra** i Indstillinger. Så får forældrene en besked, og barnets kort får mærket "Beskyttelse slået fra". Skærmro spærrer ikke Indstillinger, for så kunne telefonen ende med at være låst. Det samme gælder fejlsikret tilstand (*safe mode*): her kører Skærmro ikke, og efter et par timer viser forælderens telefon, at barnets telefon ikke har meldt sig.
 - **Afinstallation** kræver, at "Beskyttelse mod afinstallation" slås fra først. Det giver også en besked til forældrene.
 - **Skærmtiden** kommer fra Androids egne brugsdata. Den kan afvige lidt fra Digital Wellbeing.
-- **Kun Android** med Google Play-tjenester (bruges til QR-scanneren, placering og Google-login).
+- **Kun Android** med Google Play-tjenester (bruges til QR-scanneren, placering, Google-login og SMS-login).
+- **Login med telefonnummer** kræver Blaze-planen i Firebase, og hver SMS koster lidt. Firebase kan også bede om en kort kontrol (reCAPTCHA), før koden sendes.
 - Nogle telefoner (især Xiaomi, Huawei, OnePlus) lukker baggrundsapps hårdt. Giv Skærmro lov til at "køre i baggrunden" og evt. "autostart" i telefonens egne indstillinger.
 
 ## Sikkerhed
 
-- Kun forældre, der er logget ind med Google og står i familien, kan læse og ændre noget.
+- Kun forældre, der er logget ind med Google, e-mail eller telefonnummer og står i familien, kan læse og ændre noget. En anonym konto kan aldrig blive forælder.
 - Barnets telefon logger ind anonymt og kan kun læse sit eget barn og sende status, hændelser og app-logoer. Den kan ikke ændre reglerne, og den kan ikke læse logoerne eller andre børns data.
 - En telefon bliver kun barnets med den hemmelige kode i QR-koden (24 tegn). Koden virker i 30 minutter og kun én gang. Laver forælderen en ny QR-kode, mister den gamle telefon forbindelsen.
-- En invitation kræver en bekræftet Google-e-mail, og en inviteret forælder kan kun tilføje sig selv.
+- En invitation står på en e-mail eller et telefonnummer. Kun den, der er logget ind med netop den **bekræftede** e-mail eller det telefonnummer (bekræftet med SMS), kan tage imod, og de kan kun tilføje sig selv og fjerne deres egen invitation.
 - Firebases "API key" i google-services.json og i QR-koden er ikke en hemmelighed. Den fortæller bare, hvilket projekt appen skal tale med. Sikkerheden ligger i reglerne.
 
-Reglerne er testet i Firebases emulator med 12 tests:
+Reglerne er testet i Firebases emulator med 16 tests:
 
 ```sh
 cd firebase
@@ -155,11 +174,20 @@ Du skal bruge [Android Studio](https://developer.android.com/studio) eller JDK 1
 ```sh
 cd skaermro
 ./gradlew assembleRelease       # APK: app/build/outputs/apk/release/app-release.apk
-./gradlew testDebugUnitTest     # tests af spærring, skærmtid, opsætning og QR-koder
+./gradlew testDebugUnitTest     # tests af spærring, skærmtid, opsætning, QR-koder og login-adresser
 ./gradlew recordRoborazziDebug  # tegner skærmbillederne i skaermbilleder/ igen
 ```
 
 Skærmbillederne bruger stedfortræder-logoer (ikoner på farvede cirkler). På en rigtig telefon vises appernes egne logoer.
+
+**Byg jeres Firebase-projekt ind i appen:** Læg `google-services.json` i `app/`. Så bruger Gradle Googles `google-services`-plugin, og appen starter direkte på login. Filen er i `.gitignore`, så den ikke kommer med i git. Med Firebase CLI kan du hente den sådan:
+
+```sh
+npx firebase-tools apps:list ANDROID --project DIT-PROJEKT          # find app-id'et (1:…:android:…)
+npx firebase-tools apps:sdkconfig ANDROID APP-ID --project DIT-PROJEKT -o app/google-services.json
+```
+
+Uden filen bygges appen som før, og forælderen vælger filen eller scanner en QR-kode på telefonen.
 
 **Om signeringsnøglen:** Google-login virker kun med den nøgle, hvis SHA-1 står i Firebase. Nøglen ligger i `app/noegle/` og er **ikke** i git, fordi den skal holdes hemmelig. Uden den signeres appen med Androids debug-nøgle; så viser appen et andet SHA-1, som du tilføjer i Firebase under Projektindstillinger → din Android-app → **Tilføj fingeraftryk**. Du kan godt have flere.
 
@@ -189,14 +217,17 @@ Kotlin og Jetpack Compose (Material 3), Firebase Authentication og Firestore.
 | `logik/Afgoerelse.kt` | Bestemmer, om en app må åbnes lige nu (pause, sengetid, spærret, grænser, ekstra tid). Ren Kotlin, testet |
 | `logik/Forbrug.kt` | Regner skærmtid pr. app ud fra Androids brugshændelser |
 | `logik/Valg.kt` | Forælderens valg for en app, pause til i morgen, "ikke hørt fra" |
-| `opsaetning/` | Læser google-services.json og QR-koder; husker opsætningen på telefonen |
+| `opsaetning/` | Læser google-services.json og QR-koder; husker opsætningen på telefonen. `Indbygget.kt` finder det projekt, der er bygget ind i appen |
 | `sky/Sky.kt` | Alt, der læses og skrives i Firestore |
 | `sky/GoogleLogin.kt` | Google-login med Credential Manager |
+| `sky/Login.kt` | Login med e-mail og adgangskode og med telefonnummer og SMS-kode. Danske fejlbeskeder |
+| `logik/Adresse.kt` | E-mails og telefonnumre til login og invitationer (+45 tilføjes til danske numre). Ren Kotlin, testet |
 | `barn/VagtTjeneste.kt` | Tilgængelighedstjenesten, der spærrer apps og giver en påmindelse 5 minutter før tiden er brugt |
 | `barn/StatusArbejder.kt` | Sender status og ugens skærmtid hvert kvarter, sender nye apps' logoer og melder nye apps og slået-fra-beskyttelse |
 | `barn/SpaerreAktivitet.kt` | Spærreskærmen |
 | `foraelder/` | Forælderens data og notifikationer om nye hændelser |
 | `ui/AppLogo.kt` | Appernes logoer: fra telefonen selv, fra disken eller fra Firebase. Finder logoets farve til ringen |
 | `ui/Diagram.kt` | Ugeoversigten med søjler, gennemsnit og grænse |
+| `ui/LoginSkaerme.kt` | Login for forældre: Google, e-mail og telefonnummer |
 | `ui/` | Skærmene: velkomst, opsætning, børn, barnet, QR-kode, indstillinger og barnets egne skærme |
 | `../firebase/` | Sikkerhedsregler og tests af dem |
