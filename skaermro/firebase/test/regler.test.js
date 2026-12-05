@@ -122,6 +122,36 @@ test('barnets telefon kan skrive hændelser, men ikke læse eller slette dem', a
   await assertSucceeds(getDocs(collection(far(), 'familier/f1/boern/emma/haendelser')));
 });
 
+test('en hændelse kan handle om en bestemt app', async () => {
+  await parEmma();
+  const h = collection(telefon(), 'familier/f1/boern/emma/haendelser');
+  await assertSucceeds(addDoc(h, { type: 'godkend_app', tekst: 'Emma beder om lov til at bruge Roblox.', tid: NU, pakke: 'com.roblox.client' }));
+  await assertFails(addDoc(h, { type: 'godkend_app', tekst: 'x', tid: NU, pakke: 42 }));
+  await assertFails(addDoc(h, { type: 'godkend_app', tekst: 'x', tid: NU, pakke: '' }));
+  await assertFails(addDoc(h, { type: 'godkend_app', tekst: 'x', tid: NU, pakke: 'a'.repeat(256) }));
+  // Barnet kan ikke selv svare ja.
+  await assertFails(addDoc(h, { type: 'godkend_app', tekst: 'x', tid: NU, pakke: 'com.roblox.client', svar: 'ja' }));
+  // Typen skal være kort.
+  await assertFails(addDoc(h, { type: 'x'.repeat(41), tekst: 'x', tid: NU }));
+});
+
+test('kun forældrene kan svare på barnets anmodninger, og kun med ja eller nej', async () => {
+  await parEmma();
+  const ref = await addDoc(collection(telefon(), 'familier/f1/boern/emma/haendelser'),
+    { type: 'butik', tekst: 'Emma beder om lov til at hente en app i Play Butik.', tid: NU, pakke: 'com.android.vending' });
+  const iFar = doc(far(), ref.path);
+  await assertSucceeds(updateDoc(iFar, { svar: 'ja' }));
+  await assertSucceeds(updateDoc(iFar, { svar: 'nej' }));
+  await assertFails(updateDoc(iFar, { svar: 'maaske' }));
+  await assertFails(updateDoc(iFar, { tekst: 'ændret' }));
+  await assertFails(updateDoc(iFar, { tid: NU + 1 }));
+  await assertFails(updateDoc(iFar, { svar: 'ja', pakke: 'com.andet' }));
+  // Barnets telefon, en anden telefon og en fremmed kan ikke svare.
+  await assertFails(updateDoc(doc(telefon(), ref.path), { svar: 'ja' }));
+  await assertFails(updateDoc(doc(telefon('anden-telefon'), ref.path), { svar: 'ja' }));
+  await assertFails(updateDoc(doc(fremmed(), ref.path), { svar: 'ja' }));
+});
+
 test('barnets telefon kan sende app-logoer, som kun forældrene kan se', async () => {
   await parEmma();
   const billede = Bytes.fromUint8Array(new Uint8Array([82, 73, 70, 70, 1, 2, 3, 4]));

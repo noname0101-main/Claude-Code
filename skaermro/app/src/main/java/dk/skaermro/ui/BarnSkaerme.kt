@@ -33,6 +33,10 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.MoreTime
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PanTool
+import androidx.compose.material.icons.rounded.QuestionAnswer
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
@@ -60,7 +64,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dk.skaermro.logik.Anmodning
 import dk.skaermro.logik.Grund
+import dk.skaermro.logik.Kategori
 import dk.skaermro.logik.dansk
 import dk.skaermro.logik.grundTekst
 import dk.skaermro.logik.klokkenTekst
@@ -82,8 +88,9 @@ private fun spaerrefarver(grund: Grund): Spaerrefarver {
     val c = MaterialTheme.colorScheme
     return when (grund) {
         Grund.SENGETID -> Spaerrefarver(Color(0xFF12152A), Color(0xFFE4E5F8), Color(0xFF262B4D), Color(0xFFC0C4FF), Color(0xFFA9ACC9))
-        Grund.BLOKERET -> Spaerrefarver(c.background, c.onSurface, c.errorContainer, c.onErrorContainer, c.onSurfaceVariant)
-        Grund.PAUSE -> Spaerrefarver(c.background, c.onSurface, c.primaryContainer, c.onPrimaryContainer, c.onSurfaceVariant)
+        Grund.BLOKERET, Grund.KATEGORI -> Spaerrefarver(c.background, c.onSurface, c.errorContainer, c.onErrorContainer, c.onSurfaceVariant)
+        Grund.PAUSE, Grund.APP_BUTIK -> Spaerrefarver(c.background, c.onSurface, c.primaryContainer, c.onPrimaryContainer, c.onSurfaceVariant)
+        Grund.SKOLETID, Grund.IKKE_GODKENDT -> Spaerrefarver(c.background, c.onSurface, c.secondaryContainer, c.onSecondaryContainer, c.onSurfaceVariant)
         Grund.APP_GRAENSE, Grund.DAGLIG_GRAENSE -> Spaerrefarver(c.background, c.onSurface, c.tertiaryContainer, c.onTertiaryContainer, c.onSurfaceVariant)
     }
 }
@@ -93,13 +100,15 @@ fun SpaerreSkaerm(
     appNavn: String,
     grund: Grund,
     til: LocalTime?,
-    kanBedeOmTid: Boolean,
-    onBedOmTid: suspend () -> Boolean,
+    /** Det, barnet kan bede forældrene om, eller null. */
+    anmodning: Anmodning?,
+    onBed: suspend () -> Boolean,
     onHjem: () -> Unit,
     /** Appens pakkenavn, så dens logo kan vises. */
     pakke: String? = null,
+    kategori: Kategori? = null,
 ) {
-    val (titel, tekst) = grundTekst(grund, appNavn, til)
+    val (titel, tekst) = grundTekst(grund, appNavn, til, kategori)
     var sendt by remember { mutableStateOf<Boolean?>(null) }
     var sender by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -107,9 +116,14 @@ fun SpaerreSkaerm(
     val ikon = when (grund) {
         Grund.PAUSE -> Icons.Rounded.Pause
         Grund.SENGETID -> Icons.Rounded.Bedtime
+        Grund.SKOLETID -> Icons.Rounded.School
         Grund.BLOKERET -> Icons.Rounded.Block
+        Grund.IKKE_GODKENDT -> Icons.Rounded.PanTool
+        Grund.KATEGORI -> kategori?.let { kategoriIkon(it) } ?: Icons.Rounded.Block
+        Grund.APP_BUTIK -> Icons.Rounded.Storefront
         Grund.APP_GRAENSE, Grund.DAGLIG_GRAENSE -> Icons.Rounded.HourglassBottom
     }
+    val visLogo = pakke != null && grund in setOf(Grund.BLOKERET, Grund.APP_GRAENSE, Grund.IKKE_GODKENDT, Grund.KATEGORI, Grund.APP_BUTIK)
 
     Surface(Modifier.fillMaxSize(), color = f.baggrund, contentColor = f.tekst) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
@@ -118,7 +132,7 @@ fun SpaerreSkaerm(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (pakke != null && (grund == Grund.BLOKERET || grund == Grund.APP_GRAENSE)) {
+                if (visLogo) {
                     // Appens eget logo med et lille mærke, der viser hvorfor.
                     Box(Modifier.size(136.dp)) {
                         Surface(shape = CircleShape, color = f.cirkel, modifier = Modifier.size(128.dp)) {
@@ -144,7 +158,7 @@ fun SpaerreSkaerm(
                 Text(tekst, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = f.svag)
             }
             Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (kanBedeOmTid) {
+                if (anmodning != null) {
                     when (sendt) {
                         true -> Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -161,10 +175,14 @@ fun SpaerreSkaerm(
                     }
                     if (sendt != true) {
                         StorKnap(
-                            "Bed om mere tid",
-                            onClick = { scope.launch { sender = true; sendt = onBedOmTid(); sender = false } },
+                            anmodning.knap,
+                            onClick = { scope.launch { sender = true; sendt = onBed(); sender = false } },
                             arbejder = sender,
-                            ikon = Icons.Rounded.MoreTime,
+                            ikon = when (anmodning) {
+                                Anmodning.MERE_TID -> Icons.Rounded.MoreTime
+                                Anmodning.LOV -> Icons.Rounded.QuestionAnswer
+                                Anmodning.BUTIK -> Icons.Rounded.Storefront
+                            },
                         )
                     }
                 }

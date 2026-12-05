@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Pause
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Check
@@ -92,6 +94,7 @@ import dk.skaermro.foraelder.Bruger
 import dk.skaermro.foraelder.Parring
 import dk.skaermro.logik.erPaaPause
 import dk.skaermro.logik.erSengetid
+import dk.skaermro.logik.erSkoletid
 import dk.skaermro.logik.erTavs
 import dk.skaermro.logik.klokken
 import dk.skaermro.logik.klokkenTekst
@@ -101,6 +104,7 @@ import dk.skaermro.logik.sidenTekst
 import dk.skaermro.logik.startAfDag
 import dk.skaermro.logik.invitationsadresse
 import dk.skaermro.logik.varighed
+import dk.skaermro.logik.venterStadig
 import dk.skaermro.logik.visTelefon
 import dk.skaermro.model.Barn
 import dk.skaermro.model.Familie
@@ -527,11 +531,14 @@ private fun BarnKort(barn: Barn, nuMs: Long, onClick: () -> Unit) {
                 }
             }
             val maerker = buildList {
+                val venter = r.venterStadig(barn.status?.venter.orEmpty()).size
+                if (venter > 0) add(Triple(if (venter == 1) "1 ny app venter" else "$venter nye apps venter", Icons.Rounded.HourglassTop, Tone.ADVARSEL))
                 if (erPaaPause(r, nuMs)) {
                     val til = Instant.ofEpochMilli(r.pauseTil!!).atZone(zone).toLocalTime()
                     add(Triple("Pause til ${klokkenTekst(til)}", Icons.Rounded.Pause, Tone.GOD))
                 }
                 if (erSengetid(r, nu.toLocalTime())) add(Triple("Sengetid til ${klokkenTekst(klokken(r.sengetidTil)!!)}", Icons.Rounded.Bedtime, Tone.GOD))
+                else if (erSkoletid(r, nu.toLocalDateTime())) add(Triple("Skoletid til ${klokkenTekst(r.skoletidTil)}", Icons.Rounded.School, Tone.GOD))
                 if (r.blokerede.isNotEmpty()) add(Triple("${r.blokerede.size} spærret", Icons.Rounded.Block, Tone.INFO))
             }
             if (maerker.isNotEmpty()) {

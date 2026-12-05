@@ -49,12 +49,18 @@ fun startAfDag(dag: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Long =
     dag.atStartOfDay(zone).toInstant().toEpochMilli()
 
 /** Teksten på spærreskærmen og i hændelser. */
-fun grundTekst(grund: Grund, appNavn: String, til: LocalTime?): Pair<String, String> = when (grund) {
+fun grundTekst(grund: Grund, appNavn: String, til: LocalTime?, kategori: Kategori? = null): Pair<String, String> = when (grund) {
     Grund.PAUSE -> "⏸️ Pause" to
         (if (til != null) "Dine forældre har sat telefonen på pause til kl. ${klokkenTekst(til)}." else "Dine forældre har sat telefonen på pause.")
     Grund.SENGETID -> "🌙 Det er sengetid" to
         (if (til != null) "Telefonen kan bruges igen kl. ${klokkenTekst(til)}. Sov godt!" else "Sov godt!")
+    Grund.SKOLETID -> "🎒 Det er skoletid" to
+        (if (til != null) "Telefonen kan bruges igen kl. ${klokkenTekst(til)}. Du kan stadig ringe og skrive hjem." else "Du kan stadig ringe og skrive hjem.")
     Grund.BLOKERET -> "⛔ $appNavn er spærret" to "Dine forældre har valgt, at du ikke må bruge $appNavn."
+    Grund.IKKE_GODKENDT -> "✋ $appNavn er ny" to "Nye apps skal godkendes af dine forældre, før du kan bruge dem."
+    Grund.KATEGORI -> "⛔ ${kategori?.navn ?: "Appen"} er spærret" to
+        "Dine forældre har spærret ${kategori?.navn?.lowercase(dansk) ?: "denne slags apps"}, så du kan ikke bruge $appNavn lige nu."
+    Grund.APP_BUTIK -> "🛒 Du skal have lov" to "Du skal have lov af dine forældre, før du kan hente eller installere apps."
     Grund.APP_GRAENSE -> "⏰ Tiden er brugt" to "Du har brugt al din tid i $appNavn i dag."
     Grund.DAGLIG_GRAENSE -> "⏰ Skærmtiden er brugt" to "Du har brugt al din skærmtid i dag. I morgen er der ny tid."
 }

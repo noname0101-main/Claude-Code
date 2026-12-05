@@ -20,13 +20,20 @@ Der er ingen server, intet abonnement og ingen reklamer. Telefonerne taler samme
 | 🖼️ **Rigtige app-logoer** | Barnets telefon sender appernes logoer til familien, så du ser YouTube, Roblox osv. med deres egne logoer. Ringens farver følger logoerne |
 | 🌙 **Sengetid og pause** | Sengetid, fx 20.30–07.00. Pause med det samme i 30 min, 1 time, 2 timer eller til næste morgen |
 | ⛔ **Spær apps** | Spær en app helt. Gør en app "altid tilladt", fx en skole-app, så den også virker ved sengetid |
+| ✋ **Nye apps skal godkendes** | En app, barnet installerer, kan først åbnes, når I siger ja i appen. Den står under **Venter på dig** med knapperne *Spær* og *Tillad*. Apps, der var på telefonen, da I slog det til, er ikke berørt |
+| 🛒 **App-butikker kræver lov** | Play Butik, andre app-butikker og installation af hentede APK-filer er låst. Barnet trykker *Bed om lov til at hente en app*, og I åbner butikkerne i 30 minutter med ét tryk. Køb i apps går også gennem Play Butik, så de er også låst |
+| 🎮 **Spær kategorier** | Spær spil, sociale medier, video og streaming, internet-browsere eller kameraet på én gang. Apps, I har sagt ja til eller givet en tidsgrænse, er undtaget |
+| 🎒 **Skoletid** | Fx 8.00–14.00 mandag til fredag. I skoletiden virker kun telefon, SMS og apps, der altid er tilladt |
+| 🙋 **Bed om lov** | Barnet kan bede om mere tid, om lov til en spærret eller ny app og om lov til at hente en app. I svarer under **Venter på dig**, og barnet får en besked, når I siger ja |
 | 📍 **Placering** | Se, hvor telefonen sidst var, og bed om en frisk placering. Åbner i Google Maps |
 | 🔔 **Beskeder** | Du får besked, når barnet beder om mere tid, når en grænse er nået, når der installeres en ny app, og hvis beskyttelsen bliver slået fra. Barnet får selv en påmindelse 5 minutter før tiden er brugt |
 | 🎨 **Design** | Material You: farverne kan følge telefonens baggrundsbillede (Android 12+). Lyst og mørkt tema, animationer og startskærm |
 | 🔑 **Login** | Forældre logger ind med Google, med e-mail og adgangskode eller med telefonnummer og en kode på SMS |
 | 👨‍👩‍👧 **To forældre** | Inviter den anden forælder med deres e-mail eller telefonnummer. I ser og styrer det samme |
 
-Når en app ikke er tilladt, ser barnet en venlig spærreskærm med appens logo, grunden ("Det er sengetid", "Tiden er brugt" …) og en knap til at bede om mere tid. Telefon, SMS, tastatur og Indstillinger virker altid, så barnet kan altid ringe hjem.
+Når en app ikke er tilladt, ser barnet en venlig spærreskærm med appens logo, grunden ("Det er sengetid", "Tiden er brugt", "Brawl Stars er ny" …) og en knap til at bede om mere tid eller om lov. Telefon, SMS, tastatur og Indstillinger virker altid, så barnet kan altid ringe hjem.
+
+Nye børn får "Nye apps skal godkendes" og "App-butikker kræver lov" slået til fra start. For børn, der er oprettet før version 1.3, slår I dem til under **Sikkerhed** på barnets side.
 
 <p>
 <img src="skaermbilleder/05-pause-og-advarsel.png" width="200" alt="Pause og advarsel">
@@ -34,6 +41,14 @@ Når en app ikke er tilladt, ser barnet en venlig spærreskærm med appens logo,
 <img src="skaermbilleder/07-qr-kode.png" width="200" alt="QR-kode til barnets telefon">
 <img src="skaermbilleder/12-barn-tilladelser.png" width="200" alt="Tilladelser på barnets telefon">
 <img src="skaermbilleder/11-barn-sengetid.png" width="200" alt="Sengetid på barnets telefon">
+</p>
+
+<p>
+<img src="skaermbilleder/20-barn-ny-app.png" width="200" alt="En ny app venter på lov">
+<img src="skaermbilleder/21-barn-app-butik.png" width="200" alt="App-butikken kræver lov">
+<img src="skaermbilleder/22-barn-kategori.png" width="200" alt="Sociale medier er spærret">
+<img src="skaermbilleder/24-skoletid.png" width="200" alt="Skoletid">
+<img src="skaermbilleder/25-kategorier.png" width="200" alt="Spærrede kategorier">
 </p>
 
 <p>
@@ -58,6 +73,12 @@ Når en app ikke er tilladt, ser barnet en venlig spærreskærm med appens logo,
 - **Sikkerhedsreglerne** i Firestore ([firebase/firestore.rules](firebase/firestore.rules)) sørger for, at kun familiens forældre kan læse noget, og at barnets telefon ikke kan ændre reglerne.
 
 Firebases gratis plan (Spark) er rigeligt til Google og e-mail. Et barn giver cirka 100–200 skrivninger om dagen; grænsen er 20.000. **Login med telefonnummer kræver Blaze-planen** (betaling efter forbrug), fordi Google tager betaling for SMS'erne. Vil I ikke det, så brug bare Google eller e-mail.
+
+### Opdatering fra version 1.2
+
+Version 1.3 har nye sikkerhedsregler, så barnet kan bede om lov til en bestemt app, og så I kan svare ja eller nej. Kopiér reglerne ind igen (se nedenfor), eller udgiv dem med Firebase CLI: `cd firebase && npx firebase-tools deploy --only firestore:rules --project DIT-PROJEKT`. Med de gamle regler virker det meste: nye apps kan stadig godkendes, men svarene på barnets anmodninger bliver ikke husket, og appen viser et banner om de nye regler.
+
+Opdatér Skærmro på barnets telefon også. Er app-butikkerne låst, skal I åbne dem i 30 minutter, før en ny version kan installeres.
 
 ### Opdatering fra version 1.1
 
@@ -137,7 +158,7 @@ Skærmro er åben om, hvad den gør. Barnets telefon viser hele tiden en notifik
 | Hvilke apps der er installeret, med deres logoer | Hvad barnet skriver |
 | Hvor telefonen er (hvis placering er tilladt) | Billeder, videoer eller filer |
 | Batteri og telefonmodel | Hjemmesider eller søgninger |
-| Når barnet beder om mere tid | Hvad der står på skærmen |
+| Når barnet beder om mere tid eller om lov | Hvad der står på skærmen |
 
 Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`canRetrieveWindowContent="false"`). Snak med barnet om, hvorfor I bruger Skærmro, og hvad den gør.
 
@@ -146,6 +167,9 @@ Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`can
 - **Beskeder til forældrene kommer inden for ca. et kvarter**, ikke med det samme. Push-beskeder kræver en server. Når du har appen åben, opdateres alt med det samme.
 - **Et barn, der kender Android godt, kan slå tilgængelighed fra** i Indstillinger. Så får forældrene en besked, og barnets kort får mærket "Beskyttelse slået fra". Skærmro spærrer ikke Indstillinger, for så kunne telefonen ende med at være låst. Det samme gælder fejlsikret tilstand (*safe mode*): her kører Skærmro ikke, og efter et par timer viser forælderens telefon, at barnets telefon ikke har meldt sig.
 - **Afinstallation** kræver, at "Beskyttelse mod afinstallation" slås fra først. Det giver også en besked til forældrene.
+- **Kategorier** findes ud fra det, appen selv oplyser til Android, og en liste over kendte apps (TikTok, Instagram, Snapchat, YouTube, Netflix, Roblox, Chrome …). En app, der hverken oplyser sin kategori eller står på listen, bliver ikke spærret af kategorien. Spær den under Apps i stedet.
+- **Installation af APK-filer** spærres kun på Android 10 og nyere. På Android 8 og 9 viser installationsprogrammet også appernes tilladelser, så der spærres det ikke; nye apps skal stadig godkendes, før de kan åbnes.
+- **Nye apps** er apps med et ikon på startskærmen, der er installeret, efter I slog godkendelse til. Det gælder også apps, der installeres fra en computer via Google Play.
 - **Skærmtiden** kommer fra Androids egne brugsdata. Den kan afvige lidt fra Digital Wellbeing.
 - **Kun Android** med Google Play-tjenester (bruges til QR-scanneren, placering, Google-login og SMS-login).
 - **Login med telefonnummer** kræver Blaze-planen i Firebase, og hver SMS koster lidt. Firebase kan også bede om en kort kontrol (reCAPTCHA), før koden sendes.
@@ -157,9 +181,10 @@ Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`can
 - Barnets telefon logger ind anonymt og kan kun læse sit eget barn og sende status, hændelser og app-logoer. Den kan ikke ændre reglerne, og den kan ikke læse logoerne eller andre børns data.
 - En telefon bliver kun barnets med den hemmelige kode i QR-koden (24 tegn). Koden virker i 30 minutter og kun én gang. Laver forælderen en ny QR-kode, mister den gamle telefon forbindelsen.
 - En invitation står på en e-mail eller et telefonnummer. Kun den, der er logget ind med netop den **bekræftede** e-mail eller det telefonnummer (bekræftet med SMS), kan tage imod, og de kan kun tilføje sig selv og fjerne deres egen invitation.
+- Barnets telefon kan bede om lov, men aldrig selv svare. Kun forældrene kan svare "ja" eller "nej" på en anmodning, og svaret kan ikke ændre resten af hændelsen.
 - Firebases "API key" i google-services.json og i QR-koden er ikke en hemmelighed. Den fortæller bare, hvilket projekt appen skal tale med. Sikkerheden ligger i reglerne.
 
-Reglerne er testet i Firebases emulator med 16 tests:
+Reglerne er testet i Firebases emulator med 18 tests:
 
 ```sh
 cd firebase
@@ -214,7 +239,9 @@ Kotlin og Jetpack Compose (Material 3), Firebase Authentication og Firestore.
 | Fil | Hvad den gør |
 | --- | --- |
 | `model/Model.kt` | Regler, status, børn, familie og hændelser |
-| `logik/Afgoerelse.kt` | Bestemmer, om en app må åbnes lige nu (pause, sengetid, spærret, grænser, ekstra tid). Ren Kotlin, testet |
+| `logik/Afgoerelse.kt` | Bestemmer, om en app må åbnes lige nu (app-butik, pause, sengetid, skoletid, spærret, ny app, kategori, grænser, ekstra tid). Ren Kotlin, testet |
+| `logik/Kategori.kt` | Kategorierne (spil, sociale medier, video, browsere, kamera) og listen over kendte apps |
+| `logik/Anmodninger.kt` | Barnets anmodninger og forældrenes svar: "Venter på dig", giv lov, spær, åbn app-butikken |
 | `logik/Forbrug.kt` | Regner skærmtid pr. app ud fra Androids brugshændelser |
 | `logik/Valg.kt` | Forælderens valg for en app, pause til i morgen, "ikke hørt fra" |
 | `opsaetning/` | Læser google-services.json og QR-koder; husker opsætningen på telefonen. `Indbygget.kt` finder det projekt, der er bygget ind i appen |
@@ -224,10 +251,12 @@ Kotlin og Jetpack Compose (Material 3), Firebase Authentication og Firestore.
 | `logik/Adresse.kt` | E-mails og telefonnumre til login og invitationer (+45 tilføjes til danske numre). Ren Kotlin, testet |
 | `barn/VagtTjeneste.kt` | Tilgængelighedstjenesten, der spærrer apps og giver en påmindelse 5 minutter før tiden er brugt |
 | `barn/StatusArbejder.kt` | Sender status og ugens skærmtid hvert kvarter, sender nye apps' logoer og melder nye apps og slået-fra-beskyttelse |
-| `barn/SpaerreAktivitet.kt` | Spærreskærmen |
+| `barn/SpaerreAktivitet.kt` | Spærreskærmen, hvor barnet kan bede om mere tid eller om lov |
+| `barn/Kendskab.kt` | Hvilke apps der er app-butikker, hvilken kategori de har, og hvilke der er nye |
 | `foraelder/` | Forælderens data og notifikationer om nye hændelser |
 | `ui/AppLogo.kt` | Appernes logoer: fra telefonen selv, fra disken eller fra Firebase. Finder logoets farve til ringen |
 | `ui/Diagram.kt` | Ugeoversigten med søjler, gennemsnit og grænse |
 | `ui/LoginSkaerme.kt` | Login for forældre: Google, e-mail og telefonnummer |
+| `ui/Sikkerhed.kt` | "Venter på dig", Sikkerhed-gruppen og arkene til skoletid og kategorier |
 | `ui/` | Skærmene: velkomst, opsætning, børn, barnet, QR-kode, indstillinger og barnets egne skærme |
 | `../firebase/` | Sikkerhedsregler og tests af dem |

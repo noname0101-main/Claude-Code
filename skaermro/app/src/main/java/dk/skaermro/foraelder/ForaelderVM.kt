@@ -34,6 +34,7 @@ import dk.skaermro.sky.LoginFejl
 import dk.skaermro.sky.Sky
 import dk.skaermro.sky.TelefonLogin
 import dk.skaermro.sky.saetNavn
+import dk.skaermro.ui.Logoer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -383,6 +384,27 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
     fun fjernBarn(barn: Barn) = udfoer {
         val f = _t.value.familie ?: return@udfoer
         Sky.fjernBarn(f.id, barn.id)
+    }
+
+    /**
+     * Svarer på barnets anmodninger ("ja" eller "nej") og gemmer de nye regler,
+     * hvis svaret ændrer noget (fx at appen nu er godkendt).
+     */
+    fun svar(barn: Barn, anmodninger: List<Haendelse>, svar: String, regler: Regler? = null) = udfoer(visArbejde = false) {
+        val f = _t.value.familie ?: return@udfoer
+        val ids = anmodninger.map { it.id }.toSet()
+        _haendelser.update { liste -> liste.map { if (it.id in ids) it.copy(svar = svar) else it } }
+        if (regler != null) {
+            _t.update { t -> t.copy(boern = t.boern.map { if (it.id == barn.id) it.copy(regler = regler) else it }) }
+            Sky.gemRegler(f.id, barn.id, regler)
+        }
+        try {
+            Sky.svarPaa(f.id, barn.id, ids.toList(), svar)
+        } catch (e: FirebaseFirestoreException) {
+            // Familiens sikkerhedsregler er fra før Skærmro 1.3. Reglerne er gemt; kun svaret mangler.
+            if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+            Logoer.gamleRegler = true
+        }
     }
 
     fun lytTilHaendelser(barn: Barn?) {

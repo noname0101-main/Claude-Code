@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dk.skaermro.BuildConfig
 import dk.skaermro.logik.MINUT
+import dk.skaermro.logik.venterPaaLov
 import dk.skaermro.model.AppBrug
 import dk.skaermro.model.Beskyttelse
 import dk.skaermro.model.HaendelsesType
@@ -40,8 +41,12 @@ class StatusArbejder(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         return try {
             val altid = Telefon.altidTilladt(ctx)
             val forbrug = Telefon.forbrugIDag(ctx).filterKeys { it !in altid }
-            val apps = Telefon.installeredeApps(ctx)
+            val kendskab = Kendskab(ctx, lager)
+            val apps = Telefon.installeredeApps(ctx).map { it.copy(kategori = kendskab.kategori(it.pakke)?.noegle) }
             val beskyttelse = Telefon.beskyttelse(ctx)
+            val regler = lager.regler
+            val grundlag = kendskab.grundlag(regler)
+            val venter = venterPaaLov(apps.map { it.pakke }, grundlag, regler)
 
             val status = Status(
                 opdateret = System.currentTimeMillis(),
@@ -54,6 +59,7 @@ class StatusArbejder(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 batteri = Telefon.batteri(ctx),
                 beskyttelse = beskyttelse,
                 version = BuildConfig.VERSION_NAME,
+                venter = venter,
             )
             val idag = (forbrug.values.sum() / MINUT).toInt()
             val medUge = status.copy(uge = Telefon.tidligereDage(ctx, lager, altid) + (LocalDate.now().toString() to idag))
@@ -63,7 +69,12 @@ class StatusArbejder(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             if (kendte != null) {
                 val gamle = kendte.map { it.pakke }.toSet()
                 for (ny in apps.filter { it.pakke !in gamle }) {
-                    Sky.skrivHaendelse(fid, bid, HaendelsesType.NY_APP, "$navn har installeret ${ny.navn}.")
+                    val tekst = if (ny.pakke in venter) {
+                        "$navn har installeret ${ny.navn}. Den kan først bruges, når I siger ja."
+                    } else {
+                        "$navn har installeret ${ny.navn}."
+                    }
+                    Sky.skrivHaendelse(fid, bid, HaendelsesType.NY_APP, tekst, ny.pakke)
                 }
             }
 

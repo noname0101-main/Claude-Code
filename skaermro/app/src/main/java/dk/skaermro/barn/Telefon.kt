@@ -9,23 +9,28 @@ import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Process
+import android.provider.MediaStore
 import android.provider.Settings
 import android.provider.Telephony
 import android.view.inputmethod.InputMethodManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.net.toUri
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import dk.skaermro.logik.Brugsbegivenhed
 import dk.skaermro.logik.Brugstype
+import dk.skaermro.logik.Kategori
 import dk.skaermro.logik.MINUT
 import dk.skaermro.logik.forbrugPrApp
+import dk.skaermro.logik.kategoriFor
 import dk.skaermro.logik.startAfDag
 import dk.skaermro.model.AppInfo
 import dk.skaermro.model.Beskyttelse
@@ -153,6 +158,13 @@ object Telefon {
             .sortedBy { it.navn.lowercase() }
     }
 
+    /** Pakkenavnene på apps, barnet kan åbne fra startskærmen. Hurtigere end [installeredeApps], fordi navnene ikke hentes. */
+    fun startbarePakker(ctx: Context): Set<String> =
+        ctx.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName }
+            .filter { it != ctx.packageName }
+            .toSet()
+
     fun appNavn(ctx: Context, pakke: String): String = runCatching {
         val pm = ctx.packageManager
         pm.getApplicationLabel(pm.getApplicationInfo(pakke, 0)).toString()
@@ -160,6 +172,63 @@ object Telefon {
 
     private fun pakkerFor(ctx: Context, intent: Intent): List<String> =
         ctx.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }
+
+    /** Alle apps, der kan åbne [intent], ikke kun standard-appen. */
+    private fun alleFor(ctx: Context, intent: Intent): Set<String> = runCatching {
+        ctx.packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL).map { it.activityInfo.packageName }.toSet()
+    }.getOrDefault(emptySet())
+
+    /** Har appen et ikon på startskærmen? Kun sådanne apps kan være "nye". */
+    fun harStartikon(ctx: Context, pakke: String): Boolean =
+        runCatching { ctx.packageManager.getLaunchIntentForPackage(pakke) != null }.getOrDefault(false)
+
+    private val kendteButikker = setOf(
+        "com.android.vending", // Google Play Butik
+        "com.sec.android.app.samsungapps", // Galaxy Store
+        "com.huawei.appmarket", // AppGallery
+        "com.xiaomi.market", "com.xiaomi.mipicks", // GetApps
+        "com.heytap.market", "com.oppo.market", // OPPO og OnePlus
+        "com.bbk.appstore", // vivo
+        "com.amazon.venezia", // Amazon Appstore
+        "org.fdroid.fdroid",
+        "com.aurora.store",
+        "com.apkpure.aegon",
+        "com.uptodown",
+    )
+
+    /** Androids installationsprogram. På Android 8 og 9 viser det også tilladelser, så der spærres det ikke. */
+    private val installere = setOf("com.google.android.packageinstaller", "com.android.packageinstaller")
+
+    /**
+     * App-butikker og det, der installerer apps: de kendte butikker, alt, der
+     * kan åbne en app-side i en butik, og (på Android 10 og nyere)
+     * installationsprogrammet, så barnet heller ikke kan installere en hentet APK-fil.
+     */
+    fun butikker(ctx: Context): Set<String> = buildSet {
+        addAll(kendteButikker)
+        addAll(alleFor(ctx, Intent(Intent.ACTION_VIEW, "market://details?id=${ctx.packageName}".toUri())))
+        if (Build.VERSION.SDK_INT >= 29) {
+            addAll(installere)
+            addAll(alleFor(ctx, Intent(Intent.ACTION_VIEW).setDataAndType("content://${ctx.packageName}/app.apk".toUri(), APK)))
+        }
+        remove(ctx.packageName)
+    }
+
+    /** Apps, der kan åbne almindelige internetadresser. */
+    fun browsere(ctx: Context): Set<String> =
+        alleFor(ctx, Intent(Intent.ACTION_VIEW, "https://www.example.com/".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)) - ctx.packageName
+
+    fun kameraer(ctx: Context): Set<String> =
+        alleFor(ctx, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) + alleFor(ctx, Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA))
+
+    fun kategori(ctx: Context, pakke: String, browsere: Set<String>, kameraer: Set<String>): Kategori? {
+        val info = runCatching { ctx.packageManager.getApplicationInfo(pakke, 0) }.getOrNull()
+        @Suppress("DEPRECATION")
+        val spil = info != null && (info.flags and ApplicationInfo.FLAG_IS_GAME) != 0
+        return kategoriFor(pakke, info?.category ?: -1, spil, pakke in browsere, pakke in kameraer)
+    }
+
+    private const val APK = "application/vnd.android.package-archive"
 
     /**
      * Apps, der aldrig spærres og ikke tæller med i skærmtiden: Skærmro selv,

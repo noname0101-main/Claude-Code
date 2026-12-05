@@ -8,8 +8,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import dk.skaermro.logik.ANMODNING_PAUSE_MS
+import dk.skaermro.logik.Anmodning
 import dk.skaermro.logik.Grund
-import dk.skaermro.model.HaendelsesType
+import dk.skaermro.logik.Kategori
+import dk.skaermro.logik.anmodningFor
+import dk.skaermro.logik.anmodningsTekst
 import dk.skaermro.opsaetning.Lager
 import dk.skaermro.sky.Sky
 import dk.skaermro.ui.LocalIkonKilde
@@ -27,6 +31,8 @@ class SpaerreAktivitet : ComponentActivity() {
         val appNavn = intent.getStringExtra(APP_NAVN) ?: "Appen"
         val grund = intent.getStringExtra(GRUND)?.let { runCatching { Grund.valueOf(it) }.getOrNull() } ?: Grund.BLOKERET
         val til = intent.getStringExtra(TIL)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        val kategori = Kategori.fra(intent.getStringExtra(KATEGORI))
+        val anmodning = anmodningFor(grund)
 
         val pakke = intent.getStringExtra(PAKKE)
         val ikoner = TelefonensIkoner(this)
@@ -39,25 +45,33 @@ class SpaerreAktivitet : ComponentActivity() {
                         appNavn = appNavn,
                         grund = grund,
                         til = til,
-                        kanBedeOmTid = grund == Grund.APP_GRAENSE || grund == Grund.DAGLIG_GRAENSE,
-                        onBedOmTid = { sendAnmodning(appNavn) },
+                        anmodning = anmodning,
+                        onBed = { if (anmodning != null) sendAnmodning(anmodning, pakke, appNavn) else false },
                         onHjem = { tilStartskaermen() },
                         pakke = pakke,
+                        kategori = kategori,
                     )
                 }
             }
         }
     }
 
-    private suspend fun sendAnmodning(appNavn: String): Boolean {
+    /**
+     * Sender barnets anmodning til forældrene. Har barnet lige bedt om det
+     * samme, sendes den ikke igen, men barnet får at vide, at den er sendt.
+     */
+    private suspend fun sendAnmodning(anmodning: Anmodning, pakke: String?, appNavn: String): Boolean {
         val lager = Lager(this)
         val fid = lager.familieId ?: return false
         val bid = lager.barnId ?: return false
+        val noegle = "${anmodning.name}|${pakke ?: appNavn}"
+        val nu = System.currentTimeMillis()
+        if (nu - lager.sidsteAnmodning(noegle) in 0 until ANMODNING_PAUSE_MS) return true
         if (!Sky.start(this)) return false
         val navn = lager.barnNavn ?: "Barnet"
         return runCatching {
-            Sky.skrivHaendelse(fid, bid, HaendelsesType.ANMODNING, "$navn beder om mere tid i $appNavn.")
-        }.isSuccess
+            Sky.skrivHaendelse(fid, bid, anmodning.type, anmodningsTekst(navn, anmodning, appNavn), pakke)
+        }.onSuccess { lager.gemAnmodning(noegle, nu) }.isSuccess
     }
 
     private fun tilStartskaermen() {
@@ -70,13 +84,15 @@ class SpaerreAktivitet : ComponentActivity() {
         private const val APP_NAVN = "appNavn"
         private const val GRUND = "grund"
         private const val TIL = "til"
+        private const val KATEGORI = "kategori"
 
-        fun intent(ctx: Context, pakke: String, appNavn: String, grund: Grund, til: LocalTime?): Intent =
+        fun intent(ctx: Context, pakke: String, appNavn: String, grund: Grund, til: LocalTime?, kategori: Kategori? = null): Intent =
             Intent(ctx, SpaerreAktivitet::class.java)
                 .putExtra(PAKKE, pakke)
                 .putExtra(APP_NAVN, appNavn)
                 .putExtra(GRUND, grund.name)
                 .putExtra(TIL, til?.toString())
+                .putExtra(KATEGORI, kategori?.noegle)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
     }
 }

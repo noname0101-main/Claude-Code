@@ -13,6 +13,8 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,8 +42,11 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dk.skaermro.foraelder.Bruger
 import dk.skaermro.foraelder.Parring
 import dk.skaermro.foraelder.SmsVenter
+import dk.skaermro.logik.Anmodning
 import dk.skaermro.logik.AppValg
 import dk.skaermro.logik.Grund
+import dk.skaermro.logik.Kategori
+import dk.skaermro.logik.Spaerring
 import dk.skaermro.model.AppBrug
 import dk.skaermro.model.AppInfo
 import dk.skaermro.model.Barn
@@ -80,10 +85,11 @@ class Skaermbilleder {
     private val nu = ms(16, 10)
 
     private val apps = listOf(
-        AppInfo("com.google.android.youtube", "YouTube"),
-        AppInfo("com.zhiliaoapp.musically", "TikTok"),
-        AppInfo("com.roblox.client", "Roblox"),
-        AppInfo("com.snapchat.android", "Snapchat"),
+        AppInfo("com.google.android.youtube", "YouTube", "video"),
+        AppInfo("com.zhiliaoapp.musically", "TikTok", "sociale"),
+        AppInfo("com.roblox.client", "Roblox", "spil"),
+        AppInfo("com.snapchat.android", "Snapchat", "sociale"),
+        AppInfo("com.supercell.brawlstars", "Brawl Stars", "spil"),
         AppInfo("com.spotify.music", "Spotify"),
         AppInfo("dk.skoleintra", "SkoleIntra"),
         AppInfo("com.duolingo", "Duolingo"),
@@ -102,6 +108,10 @@ class Skaermbilleder {
             blokerede = listOf("com.zhiliaoapp.musically"),
             sengetidFra = "20:30", sengetidTil = "07:00",
             altidTilladte = listOf("dk.skoleintra"),
+            nyeAppsFra = ms(8, 0, dag = 1),
+            butikLaast = true,
+            spaerredeKategorier = listOf("sociale"),
+            skoletidFra = "08:00", skoletidTil = "14:00",
         ),
         status = Status(
             opdateret = nu - 6 * 60_000,
@@ -114,8 +124,9 @@ class Skaermbilleder {
             ),
             batteri = 64,
             beskyttelse = Beskyttelse(true, true, true, true, true),
-            version = "1.1",
+            version = "1.3",
             uge = ugen + ("2026-12-04" to 84),
+            venter = listOf("com.supercell.brawlstars"),
         ),
         apps = apps,
         placering = Placering(55.6761, 12.5683, 18f, nu - 9 * 60_000),
@@ -144,7 +155,10 @@ class Skaermbilleder {
     )
 
     private val haendelser = listOf(
-        Haendelse("1", HaendelsesType.ANMODNING, "Emma beder om mere tid i YouTube.", nu - 4 * 60_000),
+        Haendelse("7", HaendelsesType.BUTIK, "Emma beder om lov til at hente en app i Play Butik.", nu - 60_000, "com.android.vending"),
+        Haendelse("6", HaendelsesType.GODKEND_APP, "Emma beder om lov til at bruge Brawl Stars.", nu - 2 * 60_000, "com.supercell.brawlstars"),
+        Haendelse("5", HaendelsesType.NY_APP, "Emma har installeret Brawl Stars. Den kan først bruges, når I siger ja.", nu - 3 * 60_000, "com.supercell.brawlstars"),
+        Haendelse("1", HaendelsesType.ANMODNING, "Emma beder om mere tid i YouTube.", nu - 4 * 60_000, "com.google.android.youtube"),
         Haendelse("2", HaendelsesType.GRAENSE_NAAET, "Emma har brugt al tiden i YouTube i dag.", nu - 5 * 60_000),
         Haendelse("3", HaendelsesType.NY_APP, "Emma har installeret Duolingo.", ms(9, 12)),
         Haendelse("4", HaendelsesType.PARRET, "Emmas telefon (Samsung Galaxy A35) er forbundet.", ms(18, 40, dag = 3)),
@@ -175,6 +189,8 @@ class Skaermbilleder {
             Triple("com.spotify.music", Icons.Rounded.Headphones, Color(0xFF1DB954) to Color(0xFF0B2E16)),
             Triple("dk.skoleintra", Icons.Rounded.School, Color(0xFF1E88E5) to Color.White),
             Triple("com.duolingo", Icons.Rounded.Translate, Color(0xFF58CC02) to Color.White),
+            Triple("com.supercell.brawlstars", Icons.Rounded.Star, Color(0xFFFFC107) to Color(0xFF212121)),
+            Triple("com.android.vending", Icons.Rounded.Storefront, Color(0xFF1A73E8) to Color.White),
         ).map { (p, ikon, farver) -> Triple(p, rememberVectorPainter(ikon), farver) }
         val taethed = LocalDensity.current
         return remember {
@@ -227,7 +243,7 @@ class Skaermbilleder {
         gem("03-boern-moerk")
     }
 
-    @Config(qualifiers = "w412dp-h2400dp-xhdpi")
+    @Config(qualifiers = "w412dp-h3300dp-xhdpi")
     @Test
     fun barnet() {
         vis { BarnDetalje(emma, haendelser, nu, null, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}) }
@@ -327,13 +343,55 @@ class Skaermbilleder {
 
     @Test
     fun spaerret() {
-        vis { SpaerreSkaerm("YouTube", Grund.APP_GRAENSE, null, true, { true }, {}, pakke = "com.google.android.youtube") }
+        vis { SpaerreSkaerm("YouTube", Grund.APP_GRAENSE, null, Anmodning.MERE_TID, { true }, {}, pakke = "com.google.android.youtube") }
         gem("10-barn-spaerret")
     }
 
     @Test
+    fun nyApp() {
+        vis { SpaerreSkaerm("Brawl Stars", Grund.IKKE_GODKENDT, null, Anmodning.LOV, { true }, {}, pakke = "com.supercell.brawlstars") }
+        gem("20-barn-ny-app")
+    }
+
+    @Test
+    fun appButik() {
+        vis { SpaerreSkaerm("Play Butik", Grund.APP_BUTIK, null, Anmodning.BUTIK, { true }, {}, pakke = "com.android.vending") }
+        gem("21-barn-app-butik")
+    }
+
+    @Test
+    fun kategori() {
+        vis { SpaerreSkaerm("Snapchat", Grund.KATEGORI, null, Anmodning.LOV, { true }, {}, pakke = "com.snapchat.android", kategori = Kategori.SOCIALE) }
+        gem("22-barn-kategori")
+    }
+
+    @Test
+    fun skoletid() {
+        vis { SpaerreSkaerm("Roblox", Grund.SKOLETID, LocalTime.of(14, 0), null, { true }, {}) }
+        gem("23-barn-skoletid")
+    }
+
+    @Test
+    fun skoletidArk() {
+        vis { SkoletidArk(emma.regler, {}, {}) }
+        captureScreenRoboImage("../skaermbilleder/24-skoletid.png")
+    }
+
+    @Test
+    fun kategoriArk() {
+        vis { KategoriArk(emma.regler, emma.apps, {}, {}) }
+        captureScreenRoboImage("../skaermbilleder/25-kategorier.png")
+    }
+
+    @Test
+    fun appVenter() {
+        vis { AppArk(apps[4], null, AppValg.Tilladt, {}, {}, spaerring = Spaerring.VENTER) }
+        captureScreenRoboImage("../skaermbilleder/26-app-venter.png")
+    }
+
+    @Test
     fun sengetid() {
-        vis { SpaerreSkaerm("Roblox", Grund.SENGETID, LocalTime.of(7, 0), false, { true }, {}) }
+        vis { SpaerreSkaerm("Roblox", Grund.SENGETID, LocalTime.of(7, 0), null, { true }, {}) }
         gem("11-barn-sengetid")
     }
 

@@ -4,20 +4,39 @@ import dk.skaermro.model.Regler
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /*
  * Reglen for, om barnet må bruge en app lige nu. Barnets telefon spørger her,
  * hver gang en ny app kommer frem, og jævnligt mens den er åben.
  */
 
-enum class Grund { PAUSE, SENGETID, BLOKERET, APP_GRAENSE, DAGLIG_GRAENSE }
+enum class Grund {
+    PAUSE, SENGETID, SKOLETID, BLOKERET,
+    /** En ny app, som forældrene ikke har sagt ja til endnu. */
+    IKKE_GODKENDT,
+    /** Appen hører til en kategori, forældrene har spærret, fx spil. */
+    KATEGORI,
+    /** En app-butik eller installation af en app, mens butikkerne er låst. */
+    APP_BUTIK,
+    APP_GRAENSE, DAGLIG_GRAENSE,
+}
 
 sealed interface Afgoerelse {
     data object Tilladt : Afgoerelse
 
-    /** [til] er det klokkeslæt, spærringen slutter, hvis det er kendt. */
-    data class Spaerret(val grund: Grund, val til: LocalTime? = null) : Afgoerelse
+    /** [til] er det klokkeslæt, spærringen slutter, hvis det er kendt. [kategori] er sat, når grunden er [Grund.KATEGORI]. */
+    data class Spaerret(val grund: Grund, val til: LocalTime? = null, val kategori: Kategori? = null) : Afgoerelse
 }
+
+/** Det, barnets telefon ved om appen ud over pakkenavnet. */
+data class AppFakta(
+    val kategori: Kategori? = null,
+    /** Appen er installeret, efter forældrene slog godkendelse af nye apps til. */
+    val ny: Boolean = false,
+    /** Appen er en app-butik eller installerer apps. */
+    val butik: Boolean = false,
+)
 
 /**
  * @param forbrug hvor mange millisekunder hver app (pakkenavn) er brugt i dag
@@ -30,8 +49,13 @@ fun afgoer(
     forbrug: Map<String, Long>,
     regler: Regler,
     altidTilladt: Set<String>,
+    fakta: AppFakta = AppFakta(),
 ): Afgoerelse {
-    if (pakke in altidTilladt || pakke in regler.altidTilladte) return Afgoerelse.Tilladt
+    // Forældrenes eget valg for appen går forud for alt andet.
+    if (pakke in regler.altidTilladte) return Afgoerelse.Tilladt
+    // Installation af apps hører til systemet, men kræver lov, når butikkerne er låst.
+    if (fakta.butik && erButikLaast(regler, nuMs)) return Afgoerelse.Spaerret(Grund.APP_BUTIK)
+    if (pakke in altidTilladt) return Afgoerelse.Tilladt
 
     val pauseTil = regler.pauseTil
     if (pauseTil != null && nuMs < pauseTil) {
@@ -45,7 +69,17 @@ fun afgoer(
         return Afgoerelse.Spaerret(Grund.SENGETID, til)
     }
 
+    if (erSkoletid(regler, nu)) return Afgoerelse.Spaerret(Grund.SKOLETID, klokken(regler.skoletidTil))
+
     if (pakke in regler.blokerede) return Afgoerelse.Spaerret(Grund.BLOKERET)
+
+    // Har forældrene sagt ja til appen eller givet den en tidsgrænse, har de taget stilling til den.
+    val undtaget = pakke in regler.godkendte || pakke in regler.appGraenser
+    if (fakta.ny && regler.nyeAppsFra != null && !undtaget) return Afgoerelse.Spaerret(Grund.IKKE_GODKENDT)
+    val kategori = fakta.kategori
+    if (kategori != null && kategori.noegle in regler.spaerredeKategorier && !undtaget) {
+        return Afgoerelse.Spaerret(Grund.KATEGORI, kategori = kategori)
+    }
 
     val ekstra = ekstraMinutter(regler, nu.toLocalDate())
     regler.appGraenser[pakke]?.let { graense ->
@@ -101,6 +135,22 @@ fun snartBrugt(
         dagen != null && dagen in 1..foer -> "dagen" to dagen
         else -> null
     }
+}
+
+/** Er app-butikkerne låst lige nu? De kan være åbnet en halv time af forældrene. */
+fun erButikLaast(regler: Regler, nuMs: Long): Boolean = regler.butikLaast && (regler.butikAabenTil ?: 0) <= nuMs
+
+/**
+ * Er det skoletid? Skoletiden gælder på [Regler.skoledage]. Går den hen over
+ * midnat, hører tiden efter midnat til dagen før.
+ */
+fun erSkoletid(regler: Regler, nu: LocalDateTime): Boolean {
+    val fra = klokken(regler.skoletidFra) ?: return false
+    val til = klokken(regler.skoletidTil) ?: return false
+    val tid = nu.toLocalTime()
+    if (!erIndenfor(tid, fra, til)) return false
+    val dag = if (fra > til && tid < til) nu.toLocalDate().minus(1, ChronoUnit.DAYS) else nu.toLocalDate()
+    return dag.dayOfWeek.value in regler.skoledage
 }
 
 /** Er sengetiden i gang? Sengetid kan gå hen over midnat (20:30–07:00). */

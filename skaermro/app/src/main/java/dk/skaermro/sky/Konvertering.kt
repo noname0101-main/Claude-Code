@@ -37,6 +37,14 @@ fun Regler.tilMap(): Map<String, Any?> = mapOf(
     "ekstraDato" to ekstraDato,
     "ekstraMinutter" to ekstraMinutter,
     "altidTilladte" to altidTilladte,
+    "nyeAppsFra" to nyeAppsFra,
+    "godkendte" to godkendte,
+    "butikLaast" to butikLaast,
+    "butikAabenTil" to butikAabenTil,
+    "spaerredeKategorier" to spaerredeKategorier,
+    "skoletidFra" to skoletidFra,
+    "skoletidTil" to skoletidTil,
+    "skoledage" to skoledage,
 )
 
 fun reglerFra(v: Any?): Regler {
@@ -51,6 +59,14 @@ fun reglerFra(v: Any?): Regler {
         ekstraDato = m["ekstraDato"].somTekst(),
         ekstraMinutter = m["ekstraMinutter"].somInt() ?: 0,
         altidTilladte = m["altidTilladte"].somTekster(),
+        nyeAppsFra = m["nyeAppsFra"].somLong(),
+        godkendte = m["godkendte"].somTekster(),
+        butikLaast = m["butikLaast"].somBool(),
+        butikAabenTil = m["butikAabenTil"].somLong(),
+        spaerredeKategorier = m["spaerredeKategorier"].somTekster(),
+        skoletidFra = m["skoletidFra"].somTekst(),
+        skoletidTil = m["skoletidTil"].somTekst(),
+        skoledage = if ("skoledage" in m) m["skoledage"].somListe().mapNotNull { it.somInt() }.filter { it in 1..7 } else Regler().skoledage,
     )
 }
 
@@ -68,6 +84,7 @@ fun Status.tilMap(): Map<String, Any?> = mapOf(
     ),
     "version" to version,
     "uge" to uge,
+    "venter" to venter,
 )
 
 fun statusFra(v: Any?): Status? {
@@ -92,10 +109,17 @@ fun statusFra(v: Any?): Status? {
         ),
         version = m["version"].somTekst() ?: "",
         uge = m["uge"].somMap().mapNotNull { (k, v) -> v.somInt()?.let { k to it } }.toMap(),
+        venter = m["venter"].somTekster(),
     )
 }
 
-fun List<AppInfo>.tilAppListe(): List<Map<String, String>> = map { mapOf("p" to it.pakke, "n" to it.navn) }
+fun List<AppInfo>.tilAppListe(): List<Map<String, String>> = map { a ->
+    buildMap {
+        put("p", a.pakke)
+        put("n", a.navn)
+        a.kategori?.let { put("k", it) }
+    }
+}
 
 fun Placering.tilMap(): Map<String, Any?> = mapOf("lat" to lat, "lng" to lng, "noejagtighed" to noejagtighedMeter.toDouble(), "tid" to tid)
 
@@ -115,7 +139,7 @@ fun barnFra(id: String, d: Map<String, Any?>): Barn {
         apps = d["apps"].somListe().mapNotNull { a ->
             val am = a.somMap()
             val p = am["p"].somTekst() ?: return@mapNotNull null
-            AppInfo(p, am["n"].somTekst() ?: p)
+            AppInfo(p, am["n"].somTekst() ?: p, am["k"].somTekst())
         }.sortedBy { it.navn.lowercase() },
         placering = if (lat != null && lng != null) {
             Placering(lat, lng, pl["noejagtighed"].somDouble()?.toFloat() ?: 0f, pl["tid"].somLong() ?: 0)
@@ -139,4 +163,6 @@ fun haendelseFra(id: String, d: Map<String, Any?>): Haendelse = Haendelse(
     type = HaendelsesType.fra(d["type"].somTekst()),
     tekst = d["tekst"].somTekst() ?: "",
     tid = d["tid"].somLong() ?: 0,
+    pakke = d["pakke"].somTekst(),
+    svar = d["svar"].somTekst(),
 )

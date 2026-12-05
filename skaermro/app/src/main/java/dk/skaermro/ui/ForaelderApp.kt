@@ -214,6 +214,7 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
                     onLukFejl = vm::lukFejl,
                     onTilbage = { valgtId = null },
                     onKopierRegler = { kopierRegler(ctx) },
+                    onSvar = { anmodninger, svar, regler -> vm.svar(barnet, anmodninger, svar, regler) },
                 )
             }
             s.startsWith("barn:") -> Box(Modifier.fillMaxSize())

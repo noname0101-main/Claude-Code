@@ -33,12 +33,16 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MoreTime
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.QuestionAnswer
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -77,21 +81,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dk.skaermro.logik.AppValg
+import dk.skaermro.logik.Kategori
+import dk.skaermro.logik.Spaerring
 import dk.skaermro.logik.appValg
 import dk.skaermro.logik.ekstraMinutter
+import dk.skaermro.logik.ekstraSpaerring
 import dk.skaermro.logik.erPaaPause
 import dk.skaermro.logik.erSengetid
+import dk.skaermro.logik.erSkoletid
+import dk.skaermro.logik.gemAppValg
 import dk.skaermro.logik.erTavs
+import dk.skaermro.logik.dansk
 import dk.skaermro.logik.klokken
 import dk.skaermro.logik.klokkenTekst
-import dk.skaermro.logik.medAppValg
 import dk.skaermro.logik.medEkstraTid
 import dk.skaermro.logik.minutterTilbage
 import dk.skaermro.logik.morgen
 import dk.skaermro.logik.naesteGang
 import dk.skaermro.logik.sidenTekst
+import dk.skaermro.logik.spoergsmaal
 import dk.skaermro.logik.startAfDag
 import dk.skaermro.logik.varighed
+import dk.skaermro.logik.venterStadig
 import dk.skaermro.model.AppInfo
 import dk.skaermro.model.Barn
 import dk.skaermro.model.Haendelse
@@ -103,7 +114,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** Hvilket ark der er åbent på barnets side. */
-private enum class AabentArk { PAUSE, EKSTRA, DAGLIG, SENGETID }
+private enum class AabentArk { PAUSE, EKSTRA, DAGLIG, SENGETID, SKOLETID, KATEGORIER }
 
 /**
  * Alt om ét barn, bygget som Family Link og Digital Wellbeing: skærmtiden som
@@ -126,6 +137,8 @@ fun BarnDetalje(
     onLukFejl: () -> Unit,
     onTilbage: () -> Unit,
     onKopierRegler: () -> Unit = {},
+    /** Forælderen svarer på barnets anmodninger: dem, svaret gælder, "ja" eller "nej", og eventuelt nye regler. */
+    onSvar: (List<Haendelse>, String, Regler?) -> Unit = { _, _, r -> if (r != null) onRegler(r) },
 ) {
     val zone = ZoneId.systemDefault()
     val nu = Instant.ofEpochMilli(nuMs).atZone(zone)
@@ -135,6 +148,10 @@ fun BarnDetalje(
     val brugt = barn.minutterIDag(nuMs)
     val forbrug = status?.apps?.associate { it.pakke to it.minutter } ?: emptyMap()
     val pause = erPaaPause(r, nuMs)
+    val venter = r.venterStadig(barn.status?.venter.orEmpty())
+    val spoergsmaal = spoergsmaal(r, barn.status?.venter.orEmpty(), haendelser, nuMs)
+    val kategorier = barn.apps.associate { it.pakke to Kategori.fra(it.kategori) }
+    fun spaerring(pakke: String) = r.ekstraSpaerring(pakke, kategorier[pakke], pakke in venter)
     // Samme farver som i ringen, så en app har samme farve begge steder.
     val ringfarver = rememberAppFarver(status?.apps.orEmpty().sortedByDescending { it.minutter }.take(4).map { it.pakke })
 
@@ -230,6 +247,20 @@ fun BarnDetalje(
                 }
             }
 
+            // ---- Venter på dig ----
+            if (spoergsmaal.isNotEmpty()) {
+                item(key = "venter") {
+                    Sektion("Venter på dig") {
+                        Maerke("${spoergsmaal.size}", tone = Tone.ADVARSEL, modifier = Modifier.padding(end = 8.dp))
+                    }
+                }
+                items(spoergsmaal.size, key = { "s:" + spoergsmaal[it].noegle }) { i ->
+                    Box(Modifier.padding(bottom = 8.dp)) {
+                        SpoergsmaalKort(spoergsmaal[i], barn.navn, barn.apps, r, nuMs, onSvar)
+                    }
+                }
+            }
+
             // ---- Skærmtid i dag ----
             item {
                 SkaermtidKort(barn, status?.apps.orEmpty().map { Triple(it.pakke, it.navn, it.minutter) }, brugt, r, idag, nuMs)
@@ -282,6 +313,14 @@ fun BarnDetalje(
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
+            } else if (erSkoletid(r, nu.toLocalDateTime())) {
+                item {
+                    Banner(
+                        "Telefonen er spærret til kl. ${klokkenTekst(r.skoletidTil)}, undtagen telefon, SMS og apps, der altid er tilladt.",
+                        tone = Tone.GOD, titel = "Skoletid", ikon = Icons.Rounded.School,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
 
             // ---- Grænser ----
@@ -303,6 +342,12 @@ fun BarnDetalje(
                         onClick = { ark = AabentArk.SENGETID },
                     )
                 }
+            }
+
+            // ---- Sikkerhed ----
+            item { Sektion("Sikkerhed") }
+            item {
+                SikkerhedGruppe(r, nuMs, onRegler, onSkoletid = { ark = AabentArk.SKOLETID }, onKategorier = { ark = AabentArk.KATEGORIER })
             }
 
             // ---- Apps ----
@@ -337,9 +382,12 @@ fun BarnDetalje(
                     }
                 }
             }
-            val apps = sorterApps(barn.apps, r, forbrug).filter { soeg.isBlank() || it.navn.contains(soeg.trim(), ignoreCase = true) }
+            val apps = sorterApps(barn.apps, r, forbrug, ::spaerring).filter { soeg.isBlank() || it.navn.contains(soeg.trim(), ignoreCase = true) }
             itemsIndexed(apps, key = { _, a -> "app:" + a.pakke }) { i, a ->
-                AppRaekke(a, ringfarver[a.pakke] ?: appFarve(a.pakke), forbrug[a.pakke], r.appValg(a.pakke), gruppeForm(i, apps.size)) { appArk = a.pakke }
+                AppRaekke(
+                    a, ringfarver[a.pakke] ?: appFarve(a.pakke), forbrug[a.pakke], r.appValg(a.pakke), gruppeForm(i, apps.size),
+                    spaerring = spaerring(a.pakke), kategori = kategorier[a.pakke],
+                ) { appArk = a.pakke }
             }
 
             // ---- Placering ----
@@ -426,11 +474,20 @@ fun BarnDetalje(
         AabentArk.EKSTRA -> EkstraTidArk(barn.navn, r, idag, onRegler, onLuk = { ark = null })
         AabentArk.DAGLIG -> DagligArk(r.dagligGraense, onGem = { onRegler(r.copy(dagligGraense = it)) }, onLuk = { ark = null })
         AabentArk.SENGETID -> SengetidArk(r.sengetidFra, r.sengetidTil, onGem = { fra, til -> onRegler(r.copy(sengetidFra = fra, sengetidTil = til)) }, onLuk = { ark = null })
+        AabentArk.SKOLETID -> SkoletidArk(r, onGem = onRegler, onLuk = { ark = null })
+        AabentArk.KATEGORIER -> KategoriArk(r, barn.apps, onGem = onRegler, onLuk = { ark = null })
         null -> {}
     }
     appArk?.let { pakke ->
         val app = barn.apps.firstOrNull { it.pakke == pakke } ?: AppInfo(pakke, pakke)
-        AppArk(app, forbrug[pakke], r.appValg(pakke), onValg = { onRegler(r.medAppValg(pakke, it)) }, onLuk = { appArk = null })
+        val sp = spaerring(pakke)
+        AppArk(
+            app, forbrug[pakke], r.appValg(pakke),
+            onValg = { onRegler(r.gemAppValg(pakke, it, kraeverLov = sp != null)) },
+            onLuk = { appArk = null },
+            spaerring = sp,
+            kategori = kategorier[pakke],
+        )
     }
     if (omdoeb) BarnDialog("Skift navn eller figur", "Gem", barn.navn, barn.emoji, onGem = onOmdoeb, onLuk = { omdoeb = false })
     if (fjern) {
@@ -522,6 +579,8 @@ private fun haendelsesIkon(type: HaendelsesType): Pair<ImageVector, Tone> = when
     HaendelsesType.BESKYTTELSE_TIL -> Icons.Rounded.VerifiedUser to Tone.GOD
     HaendelsesType.GRAENSE_NAAET -> Icons.Rounded.HourglassBottom to Tone.ADVARSEL
     HaendelsesType.ANMODNING -> Icons.Rounded.MoreTime to Tone.GOD
+    HaendelsesType.GODKEND_APP -> Icons.Rounded.QuestionAnswer to Tone.GOD
+    HaendelsesType.BUTIK -> Icons.Rounded.Storefront to Tone.GOD
 }
 
 @Composable
@@ -532,16 +591,36 @@ private fun toneFarver(tone: Tone) = when (tone) {
     Tone.INFO -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
 }
 
-/** Spærrede og begrænsede apps først, så de mest brugte, så resten alfabetisk. */
-fun sorterApps(apps: List<AppInfo>, r: Regler, forbrug: Map<String, Int>): List<AppInfo> =
+/** Apps, der venter på lov, først, så spærrede og begrænsede apps, så de mest brugte, så resten alfabetisk. */
+fun sorterApps(
+    apps: List<AppInfo>,
+    r: Regler,
+    forbrug: Map<String, Int>,
+    spaerring: (String) -> Spaerring? = { null },
+): List<AppInfo> =
     apps.sortedWith(
-        compareBy<AppInfo> { if (r.appValg(it.pakke) == AppValg.Tilladt) 1 else 0 }
+        compareBy<AppInfo> {
+            when {
+                spaerring(it.pakke) == Spaerring.VENTER -> 0
+                r.appValg(it.pakke) != AppValg.Tilladt || spaerring(it.pakke) != null -> 1
+                else -> 2
+            }
+        }
             .thenByDescending { forbrug[it.pakke] ?: 0 }
             .thenBy { it.navn.lowercase() },
     )
 
 @Composable
-private fun AppRaekke(app: AppInfo, farve: androidx.compose.ui.graphics.Color, minutter: Int?, valg: AppValg, form: androidx.compose.ui.graphics.Shape, onClick: () -> Unit) {
+private fun AppRaekke(
+    app: AppInfo,
+    farve: androidx.compose.ui.graphics.Color,
+    minutter: Int?,
+    valg: AppValg,
+    form: androidx.compose.ui.graphics.Shape,
+    spaerring: Spaerring? = null,
+    kategori: Kategori? = null,
+    onClick: () -> Unit,
+) {
     Raekke(
         app.navn,
         undertekst = if (minutter != null && minutter > 0) "${varighed(minutter)} i dag" else "Ikke brugt i dag",
@@ -550,7 +629,11 @@ private fun AppRaekke(app: AppInfo, farve: androidx.compose.ui.graphics.Color, m
         onClick = onClick,
     ) {
         when (valg) {
-            AppValg.Tilladt -> {}
+            AppValg.Tilladt -> when (spaerring) {
+                Spaerring.VENTER -> Maerke("Venter", ikon = Icons.Rounded.HourglassTop, tone = Tone.ADVARSEL)
+                Spaerring.KATEGORI -> Maerke(kategori?.navn ?: "Spærret", ikon = Icons.Rounded.Block, tone = Tone.FEJL)
+                null -> {}
+            }
             is AppValg.Graense -> Maerke(varighed(valg.minutter), ikon = Icons.Rounded.Timer, tone = Tone.GOD)
             AppValg.Spaerret -> Maerke("Spærret", ikon = Icons.Rounded.Block, tone = Tone.FEJL)
             AppValg.AltidTilladt -> Maerke("Altid", ikon = Icons.Rounded.VerifiedUser)
@@ -651,26 +734,31 @@ fun SengetidArk(fra: String?, til: String?, onGem: (String?, String?) -> Unit, o
         )
     }
     vaelger?.let { erStart ->
-        val tid = if (erStart) start else slut
-        val tilstand = rememberTimePickerState(tid.hour, tid.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { vaelger = null },
-            title = { Text(if (erStart) "Sengetid starter" else "Sengetid slutter") },
-            text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(tilstand) } },
-            confirmButton = {
-                TextButton(onClick = {
-                    val ny = LocalTime.of(tilstand.hour, tilstand.minute)
-                    if (erStart) start = ny else slut = ny
-                    vaelger = null
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { vaelger = null }) { Text("Annuller") } },
+        TidVaelger(
+            titel = if (erStart) "Sengetid starter" else "Sengetid slutter",
+            tid = if (erStart) start else slut,
+            onVaelg = { if (erStart) start = it else slut = it; vaelger = null },
+            onLuk = { vaelger = null },
         )
     }
 }
 
+/** Et ur, man vælger et klokkeslæt på. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TidFelt(titel: String, tid: LocalTime, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun TidVaelger(titel: String, tid: LocalTime, onVaelg: (LocalTime) -> Unit, onLuk: () -> Unit) {
+    val tilstand = rememberTimePickerState(tid.hour, tid.minute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onLuk,
+        title = { Text(titel) },
+        text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(tilstand) } },
+        confirmButton = { TextButton(onClick = { onVaelg(LocalTime.of(tilstand.hour, tilstand.minute)) }) { Text("OK") } },
+        dismissButton = { TextButton(onClick = onLuk) { Text("Annuller") } },
+    )
+}
+
+@Composable
+fun TidFelt(titel: String, tid: LocalTime, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceBright, modifier = modifier) {
         Column(Modifier.padding(16.dp)) {
             Text(titel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -680,7 +768,7 @@ private fun TidFelt(titel: String, tid: LocalTime, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun ArkKnapper(venstre: String?, onVenstre: () -> Unit, onGem: () -> Unit, kanGemme: Boolean = true) {
+fun ArkKnapper(venstre: String?, onVenstre: () -> Unit, onGem: () -> Unit, kanGemme: Boolean = true) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (venstre != null) {
             OutlinedButton(onClick = onVenstre, modifier = Modifier.weight(1f).height(52.dp)) { Text(venstre) }
@@ -690,8 +778,19 @@ private fun ArkKnapper(venstre: String?, onVenstre: () -> Unit, onGem: () -> Uni
 }
 
 @Composable
-fun AppArk(app: AppInfo, minutter: Int?, valg: AppValg, onValg: (AppValg) -> Unit, onLuk: () -> Unit) {
-    var valgt by rememberSaveable(stateSaver = appValgGemmer) { mutableStateOf(valg) }
+fun AppArk(
+    app: AppInfo,
+    minutter: Int?,
+    valg: AppValg,
+    onValg: (AppValg) -> Unit,
+    onLuk: () -> Unit,
+    /** Appen er spærret, fordi den er ny eller i en spærret kategori. Så skal forælderen vælge selv. */
+    spaerring: Spaerring? = null,
+    kategori: Kategori? = null,
+) {
+    // Er appen spærret af noget andet end forælderens eget valg, er intet valgt på forhånd,
+    // så "Gem" ikke giver lov ved et uheld.
+    var valgt by rememberSaveable(stateSaver = appValgGemmer) { mutableStateOf(if (spaerring != null) null else valg) }
     var graense by rememberSaveable { mutableFloatStateOf(((valg as? AppValg.Graense)?.minutter ?: 60).coerceIn(5, 240).toFloat()) }
     val graenseMin = (Math.round(graense / 5) * 5).coerceIn(5, 240)
     Ark(null, onLuk) { luk ->
@@ -707,8 +806,20 @@ fun AppArk(app: AppInfo, minutter: Int?, valg: AppValg, onValg: (AppValg) -> Uni
                 )
             }
         }
+        when (spaerring) {
+            Spaerring.VENTER -> Banner("Appen er ny og kan først bruges, når I har valgt, hvad der skal gælde for den.", tone = Tone.ADVARSEL, titel = "Venter på jer", ikon = Icons.Rounded.HourglassTop)
+            Spaerring.KATEGORI -> Banner(
+                "Appen er spærret, fordi ${kategori?.navn?.lowercase(dansk) ?: "dens kategori"} er spærret. Vælg \"Giv lov\" for at undtage den.",
+                tone = Tone.FEJL, titel = "Spærret", ikon = kategori?.let { kategoriIkon(it) } ?: Icons.Rounded.Block,
+            )
+            null -> {}
+        }
         Gruppe {
-            ValgRaekke("Følg de almindelige regler", "Tæller med i den daglige skærmtid", Icons.Rounded.Tune, valgt == AppValg.Tilladt) { valgt = AppValg.Tilladt }
+            if (spaerring != null) {
+                ValgRaekke("Giv lov", "Må bruges og tæller med i den daglige skærmtid", Icons.Rounded.Tune, valgt == AppValg.Tilladt) { valgt = AppValg.Tilladt }
+            } else {
+                ValgRaekke("Følg de almindelige regler", "Tæller med i den daglige skærmtid", Icons.Rounded.Tune, valgt == AppValg.Tilladt) { valgt = AppValg.Tilladt }
+            }
             ValgRaekke(
                 "Tidsgrænse",
                 if (valgt is AppValg.Graense) "Højst ${varighed(graenseMin)} om dagen" else "Højst en vis tid om dagen",
@@ -721,7 +832,11 @@ fun AppArk(app: AppInfo, minutter: Int?, valg: AppValg, onValg: (AppValg) -> Uni
             ValgRaekke("Spærret", "Kan slet ikke åbnes", Icons.Rounded.Block, valgt == AppValg.Spaerret) { valgt = AppValg.Spaerret }
             ValgRaekke("Altid tilladt", "Også ved sengetid og pause, og tæller ikke med", Icons.Rounded.VerifiedUser, valgt == AppValg.AltidTilladt) { valgt = AppValg.AltidTilladt }
         }
-        StorKnap("Gem", onClick = { onValg(if (valgt is AppValg.Graense) AppValg.Graense(graenseMin) else valgt); luk() })
+        StorKnap("Gem", enabled = valgt != null, onClick = {
+            val v = valgt ?: return@StorKnap
+            onValg(if (v is AppValg.Graense) AppValg.Graense(graenseMin) else v)
+            luk()
+        })
     }
 }
 
@@ -747,9 +862,10 @@ private fun ValgRaekke(
     }
 }
 
-private val appValgGemmer = Saver<AppValg, String>(
+private val appValgGemmer = Saver<AppValg?, String>(
     save = {
         when (it) {
+            null -> "-"
             AppValg.Tilladt -> "t"
             AppValg.Spaerret -> "s"
             AppValg.AltidTilladt -> "a"
@@ -758,6 +874,7 @@ private val appValgGemmer = Saver<AppValg, String>(
     },
     restore = {
         when {
+            it == "-" -> null
             it == "s" -> AppValg.Spaerret
             it == "a" -> AppValg.AltidTilladt
             it.startsWith("g") -> AppValg.Graense(it.drop(1).toIntOrNull() ?: 60)

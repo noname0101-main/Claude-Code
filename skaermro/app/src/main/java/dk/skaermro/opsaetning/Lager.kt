@@ -52,6 +52,23 @@ class Lager(context: Context) {
         get() = prefs.getString("kendteApps", null)?.let { runCatching { json.decodeFromString(ListSerializer(AppInfo.serializer()), it) }.getOrNull() }
         set(v) = prefs.edit { putString("kendteApps", v?.let { json.encodeToString(ListSerializer(AppInfo.serializer()), it) }) }
 
+    /**
+     * Barnets telefon: apps, der var installeret, da forældrene slog "nye apps
+     * skal godkendes" til ([grundFra] er reglens tidspunkt). Alle andre apps er nye.
+     */
+    var grundApps: Set<String>
+        get() = prefs.getStringSet("grundApps", emptySet())!!
+        set(v) = prefs.edit { putStringSet("grundApps", v) }
+
+    var grundFra: Long?
+        get() = prefs.getLong("grundFra", 0).takeIf { it != 0L }
+        set(v) = prefs.edit { putLong("grundFra", v ?: 0) }
+
+    /** Barnets telefon: hvornår barnet sidst bad om noget ("butik|com.android.vending" → tid). */
+    fun sidsteAnmodning(noegle: String): Long = prefs.getLong("anmodning|$noegle", 0)
+
+    fun gemAnmodning(noegle: String, tid: Long) = prefs.edit { putLong("anmodning|$noegle", tid) }
+
     var sidsteBeskyttelse: Beskyttelse?
         get() = prefs.getString("beskyttelse", null)?.let { runCatching { json.decodeFromString(Beskyttelse.serializer(), it) }.getOrNull() }
         set(v) = prefs.edit { putString("beskyttelse", v?.let { json.encodeToString(Beskyttelse.serializer(), it) }) }

@@ -13,6 +13,7 @@ rules_version = '2';
 // - En forælder kan invitere den anden forælder med en e-mailadresse eller et
 //   telefonnummer. En e-mail skal være bekræftet, før invitationen kan bruges.
 // - Børnenes telefoner kan sende appernes logoer, som kun forældrene kan se.
+// - Barnet kan bede om lov (hændelser). Kun forældrene kan svare ja eller nej.
 //
 // Datamodel (det, reglerne går ud fra):
 //
@@ -26,7 +27,9 @@ rules_version = '2';
 // familier/{fid}/ikoner/{pakke}: billede (bytes, højst 32 KB), tid (int), barn (string)
 // familier/{fid}/boern/{bid}: navn, emoji, regler, status, apps, placering, enhed,
 //   enhedUid (barnets telefons anonyme uid eller null), parring {kode, udloeber}, parringsbevis
-// familier/{fid}/boern/{bid}/haendelser/{hid}: type, tekst (højst 500 tegn), tid (int)
+// familier/{fid}/boern/{bid}/haendelser/{hid}: type (højst 40 tegn), tekst (højst 500 tegn),
+//   tid (int), pakke (valgfri: den app, det handler om, højst 255 tegn),
+//   svar (valgfri: "ja" eller "nej"; kun forældre, og kun ved opdatering)
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -148,15 +151,31 @@ service cloud.firestore {
               && aendrerKun(['enhedUid', 'parringsbevis', 'enhed', 'parring']));
 
         match /haendelser/{hid} {
+          // En hændelse skal altid se sådan ud, både når den oprettes og besvares.
+          function erGyldigHaendelse(d) {
+            return d.keys().hasAll(['type', 'tekst', 'tid'])
+              && d.keys().hasOnly(['type', 'tekst', 'tid', 'pakke', 'svar'])
+              && d.type is string && d.type.size() > 0 && d.type.size() <= 40
+              && d.tekst is string && d.tekst.size() <= 500
+              && d.tid is int
+              && (!('pakke' in d) || (d.pakke is string && d.pakke.size() > 0 && d.pakke.size() <= 255))
+              && (!('svar' in d) || d.svar in ['ja', 'nej']);
+          }
+
           allow read, delete: if erForaelder(fid);
+
+          // Barnets telefon (eller en forælder) skriver en hændelse. Den er aldrig besvaret fra start.
           allow create: if (erForaelder(fid)
               || (loggetInd()
                   && get(/databases/$(database)/documents/familier/$(fid)/boern/$(bid)).data.enhedUid == request.auth.uid))
-            && request.resource.data.keys().hasOnly(['type', 'tekst', 'tid'])
-            && request.resource.data.type is string
-            && request.resource.data.tekst is string
-            && request.resource.data.tekst.size() <= 500
-            && request.resource.data.tid is int;
+            && erGyldigHaendelse(request.resource.data)
+            && !('svar' in request.resource.data);
+
+          // Forældrene svarer på barnets anmodning. Resten af hændelsen ændres ikke.
+          allow update: if erForaelder(fid)
+            && erGyldigHaendelse(request.resource.data)
+            && aendrerKun(['svar'])
+            && request.resource.data.svar in ['ja', 'nej'];
         }
       }
     }

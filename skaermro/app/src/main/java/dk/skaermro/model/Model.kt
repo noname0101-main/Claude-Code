@@ -32,15 +32,34 @@ data class Regler(
     val ekstraMinutter: Int = 0,
     /** Apps, der altid må bruges, også ved pause og sengetid (fx en lommeregner eller skole-app). */
     val altidTilladte: List<String> = emptyList(),
+    /**
+     * Nye apps skal godkendes, før de kan åbnes. Tidspunktet (epoch-millisekunder),
+     * hvor forældrene slog det til: apps, der var installeret før, er ikke "nye".
+     * null = slået fra.
+     */
+    val nyeAppsFra: Long? = null,
+    /** Apps, forældrene har sagt ja til: nye apps og apps i en spærret kategori. */
+    val godkendte: List<String> = emptyList(),
+    /** App-butikker (Play Butik, Galaxy Store …) og installation af apps kræver lov. */
+    val butikLaast: Boolean = false,
+    /** Forældrene har åbnet app-butikkerne indtil dette tidspunkt (epoch-millisekunder). */
+    val butikAabenTil: Long? = null,
+    /** Spærrede kategorier, fx "spil" og "sociale" (se logik/Kategori.kt). */
+    val spaerredeKategorier: List<String> = emptyList(),
+    /** Skoletid, fx "08:00" til "14:00" på [skoledage]. Begge null = ingen skoletid. */
+    val skoletidFra: String? = null,
+    val skoletidTil: String? = null,
+    /** Ugedage med skoletid: 1 = mandag … 7 = søndag. */
+    val skoledage: List<Int> = listOf(1, 2, 3, 4, 5),
 )
 
 /** En app og hvor længe den er brugt i dag. */
 @Serializable
 data class AppBrug(val pakke: String, val navn: String, val minutter: Int)
 
-/** En installeret app, som barnet kan åbne. */
+/** En installeret app, som barnet kan åbne. [kategori] er fx "spil" (se logik/Kategori.kt), hvis den kendes. */
 @Serializable
-data class AppInfo(val pakke: String, val navn: String)
+data class AppInfo(val pakke: String, val navn: String, val kategori: String? = null)
 
 /** Hvilke tilladelser barnets telefon har givet Skærmro. */
 @Serializable
@@ -75,6 +94,8 @@ data class Status(
     val version: String = "",
     /** Skærmtid i minutter for de seneste dage ("2026-12-03" → 95), også i dag. Dage uden målinger mangler. */
     val uge: Map<String, Int> = emptyMap(),
+    /** Nye apps, der venter på, at forældrene siger ja (pakkenavne). */
+    val venter: List<String> = emptyList(),
 )
 
 @Serializable
@@ -117,8 +138,16 @@ enum class HaendelsesType(val noegle: String, val emoji: String) {
     BESKYTTELSE_FRA("beskyttelse_fra", "⚠️"),
     BESKYTTELSE_TIL("beskyttelse_til", "✅"),
     GRAENSE_NAAET("graense_naaet", "⏰"),
+    /** Barnet beder om mere tid. */
     ANMODNING("anmodning", "🙋"),
+    /** Barnet beder om lov til at bruge en app (ny, spærret eller i en spærret kategori). */
+    GODKEND_APP("godkend_app", "🙏"),
+    /** Barnet beder om lov til at hente en app i app-butikken. */
+    BUTIK("butik", "🛒"),
     ;
+
+    /** Barnet beder om noget, som forældrene kan svare ja eller nej til. */
+    val erAnmodning: Boolean get() = this == ANMODNING || this == GODKEND_APP || this == BUTIK
 
     companion object {
         fun fra(noegle: String?): HaendelsesType = entries.firstOrNull { it.noegle == noegle } ?: BESKYTTELSE_FRA
@@ -130,4 +159,8 @@ data class Haendelse(
     val type: HaendelsesType,
     val tekst: String,
     val tid: Long,
+    /** Den app, det handler om, hvis der er en. */
+    val pakke: String? = null,
+    /** Forældrenes svar på en anmodning: "ja" eller "nej". null = ikke besvaret. */
+    val svar: String? = null,
 )

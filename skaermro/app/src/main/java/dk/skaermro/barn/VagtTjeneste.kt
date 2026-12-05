@@ -10,9 +10,14 @@ import androidx.core.content.ContextCompat
 import dk.skaermro.Notifikationer
 import dk.skaermro.logik.Afgoerelse
 import dk.skaermro.logik.Grund
+import dk.skaermro.logik.Nyhed
 import dk.skaermro.logik.afgoer
+import dk.skaermro.logik.klokkenTekst
+import dk.skaermro.logik.nyheder
 import dk.skaermro.logik.snartBrugt
+import dk.skaermro.logik.varighed
 import dk.skaermro.model.HaendelsesType
+import dk.skaermro.model.Regler
 import dk.skaermro.opsaetning.Lager
 import dk.skaermro.sky.Sky
 import kotlinx.coroutines.CoroutineScope
@@ -23,8 +28,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * Hjertet på barnets telefon. Android fortæller tjenesten, hver gang en ny app
@@ -38,6 +45,7 @@ class VagtTjeneste : AccessibilityService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var lager: Lager
+    private lateinit var kendskab: Kendskab
     private var altidTilladt: Set<String> = emptySet()
     private var nuvaerende: String? = null
     private var forbrug: Map<String, Long> = emptyMap()
@@ -46,20 +54,29 @@ class VagtTjeneste : AccessibilityService() {
     private var lytter: Job? = null
     private var sidstePlaceringskommando: Long? = null
 
-    private val nyApp = object : BroadcastReceiver() {
+    /** En app er installeret, opdateret eller fjernet. */
+    private val appAendret = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
             altidTilladt = Telefon.altidTilladt(this@VagtTjeneste)
-            StatusArbejder.nu(this@VagtTjeneste)
+            kendskab.glem()
+            val ny = intent.action == Intent.ACTION_PACKAGE_ADDED && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            if (ny) StatusArbejder.nu(this@VagtTjeneste)
         }
     }
 
     override fun onServiceConnected() {
         lager = Lager(this)
+        kendskab = Kendskab(this, lager)
         altidTilladt = Telefon.altidTilladt(this)
         ContextCompat.registerReceiver(
-            this, nyApp,
-            IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") },
+            this, appAendret,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            },
             ContextCompat.RECEIVER_EXPORTED,
         )
         start()
@@ -93,7 +110,11 @@ class VagtTjeneste : AccessibilityService() {
                     if (Sky.erFjernet(fid, bid)) afbryd()
                     return@collect
                 }
+                val foer = lager.regler
                 lager.regler = barn.regler
+                // Husk med det samme, hvilke apps der var der, da godkendelse blev slået til.
+                kendskab.grundlag(barn.regler)
+                fortaelGodeNyheder(foer, barn.regler)
                 if (barn.navn != lager.barnNavn) {
                     lager.barnNavn = barn.navn
                     Notifikationer.visAktiv(this@VagtTjeneste, barn.navn)
@@ -129,14 +150,33 @@ class VagtTjeneste : AccessibilityService() {
     }
 
     private fun tjek(pakke: String, nytForbrug: Boolean) {
-        if (lager.familieId == null || pakke in altidTilladt) return
+        if (lager.familieId == null) return
+        val regler = lager.regler
+        // Systemets egne apps spærres aldrig, undtagen installationsprogrammet, når app-butikkerne er låst.
+        if (pakke in altidTilladt && !(regler.butikLaast && kendskab.erButik(pakke))) return
         val nu = System.currentTimeMillis()
         if (nytForbrug || nu - forbrugHentet > 10_000) {
             forbrug = Telefon.forbrugIDag(this)
             forbrugHentet = nu
         }
-        val svar = afgoer(pakke, LocalDateTime.now(), nu, forbrug, lager.regler, altidTilladt)
+        val svar = afgoer(pakke, LocalDateTime.now(), nu, forbrug, regler, altidTilladt, kendskab.fakta(pakke, regler))
         if (svar is Afgoerelse.Spaerret) spaer(pakke, svar) else advar(pakke)
+    }
+
+    /** Sig til barnet, når forældrene har sagt ja til noget. */
+    private fun fortaelGodeNyheder(foer: Regler, nu: Regler) {
+        val beskeder = nyheder(foer, nu, LocalDate.now(), System.currentTimeMillis()).take(3).map { n ->
+            when (n) {
+                is Nyhed.AppGodkendt -> "🎉 Du har fået lov" to "Du må nu bruge ${Telefon.appNavn(this, n.pakke)}."
+                is Nyhed.ButikAaben -> {
+                    val kl = klokkenTekst(Instant.ofEpochMilli(n.til).atZone(ZoneId.systemDefault()).toLocalTime())
+                    "🛒 App-butikken er åben" to "Du kan hente apps indtil kl. $kl."
+                }
+                is Nyhed.EkstraTid -> "⏰ Mere tid" to "Du har fået ${varighed(n.minutter)} ekstra i dag."
+            }
+        }
+        if (beskeder.isEmpty()) return
+        Notifikationer.paamindelse(this, beskeder.first().first, beskeder.joinToString(" ") { it.second })
     }
 
     /** Sig til barnet, når der er 5 minutter tilbage, så det ikke kommer bag på det. */
@@ -161,7 +201,7 @@ class VagtTjeneste : AccessibilityService() {
         sidstSpaerret = nu
         val navn = Telefon.appNavn(this, pakke)
         performGlobalAction(GLOBAL_ACTION_HOME)
-        startActivity(SpaerreAktivitet.intent(this, pakke, navn, svar.grund, svar.til))
+        startActivity(SpaerreAktivitet.intent(this, pakke, navn, svar.grund, svar.til, svar.kategori))
         meldGraense(pakke, navn, svar.grund)
     }
 
@@ -188,7 +228,7 @@ class VagtTjeneste : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        runCatching { unregisterReceiver(nyApp) }
+        runCatching { unregisterReceiver(appAendret) }
         scope.cancel()
         super.onDestroy()
     }

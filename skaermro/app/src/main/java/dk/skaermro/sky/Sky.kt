@@ -10,6 +10,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
+import dk.skaermro.logik.nyeRegler
 import dk.skaermro.model.AppInfo
 import dk.skaermro.model.Barn
 import dk.skaermro.model.Enhed
@@ -191,7 +192,7 @@ object Sky {
                 "navn" to navn,
                 "emoji" to emoji,
                 "enhedUid" to null,
-                "regler" to Regler().tilMap(),
+                "regler" to nyeRegler(System.currentTimeMillis()).tilMap(),
                 "parring" to mapOf("kode" to kode, "udloeber" to System.currentTimeMillis() + PARRING_MINUTTER * 60_000L),
                 "oprettet" to System.currentTimeMillis(),
             ),
@@ -310,9 +311,27 @@ object Sky {
     suspend fun hentIkon(fid: String, pakke: String): ByteArray? =
         ikoner(fid).document(pakke).get().await().getBlob("billede")?.toBytes()
 
-    suspend fun skrivHaendelse(fid: String, bid: String, type: HaendelsesType, tekst: String) {
-        haendelser(fid, bid).add(
-            mapOf("type" to type.noegle, "tekst" to tekst.take(500), "tid" to System.currentTimeMillis()),
-        ).await()
+    suspend fun skrivHaendelse(fid: String, bid: String, type: HaendelsesType, tekst: String, pakke: String? = null) {
+        fun felter(medPakke: Boolean) = buildMap {
+            put("type", type.noegle)
+            put("tekst", tekst.take(500))
+            put("tid", System.currentTimeMillis())
+            if (medPakke && pakke != null) put("pakke", pakke.take(255))
+        }
+        try {
+            haendelser(fid, bid).add(felter(medPakke = true)).await()
+        } catch (e: FirebaseFirestoreException) {
+            // Familiens sikkerhedsregler er fra før Skærmro 1.3 og kender ikke "pakke". Send uden.
+            if (pakke == null || e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+            haendelser(fid, bid).add(felter(medPakke = false)).await()
+        }
+    }
+
+    /** Forældrene svarer på barnets anmodninger: "ja" eller "nej". */
+    suspend fun svarPaa(fid: String, bid: String, ids: List<String>, svar: String) {
+        if (ids.isEmpty()) return
+        val batch = db.batch()
+        ids.distinct().forEach { batch.update(haendelser(fid, bid).document(it), "svar", svar) }
+        batch.commit().await()
     }
 }
