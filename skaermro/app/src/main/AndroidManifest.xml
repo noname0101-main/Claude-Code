@@ -16,6 +16,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Forælderens telefon: hold forbindelsen åben, så beskeder fra børnene kommer med det samme -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Kameraet bruges af Googles QR-scanner (Play-tjenester), ikke af Skærmro selv. -->
     <uses-feature
         android:name="android.hardware.camera"
@@ -113,6 +118,31 @@
                 android:resource="@xml/administrator" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Forælderens telefon: lytter efter beskeder fra børnenes telefoner -->
+        <service
+            android:name=".foraelder.BeskedTjeneste"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Forældrekontrol uden egen server: holder forbindelsen til familiens Firestore-database åben, så forælderen straks får besked, når et barn beder om mere skærmtid eller om lov til en app." />
+        </service>
+
+        <!-- Knapperne i notifikationerne, fx "+30 min" -->
+        <receiver
+            android:name=".foraelder.SvarModtager"
+            android:exported="false" />
+
+        <!-- Start lyttetjenesten igen, når telefonen tændes, eller Skærmro er opdateret -->
+        <receiver
+            android:name=".foraelder.StartModtager"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
     </application>

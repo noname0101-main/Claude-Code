@@ -5,9 +5,11 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import dk.skaermro.logik.nyeRegler
@@ -171,16 +173,57 @@ object Sky {
         awaitClose { l.remove() }
     }
 
-    /** Hændelser fra alle børn efter et tidspunkt. Bruges til notifikationer på forælderens telefon. */
-    suspend fun nyeHaendelser(efter: Long): List<Pair<Barn, Haendelse>> = buildList {
+    /**
+     * Et barns seneste hændelser, mens telefonen lytter. Bruges af
+     * BeskedTjeneste, så forælderen får besked med det samme.
+     */
+    fun lytTilNyeHaendelser(fid: String, bid: String, antal: Long = 30): Flow<HaendelsesBillede> = callbackFlow {
+        // Indtil Firestore har svaret første gang, kan "nye" hændelser være nogle, der lå der i forvejen.
+        var hentet = false
+        val l = haendelser(fid, bid).orderBy("tid", Query.Direction.DESCENDING).limit(antal)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, fejl ->
+                if (fejl != null) { close(fejl); return@addSnapshotListener }
+                if (snap == null) return@addSnapshotListener
+                val aendringer = snap.documentChanges
+                fun af(type: DocumentChange.Type) = aendringer.filter { it.type == type }.map { haendelseFra(it.document.id, it.document.data) }
+                trySend(
+                    HaendelsesBillede(
+                        alle = snap.documents.map { haendelseFra(it.id, it.data ?: emptyMap()) },
+                        nye = af(DocumentChange.Type.ADDED),
+                        besvarede = af(DocumentChange.Type.MODIFIED).filter { it.svar != null },
+                        live = hentet,
+                    ),
+                )
+                if (!snap.metadata.isFromCache) hentet = true
+            }
+        awaitClose { l.remove() }
+    }
+
+    /** Hændelser fra alle børn efter et tidspunkt. Bruges, når forælderens telefon kigger efter beskeder hvert kvarter. */
+    suspend fun nyeHaendelser(efter: Long): List<BarnetsHaendelser> = buildList {
         for (f in mineFamilier()) {
             val boern = familie(f.id).collection("boern").get().await().documents.map { barnFra(it.id, it.data ?: emptyMap()) }
             for (b in boern) {
-                haendelser(f.id, b.id).whereGreaterThan("tid", efter).get().await().documents
+                val nye = haendelser(f.id, b.id).whereGreaterThan("tid", efter).get().await().documents
                     .map { haendelseFra(it.id, it.data ?: emptyMap()) }
-                    .forEach { add(b to it) }
+                if (nye.isNotEmpty()) add(BarnetsHaendelser(f.id, b, nye))
             }
         }
+    }
+
+    /**
+     * Ændrer barnets regler ud fra dem, der står i Firestore lige nu, så en
+     * ændring fra den anden forælder ikke går tabt. [aendring] returnerer null,
+     * hvis intet skal ændres. Bruges, når forælderen svarer fra en notifikation.
+     */
+    suspend fun aendrRegler(fid: String, bid: String, aendring: (Regler) -> Regler?): Regler? {
+        val ref = barn(fid, bid)
+        return db.runTransaction { tx ->
+            val nu = reglerFra(tx.get(ref).get("regler"))
+            val ny = aendring(nu)
+            if (ny != null && ny != nu) tx.update(ref, "regler", ny.tilMap())
+            ny
+        }.await()
     }
 
     /** Opretter et barn og returnerer barnets id og koden til QR-koden. */
@@ -335,3 +378,16 @@ object Sky {
         batch.commit().await()
     }
 }
+
+/** Et øjebliksbillede af et barns seneste hændelser, og hvad der er sket siden sidst. */
+class HaendelsesBillede(
+    val alle: List<Haendelse>,
+    /** Hændelser, der ikke var med i det forrige billede. */
+    val nye: List<Haendelse>,
+    /** Anmodninger, som en forælder lige har svaret på. */
+    val besvarede: List<Haendelse>,
+    /** Hændelserne i [nye] er kommet, mens telefonen lyttede. Ellers lå de der i forvejen. */
+    val live: Boolean,
+)
+
+class BarnetsHaendelser(val fid: String, val barn: Barn, val haendelser: List<Haendelse>)

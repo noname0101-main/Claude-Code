@@ -37,7 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import dk.skaermro.logik.BUTIK_AABEN_MINUTTER
+import dk.skaermro.logik.JA
 import dk.skaermro.logik.Kategori
+import dk.skaermro.logik.NEJ
 import dk.skaermro.logik.Spoergsmaal
 import dk.skaermro.logik.aabnButik
 import dk.skaermro.logik.dansk
@@ -173,9 +175,6 @@ fun SpoergsmaalKort(
         }
     }
 }
-
-const val JA = "ja"
-const val NEJ = "nej"
 
 /** Kontakterne under "Sikkerhed" på barnets side. */
 @Composable

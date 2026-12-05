@@ -238,6 +238,28 @@ class Skaermbilleder {
     }
 
     @Test
+    fun boerneneBeskederForsinkes() {
+        vis {
+            BoernSkaerm(
+                familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {},
+                banner = { BeskedBanner(BeskedProblem.BATTERI, onRet = {}, onIkkeNu = {}) },
+            )
+        }
+        gem("27-boern-beskeder-forsinkes")
+    }
+
+    @Test
+    fun boerneneUdenNotifikationer() {
+        vis(moerk = true) {
+            BoernSkaerm(
+                familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {},
+                banner = { BeskedBanner(BeskedProblem.NOTIFIKATIONER, onRet = {}, onIkkeNu = {}) },
+            )
+        }
+        gem("28-boern-uden-notifikationer")
+    }
+
+    @Test
     fun boerneneMoerk() {
         vis(moerk = true) { BoernSkaerm(familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
         gem("03-boern-moerk")
@@ -274,12 +296,14 @@ class Skaermbilleder {
         gem("07-qr-kode")
     }
 
+    @Config(qualifiers = "w412dp-h1200dp-xhdpi")
     @Test
     fun indstillinger() {
         vis {
             IndstillingerSkaerm(
                 familie, Bruger("far", "Jonas Jensen", "jonas.jensen@gmail.com"), "familien-jensen", null,
                 false, null, {}, {}, {}, {}, {}, {}, {},
+                beskeder = { BeskederGruppe(straks = true, status = BeskedStatus(batteriFri = false), onStraks = {}, onNotifikationer = {}, onBatteri = {}) },
             )
         }
         gem("08-indstillinger")

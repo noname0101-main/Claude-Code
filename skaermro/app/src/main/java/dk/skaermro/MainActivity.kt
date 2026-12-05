@@ -1,5 +1,6 @@
 package dk.skaermro
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import dk.skaermro.foraelder.Beskeder
 import dk.skaermro.opsaetning.Lager
 import dk.skaermro.opsaetning.Rolle
 import dk.skaermro.ui.BarnApp
@@ -26,12 +28,14 @@ import dk.skaermro.ui.VelkomstSkaerm
 import dk.skaermro.ui.tema.Farvevalg
 import dk.skaermro.ui.tema.LocalFarvevalg
 import dk.skaermro.ui.tema.SkaermroTema
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) aabnFra(intent)
         setContent {
             val lager = remember { Lager(this) }
             var dynamisk by remember { mutableStateOf(lager.dynamiskeFarver) }
@@ -43,6 +47,21 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        aabnFra(intent)
+    }
+
+    /** Forælderen har trykket på en besked om et barn: vis barnets side. */
+    private fun aabnFra(intent: Intent?) {
+        intent?.getStringExtra(Beskeder.EKSTRA_BARN)?.let { Aabning.barn.value = it }
+    }
+}
+
+/** Det, appen skal vise, når den åbnes fra en notifikation. */
+object Aabning {
+    val barn = MutableStateFlow<String?>(null)
 }
 
 /** Er det forælderens eller barnets telefon? Det huskes, når opsætningen er færdig. */

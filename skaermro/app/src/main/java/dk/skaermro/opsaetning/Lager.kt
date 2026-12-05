@@ -103,5 +103,28 @@ class Lager(context: Context) {
         get() = prefs.getLong("sidstSetHaendelse", 0)
         set(v) = prefs.edit { putLong("sidstSetHaendelse", v) }
 
+    /** Forælderens telefon: hold forbindelsen åben, så beskeder fra børnene kommer med det samme (BeskedTjeneste). */
+    var beskederStraks: Boolean
+        get() = prefs.getBoolean("beskederStraks", true)
+        set(v) = prefs.edit { putBoolean("beskederStraks", v) }
+
+    /** Forælderens telefon: forælderen har sagt "Ikke nu" til at lade Skærmro køre i baggrunden. */
+    var batteriAfvist: Boolean
+        get() = prefs.getBoolean("batteriAfvist", false)
+        set(v) = prefs.edit { putBoolean("batteriAfvist", v) }
+
+    /**
+     * Forælderens telefon: id'er på de seneste hændelser, der er vist som
+     * notifikation, så de ikke vises to gange. null, indtil den første er vist
+     * (og i Skærmro 1.3 og ældre, der ikke huskede dem).
+     */
+    var vist: List<String>?
+        get() = prefs.getString("vist", null)?.split(',')?.filter { it.isNotEmpty() }
+        set(v) = prefs.edit { putString("vist", v?.takeLast(VIST_MAKS)?.joinToString(",")) }
+
     fun glemAlt() = prefs.edit { clear() }
+
+    private companion object {
+        const val VIST_MAKS = 300
+    }
 }

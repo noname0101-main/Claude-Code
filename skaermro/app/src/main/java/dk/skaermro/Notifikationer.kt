@@ -14,6 +14,8 @@ object Notifikationer {
     const val KANAL_AKTIV = "aktiv"
     const val KANAL_HAENDELSER = "haendelser"
     const val KANAL_PAAMINDELSER = "paamindelser"
+    const val KANAL_ANMODNINGER = "anmodninger"
+    const val KANAL_FORBINDELSE = "forbindelse"
     const val ID_AKTIV = 1
     private const val ID_PAAMINDELSE = 4
 
@@ -31,12 +33,23 @@ object Notifikationer {
         )
         nm.createNotificationChannel(
             NotificationChannel(KANAL_HAENDELSER, "Besked fra børnenes telefoner", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Fx når et barn installerer en ny app, beder om mere tid eller slår beskyttelsen fra."
+                description = "Fx når et barn installerer en ny app, når en grænse er nået, eller når beskyttelsen slås fra."
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(KANAL_ANMODNINGER, "Når et barn beder om noget", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Mere tid, lov til en app eller lov til at hente en app. Du kan svare direkte fra beskeden."
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(KANAL_FORBINDELSE, "Forbindelse til børnenes telefoner", NotificationManager.IMPORTANCE_MIN).apply {
+                description = "Holder forbindelsen åben, så beskeder fra børnene kommer med det samme. Du kan slå denne notifikation fra; beskederne kommer stadig."
+                setShowBadge(false)
             },
         )
     }
 
-    private fun aabnApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
+    fun aabnApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
         ctx, 0,
         Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE,

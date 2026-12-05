@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dk.skaermro.Aabning
 import dk.skaermro.foraelder.ForaelderVM
 import dk.skaermro.foraelder.appensSha1
 import dk.skaermro.model.Placering
@@ -58,6 +59,7 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
     val t by vm.tilstand.collectAsStateWithLifecycle()
     val parring by vm.parring.collectAsStateWithLifecycle()
     val haendelser by vm.haendelser.collectAsStateWithLifecycle()
+    val beskedValg by vm.beskedValg.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val nuMs by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -147,6 +149,18 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
     var skaerm by rememberSaveable { mutableStateOf("boern") }
     var valgtId by rememberSaveable { mutableStateOf<String?>(null) }
     var nytBarn by rememberSaveable { mutableStateOf(false) }
+    val beskedStatus = rememberBeskedStatus()
+
+    // Åbnet fra en besked om et barn: vis barnets side, når børnene er hentet.
+    val aabnBarn by Aabning.barn.collectAsStateWithLifecycle()
+    LaunchedEffect(aabnBarn, t.boern) {
+        val id = aabnBarn ?: return@LaunchedEffect
+        if (t.boern.any { it.id == id }) {
+            valgtId = id
+            skaerm = "boern"
+            Aabning.barn.value = null
+        }
+    }
 
     val p = parring
     if (p != null) {
@@ -196,6 +210,15 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
                     onGlem = onGlem,
                     onLukFejl = vm::lukFejl,
                     onTilbage = { skaerm = "boern" },
+                    beskeder = {
+                        BeskederGruppe(
+                            straks = beskedValg.straks,
+                            status = beskedStatus,
+                            onStraks = vm::beskederStraks,
+                            onNotifikationer = { aabnNotifikationsIndstillinger(ctx) },
+                            onBatteri = { bedOmBaggrund(ctx) },
+                        )
+                    },
                 )
             }
             barnet != null -> {
@@ -230,6 +253,20 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
                     onTilfoej = { nytBarn = true },
                     onIndstillinger = { skaerm = "indstillinger" },
                     onLukFejl = vm::lukFejl,
+                    banner = beskedProblem(beskedStatus, beskedValg.straks, beskedValg.batteriAfvist)?.let { problem ->
+                        {
+                            BeskedBanner(
+                                problem,
+                                onRet = {
+                                    when (problem) {
+                                        BeskedProblem.NOTIFIKATIONER -> aabnNotifikationsIndstillinger(ctx)
+                                        BeskedProblem.BATTERI -> bedOmBaggrund(ctx)
+                                    }
+                                },
+                                onIkkeNu = vm::afvisBatteri,
+                            )
+                        }
+                    },
                 )
             }
         }

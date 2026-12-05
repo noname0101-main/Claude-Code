@@ -59,6 +59,9 @@ data class Bruger(
 /** Login med telefonnummer: SMS'en er sendt (eller ved at blive det) til [nummer]. */
 data class SmsVenter(val nummer: String, val sendt: Boolean = false)
 
+/** Forælderens valg om beskeder fra børnene. */
+data class BeskedValg(val straks: Boolean = true, val batteriAfvist: Boolean = false)
+
 /** En QR-kode, der venter på at blive scannet af barnets telefon. */
 data class Parring(val barnId: String, val navn: String, val qr: String, val udloeber: Long)
 
@@ -88,6 +91,9 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
 
     private val _parring = MutableStateFlow<Parring?>(null)
     val parring: StateFlow<Parring?> = _parring.asStateFlow()
+
+    private val _beskedValg = MutableStateFlow(BeskedValg(lager.beskederStraks, lager.batteriAfvist))
+    val beskedValg: StateFlow<BeskedValg> = _beskedValg.asStateFlow()
 
     private var familieLytter: Job? = null
     private var haendelsesLytter: Job? = null
@@ -274,6 +280,7 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
     fun logUd() = udfoer {
         stopLyttere()
         GoogleLogin.logUd(getApplication())
+        BeskedTjeneste.opdater(getApplication())
         _t.update { ForaelderTilstand(konfig = it.konfig) }
     }
 
@@ -283,6 +290,8 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
         if (Sky.erStartet) GoogleLogin.logUd(getApplication())
         HaendelsesArbejder.stop(getApplication())
         lager.glemAlt()
+        BeskedTjeneste.opdater(getApplication())
+        _beskedValg.value = BeskedValg(lager.beskederStraks, lager.batteriAfvist)
         _t.value = ForaelderTilstand(konfig = indbyggetKonfig(getApplication()))
     }
 
@@ -296,6 +305,8 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
     }
 
     private fun lyt(fid: String) {
+        // Familien er fundet: lyt efter beskeder fra børnene, også når appen er lukket.
+        BeskedTjeneste.opdater(getApplication())
         familieLytter?.cancel()
         familieLytter = viewModelScope.launch {
             launch {
@@ -405,6 +416,21 @@ class ForaelderVM(app: Application) : AndroidViewModel(app) {
             if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
             Logoer.gamleRegler = true
         }
+    }
+
+    // ---------------- Beskeder ----------------
+
+    /** Slår "beskeder med det samme" til eller fra (BeskedTjeneste). */
+    fun beskederStraks(til: Boolean) {
+        lager.beskederStraks = til
+        _beskedValg.update { it.copy(straks = til) }
+        BeskedTjeneste.opdater(getApplication())
+    }
+
+    /** Forælderen vil ikke lade Skærmro køre i baggrunden: spørg ikke igen på forsiden. */
+    fun afvisBatteri() {
+        lager.batteriAfvist = true
+        _beskedValg.update { it.copy(batteriAfvist = true) }
     }
 
     fun lytTilHaendelser(barn: Barn?) {

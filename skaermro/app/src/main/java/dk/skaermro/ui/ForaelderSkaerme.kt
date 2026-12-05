@@ -419,6 +419,8 @@ fun BoernSkaerm(
     onTilfoej: () -> Unit,
     onIndstillinger: () -> Unit,
     onLukFejl: () -> Unit,
+    /** Fx en advarsel om, at beskeder fra børnene ikke kommer, se [BeskedBanner]. */
+    banner: (@Composable () -> Unit)? = null,
 ) {
     Scaffold(
         floatingActionButton = {
@@ -455,6 +457,7 @@ fun BoernSkaerm(
             }
             if (arbejder) item { Arbejder(true) }
             if (fejl != null) item { FejlBoks(fejl, onLukFejl) }
+            if (banner != null) item(key = "banner") { banner() }
             if (boern.isEmpty()) {
                 item {
                     TomTilstand(Icons.Rounded.ChildCare, "Tilføj jeres første barn", "Skriv barnets navn, og scan QR-koden med barnets telefon.")
@@ -687,6 +690,8 @@ fun IndstillingerSkaerm(
     onGlem: (() -> Unit)?,
     onLukFejl: () -> Unit,
     onTilbage: () -> Unit,
+    /** Rækkerne under "Beskeder", se [BeskederGruppe]. */
+    beskeder: (@Composable () -> Unit)? = null,
 ) {
     var inviter by rememberSaveable { mutableStateOf(false) }
     var visQr by rememberSaveable { mutableStateOf(false) }
@@ -755,6 +760,11 @@ fun IndstillingerSkaerm(
                     pil = true,
                     onClick = { visQr = true },
                 )
+            }
+
+            if (beskeder != null) {
+                Sektion("Beskeder")
+                beskeder()
             }
 
             Sektion("Firebase")

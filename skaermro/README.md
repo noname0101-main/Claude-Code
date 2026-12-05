@@ -26,7 +26,8 @@ Der er ingen server, intet abonnement og ingen reklamer. Telefonerne taler samme
 | 🎒 **Skoletid** | Fx 8.00–14.00 mandag til fredag. I skoletiden virker kun telefon, SMS og apps, der altid er tilladt |
 | 🙋 **Bed om lov** | Barnet kan bede om mere tid, om lov til en spærret eller ny app og om lov til at hente en app. I svarer under **Venter på dig**, og barnet får en besked, når I siger ja |
 | 📍 **Placering** | Se, hvor telefonen sidst var, og bed om en frisk placering. Åbner i Google Maps |
-| 🔔 **Beskeder** | Du får besked, når barnet beder om mere tid, når en grænse er nået, når der installeres en ny app, og hvis beskyttelsen bliver slået fra. Barnet får selv en påmindelse 5 minutter før tiden er brugt |
+| 🔔 **Beskeder med det samme** | Du får besked med det samme, også når appen er lukket: når barnet beder om mere tid eller om lov, når en grænse er nået, når der installeres en ny app, og hvis beskyttelsen bliver slået fra. Barnet får selv en påmindelse 5 minutter før tiden er brugt |
+| 💬 **Svar fra beskeden** | Beder barnet om mere tid, svarer du direkte i beskeden med *+15 min*, *+30 min* eller *Nej*. Det samme gælder lov til en app (*Tillad*), app-butikken (*Åbn i 30 min*) og nye apps (*Spær*/*Tillad*). Knapperne virker kun, når din telefon er låst op |
 | 🎨 **Design** | Material You: farverne kan følge telefonens baggrundsbillede (Android 12+). Lyst og mørkt tema, animationer og startskærm |
 | 🔑 **Login** | Forældre logger ind med Google, med e-mail og adgangskode eller med telefonnummer og en kode på SMS |
 | 👨‍👩‍👧 **To forældre** | Inviter den anden forælder med deres e-mail eller telefonnummer. I ser og styrer det samme |
@@ -52,6 +53,11 @@ Nye børn får "Nye apps skal godkendes" og "App-butikker kræver lov" slået ti
 </p>
 
 <p>
+<img src="skaermbilleder/27-boern-beskeder-forsinkes.png" width="200" alt="Advarsel om, at beskeder kan blive forsinket">
+<img src="skaermbilleder/08-indstillinger.png" width="200" alt="Indstillinger med beskeder">
+</p>
+
+<p>
 <img src="skaermbilleder/14-login.png" width="200" alt="Login for forældre">
 <img src="skaermbilleder/15-login-email.png" width="200" alt="Login med e-mail">
 <img src="skaermbilleder/17-login-sms-kode.png" width="200" alt="Kode på SMS">
@@ -70,9 +76,14 @@ Nye børn får "Nye apps skal godkendes" og "App-butikker kræver lov" slået ti
 
 - **Reglerne** (grænser, sengetid, spærrede apps) skrives af forælderen og hentes af barnets telefon med det samme. Barnets telefon gemmer dem også lokalt, så de virker uden internet.
 - **Barnets telefon** måler selv skærmtiden og spærrer selv. Hvert kvarter sender den status: skærmtid pr. app, skærmtiden de seneste 7 dage, installerede apps, batteri og placering. Nye apps' logoer sendes én gang (små billeder på højst 32 KB), og forælderens telefon gemmer dem.
+- **Forælderens telefon** holder forbindelsen til Firestore åben og får nye hændelser fra børnene med det samme, også når appen er lukket. Det er en forgrundstjeneste med en lille, stille notifikation ("Klar til beskeder fra børnene"), ligesom fx ntfy gør. Push-beskeder fra Firebase (FCM) ville kræve en server (Cloud Functions og Blaze-planen); det gør det her ikke. Slås det fra under **Indstillinger → Beskeder**, kigger telefonen efter beskeder hvert kvarter som før.
 - **Sikkerhedsreglerne** i Firestore ([firebase/firestore.rules](firebase/firestore.rules)) sørger for, at kun familiens forældre kan læse noget, og at barnets telefon ikke kan ændre reglerne.
 
 Firebases gratis plan (Spark) er rigeligt til Google og e-mail. Et barn giver cirka 100–200 skrivninger om dagen; grænsen er 20.000. **Login med telefonnummer kræver Blaze-planen** (betaling efter forbrug), fordi Google tager betaling for SMS'erne. Vil I ikke det, så brug bare Google eller e-mail.
+
+### Opdatering fra version 1.3
+
+Version 1.4 har ingen nye sikkerhedsregler. Opdatér appen på forælderens telefon; barnets telefon behøver ikke den nye version. Første gang beder appen om lov til at vise notifikationer, og forsiden foreslår at lade Skærmro køre i baggrunden, så telefonen ikke holder beskederne tilbage for at spare strøm.
 
 ### Opdatering fra version 1.2
 
@@ -164,7 +175,7 @@ Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`can
 
 ## Begrænsninger
 
-- **Beskeder til forældrene kommer inden for ca. et kvarter**, ikke med det samme. Push-beskeder kræver en server. Når du har appen åben, opdateres alt med det samme.
+- **Beskeder med det samme** kræver, at forælderens telefon har internet, og at Skærmro må køre i baggrunden. Har telefonen ligget stille længe, kan Android stadig forsinke en besked lidt. Lukker telefonen Skærmro, starter appen igen inden for ca. et kvarter og henter det, den har misset. Den lille notifikation "Klar til beskeder fra børnene" kan skjules i telefonens indstillinger for notifikationer, uden at beskederne holder op.
 - **Et barn, der kender Android godt, kan slå tilgængelighed fra** i Indstillinger. Så får forældrene en besked, og barnets kort får mærket "Beskyttelse slået fra". Skærmro spærrer ikke Indstillinger, for så kunne telefonen ende med at være låst. Det samme gælder fejlsikret tilstand (*safe mode*): her kører Skærmro ikke, og efter et par timer viser forælderens telefon, at barnets telefon ikke har meldt sig.
 - **Afinstallation** kræver, at "Beskyttelse mod afinstallation" slås fra først. Det giver også en besked til forældrene.
 - **Kategorier** findes ud fra det, appen selv oplyser til Android, og en liste over kendte apps (TikTok, Instagram, Snapchat, YouTube, Netflix, Roblox, Chrome …). En app, der hverken oplyser sin kategori eller står på listen, bliver ikke spærret af kategorien. Spær den under Apps i stedet.
@@ -181,6 +192,7 @@ Tilgængelighedstjenesten læser kun navnet på den app, der bliver åbnet (`can
 - Barnets telefon logger ind anonymt og kan kun læse sit eget barn og sende status, hændelser og app-logoer. Den kan ikke ændre reglerne, og den kan ikke læse logoerne eller andre børns data.
 - En telefon bliver kun barnets med den hemmelige kode i QR-koden (24 tegn). Koden virker i 30 minutter og kun én gang. Laver forælderen en ny QR-kode, mister den gamle telefon forbindelsen.
 - En invitation står på en e-mail eller et telefonnummer. Kun den, der er logget ind med netop den **bekræftede** e-mail eller det telefonnummer (bekræftet med SMS), kan tage imod, og de kan kun tilføje sig selv og fjerne deres egen invitation.
+- Knapperne i beskederne på forælderens telefon (*+30 min*, *Tillad* …) virker kun, når telefonen er låst op, og på låseskærmen står der kun, at barnet beder om noget. Så kan barnet ikke selv sige ja på forælderens telefon.
 - Barnets telefon kan bede om lov, men aldrig selv svare. Kun forældrene kan svare "ja" eller "nej" på en anmodning, og svaret kan ikke ændre resten af hændelsen.
 - Firebases "API key" i google-services.json og i QR-koden er ikke en hemmelighed. Den fortæller bare, hvilket projekt appen skal tale med. Sikkerheden ligger i reglerne.
 
@@ -253,10 +265,16 @@ Kotlin og Jetpack Compose (Material 3), Firebase Authentication og Firestore.
 | `barn/StatusArbejder.kt` | Sender status og ugens skærmtid hvert kvarter, sender nye apps' logoer og melder nye apps og slået-fra-beskyttelse |
 | `barn/SpaerreAktivitet.kt` | Spærreskærmen, hvor barnet kan bede om mere tid eller om lov |
 | `barn/Kendskab.kt` | Hvilke apps der er app-butikker, hvilken kategori de har, og hvilke der er nye |
-| `foraelder/` | Forælderens data og notifikationer om nye hændelser |
+| `logik/Beskeder.kt` | Hvilke hændelser der vises som besked, hvilke knapper beskeden får, og hvad svarene ændrer. Ren Kotlin, testet |
+| `foraelder/BeskedTjeneste.kt` | Forgrundstjenesten, der lytter efter børnenes hændelser, så beskeder kommer med det samme |
+| `foraelder/Beskeder.kt` | Beskederne på forælderens telefon: kanal, knapper, låseskærm, og at intet vises to gange |
+| `foraelder/SvarModtager.kt` | Knapperne i beskederne. Ændrer reglerne i en transaktion, så den anden forælders ændringer ikke går tabt |
+| `foraelder/HaendelsesArbejder.kt` | Reserve: kigger efter beskeder hvert kvarter og starter tjenesten igen, hvis telefonen har lukket den |
+| `foraelder/ForaelderVM.kt` | Forælderens data: login, familien, børnene og svarene |
 | `ui/AppLogo.kt` | Appernes logoer: fra telefonen selv, fra disken eller fra Firebase. Finder logoets farve til ringen |
 | `ui/Diagram.kt` | Ugeoversigten med søjler, gennemsnit og grænse |
 | `ui/LoginSkaerme.kt` | Login for forældre: Google, e-mail og telefonnummer |
 | `ui/Sikkerhed.kt` | "Venter på dig", Sikkerhed-gruppen og arkene til skoletid og kategorier |
+| `ui/BeskedUi.kt` | "Beskeder" i Indstillinger og advarslen på forsiden, når notifikationer er slået fra, eller telefonen kan forsinke beskeder |
 | `ui/` | Skærmene: velkomst, opsætning, børn, barnet, QR-kode, indstillinger og barnets egne skærme |
 | `../firebase/` | Sikkerhedsregler og tests af dem |
