@@ -242,6 +242,8 @@ NOVER_ALLOW_REGISTRATION=true
 # Sæt til true, når mail (nedenfor) virker.
 NOVER_REQUIRE_VERIFIED_EMAIL=false
 NOVER_TRIAL_DAYS=0
+# true: alle konti uden abonnement kan forbinde gratis.
+NOVER_FREE_ACCESS=false
 NOVER_DEFAULT_MAX_DEVICES=5
 NOVER_LOG_LEVEL=info
 
@@ -469,6 +471,20 @@ Det samme kan gøres i dashboardet. Vil du give alle nye konti en prøveperiode,
 så sæt `NOVER_TRIAL_DAYS=7` i `/etc/nover/api.env` og kør
 `systemctl restart nover-api`.
 
+**Gratis adgang for alle**, fx mens NOVER er under udvikling: Så kan alle,
+der opretter en konto i appen, forbinde med det samme, uden abonnement. Kør
+på API-serveren:
+
+```sh
+sudo NOVER_FREE_ACCESS=true bash setup-api.sh api.eksempel.dk din@mail.dk
+```
+
+Med `false` i stedet for `true` slår du det fra igen. Så mister konti uden
+abonnement adgangen inden for 15 sekunder, mens dem, du har givet et
+abonnement, beholder den. Hjemmesiden spørger API'en og skriver selv, om
+NOVER er gratis lige nu. Husk, at alle med appen så kan bruge din
+VPN-server, og at trafikken kommer fra din servers IP-adresse.
+
 ---
 
 ## 7. Apps med din adresse
@@ -478,15 +494,16 @@ viser "Udviklingstilstand".
 
 **Uden at bygge selv:** Skriv din adresse i `NOVER_RELEASE_API_BASE` øverst i
 `.github/workflows/nover.yml`. Så bygger GitHub et Windows-installationsprogram
-(`nover-windows-installer`) og en Android-test-APK (`nover-android-test-apk`),
+(`nover-windows-installer`) og en Android-APK (`nover-android-test-apk`),
 som du henter under **Actions** → kørslen → **Artifacts** (kræver login på
 GitHub). Når alle test er bestået, lægges de også i udgivelsen
-**nover-testudgave** under **Releases**, hvor alle kan hente dem, også fra en
+**nover-nyeste** under **Releases**, hvor alle kan hente dem, også fra en
 telefon.
 - Installationsprogrammet er ikke kodesigneret, så Windows viser en advarsel
   ("Windows beskyttede din pc" → **Flere oplysninger** → **Kør alligevel**).
-- APK'en er en testudgave. Afinstallér den gamle, før du installerer en nyere.
-  Til kunder skal Android-appen signeres med din egen nøgle (se nedenfor).
+- APK'en er signeret med en nøgle, der skifter for hver build. Afinstallér
+  den gamle, før du installerer en nyere. Til Google Play skal Android-appen
+  signeres med din egen nøgle (se nedenfor).
 
 **Windows** (på en Windows-pc med .NET 8 SDK, Go og Inno Setup 6):
 
@@ -610,10 +627,10 @@ Caddy-opsætning som API'en.
    Scriptet tjekker DNS, sætter HTTPS op og åbner port 80 og 443 i `ufw`,
    hvis den er slået til. `www.eksempel.dk` sender videre til `eksempel.dk`.
 
-**Downloads på siden:** Scriptet henter selv de nyeste testudgaver
+**Downloads på siden:** Scriptet henter selv de nyeste app-filer
 (Windows-installationsprogrammet og Android-APK'en) og lægger dem på
-downloadsiden. GitHub bygger dem, hver gang koden ændres og alle test er
-bestået, og lægger dem i udgivelsen **nover-testudgave** under **Releases**
+downloadsiden og som knapper på forsiden. GitHub bygger dem, hver gang koden
+ændres og alle test er bestået, og lægger dem i udgivelsen **nover-nyeste** under **Releases**
 i dit repository. Kør scriptet igen for at få en nyere udgave på siden. Du
 behøver ikke kopiere noget fra din pc.
 

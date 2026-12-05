@@ -15,8 +15,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/servers.js" defer></script>
+  <script src="/assets/site.js" defer></script>
 </head>
-<body data-page="home">
+<body data-page="home" data-api="{{API}}">
   <a class="skip" href="#indhold">Gå til indhold</a>
 
 <!--include _header.html-->
@@ -24,14 +25,21 @@
   <main id="indhold">
     <section class="hero">
       <div class="wrap">
-        <span class="eyebrow"><span class="dot dot-warning"></span>Testfase · Betaling åbner snart</span>
+        <span class="eyebrow"><span class="dot dot-warning"></span>Under udvikling<span data-access="free" hidden>· Gratis lige nu</span></span>
         <h1>VPN, der kun siger »Beskyttet«, når det er sandt.</h1>
         <p class="lead">NOVER krypterer al din trafik og tjekker, at den faktisk forlader internettet gennem den server, du har valgt. Først derefter viser appen, at du er beskyttet.</p>
         <div class="actions">
+<!--if download-->
+<!--if windows-->          <a class="btn btn-primary" href="{{WINDOWS_URL}}" download>Hent til Windows</a>
+<!--end windows-->
+<!--if android-->          <a class="btn btn-primary" href="{{ANDROID_URL}}" download>Hent til Android</a>
+<!--end android-->
+<!--else download-->
           <a class="btn btn-primary" href="/download">Hent NOVER</a>
+<!--end download-->
           <a class="btn btn-ghost" href="#servere">Se serverne</a>
         </div>
-        <p class="small">Til Windows 10 og 11 samt Android 8.0 eller nyere.</p>
+        <p class="small">Til Windows 10 og 11 (64-bit) samt Android 8.0 eller nyere.<!--if download--> <a href="/download">Hjælp til installation</a>.<!--end download--></p>
       </div>
     </section>
 
@@ -114,23 +122,42 @@
           <li><h3>Opret en konto</h3><p>Direkte i appen, med din e-mail og en adgangskode.</p></li>
           <li><h3>Tryk Forbind</h3><p>Vælg en server på listen eller kortet. Appen siger »Beskyttet«, når forbindelsen er tjekket.</p></li>
         </ol>
+        <p class="steps-note" data-access="free" hidden>Lige nu kan du forbinde, så snart du har oprettet kontoen. Det er gratis, mens NOVER er under udvikling.</p>
+<!--if contact-->        <p class="steps-note" data-access="closed">Indtil betaling åbner, giver vi adgang på forespørgsel: skriv til <a href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">{{CONTACT}}</a> fra den e-mail, du opretter kontoen med.</p>
+<!--end contact-->
       </div>
     </section>
 
     <section class="section" id="priser">
       <div class="wrap">
-        <div class="section-head">
-          <span class="overline">Priser</span>
-          <h2>Priserne kommer snart.</h2>
-        </div>
-        <div class="notice">
-          <span class="eyebrow"><span class="dot dot-warning"></span>Testfase</span>
-          <div>
-            <h3>Vi tager ikke imod betaling endnu.</h3>
-            <p>NOVER er i testfase, og der kan ikke købes abonnement i dag. Når betaling åbner, står priserne her.<!--if contact--> Vil du være testbruger indtil da, så skriv til os.<!--end contact--></p>
+        <div data-access="free" hidden>
+          <div class="section-head">
+            <span class="overline">Priser</span>
+            <h2>Gratis, mens vi bygger.</h2>
           </div>
-<!--if contact-->          <a class="btn btn-ghost" href="mailto:{{CONTACT}}?subject=Testbruger%20hos%20NOVER">Bliv testbruger</a>
-<!--end contact-->        </div>
+          <div class="notice">
+            <span class="eyebrow"><span class="dot dot-success"></span>Under udvikling</span>
+            <div>
+              <h3>NOVER koster ingenting lige nu.</h3>
+              <p>Mens NOVER er under udvikling, kan alle med en konto forbinde uden at betale. Der kan ikke købes abonnement endnu. Når betaling åbner, står priserne her.</p>
+            </div>
+            <a class="btn btn-primary" href="/download">Hent NOVER</a>
+          </div>
+        </div>
+        <div data-access="closed">
+          <div class="section-head">
+            <span class="overline">Priser</span>
+            <h2>Priserne kommer snart.</h2>
+          </div>
+          <div class="notice">
+            <span class="eyebrow"><span class="dot dot-warning"></span>Under udvikling</span>
+            <div>
+              <h3>Vi tager ikke imod betaling endnu.</h3>
+              <p>NOVER er under udvikling, og der kan ikke købes abonnement i dag. Når betaling åbner, står priserne her.<!--if contact--> Vil du bruge NOVER indtil da, så skriv til os, så giver vi dig adgang.<!--end contact--></p>
+            </div>
+<!--if contact-->            <a class="btn btn-ghost" href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">Skriv til os</a>
+<!--end contact-->          </div>
+        </div>
       </div>
     </section>
 

@@ -22,7 +22,7 @@ defaults:
 
 env:
   # The API that the downloadable app builds are made for: the Windows
-  # installer (artifact nover-windows-installer) and the Android test APK
+  # installer (artifact nover-windows-installer) and the Android APK
   # (artifact nover-android-test-apk). Empty: those builds are skipped.
   NOVER_RELEASE_API_BASE: https://api.novervpn.dk
 
@@ -172,22 +172,24 @@ jobs:
           name: nover-android-debug
           path: nover/apps/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-      # A debug-signed APK for NOVER_RELEASE_API_BASE, to install for testing.
-      # A release APK needs the publisher's own signing key, which CI does not
-      # have. The runner's debug key differs per run, so a newer test APK only
+      # A debug-signed APK for NOVER_RELEASE_API_BASE, offered on the website.
+      # A store release needs the publisher's own signing key, which CI does
+      # not have. The runner's debug key differs per run, so a newer APK only
       # installs after the older one is removed.
-      - name: Test APK for the production API
+      - name: APK for the production API
         if: env.NOVER_RELEASE_API_BASE != ''
         working-directory: nover/apps/android
         run: |
           ./gradlew assembleDebug -Pnover.apiBaseUrl="$NOVER_RELEASE_API_BASE"
+          version=$(sed -n 's/^ *versionName = "\([0-9A-Za-z.-]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          test -n "$version"
           mkdir -p "$RUNNER_TEMP/apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/NOVER-test.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/NOVER-Android-$version.apk"
       - if: env.NOVER_RELEASE_API_BASE != ''
         uses: actions/upload-artifact@v4
         with:
           name: nover-android-test-apk
-          path: ${{ runner.temp }}/apk/NOVER-test.apk
+          path: ${{ runner.temp }}/apk/NOVER-Android-*.apk
           if-no-files-found: error
 
   windows:
@@ -310,12 +312,12 @@ jobs:
           path: nover/apps/windows/out/installer/*.exe
           if-no-files-found: error
 
-  # The newest test builds as files anyone can download: the pre-release
-  # "nover-testudgave", replaced on every run once all jobs have passed.
+  # The newest app builds as files anyone can download: the pre-release
+  # "nover-nyeste", replaced on every run once all jobs have passed.
   # deploy/setup-web.sh fetches them from there for the website's download
   # page. Runs only for this repository's own branches, never for forks.
   test-builds:
-    name: Test builds (GitHub pre-release)
+    name: App builds (GitHub pre-release)
     runs-on: ubuntu-24.04
     needs: [go, vulncheck, e2e, binaries, android, windows]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -324,7 +326,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: nover-testudgave
+      TAG: nover-nyeste
       COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - if: env.NOVER_RELEASE_API_BASE != ''
@@ -342,19 +344,19 @@ jobs:
         working-directory: ${{ runner.temp }}/builds
         run: |
           set -euo pipefail
-          sha256sum -- NOVER-Setup-*.exe NOVER-test.apk >SHA256SUMS
+          sha256sum -- NOVER-Setup-*.exe NOVER-Android-*.apk >SHA256SUMS
           cat SHA256SUMS
           cat >notes.md <<NOTES
-          Nyeste testudgaver af NOVER, bygget af CI fra ${COMMIT:0:7}. De erstattes ved hver ny build.
+          De nyeste udgaver af NOVER-appsene, bygget af CI fra ${COMMIT:0:7}, når alle test er bestået. De erstattes ved hver ny build.
 
           - **$(ls NOVER-Setup-*.exe)**: Windows 10 (1809 eller nyere) og Windows 11, 64-bit. Ikke kodesigneret, så Windows viser en advarsel.
-          - **NOVER-test.apk**: Android 8.0 eller nyere. Signeret med en testnøgle, der skifter for hver build, så afinstallér en ældre testudgave først.
+          - **$(ls NOVER-Android-*.apk)**: Android 8.0 eller nyere. Indtil appen kommer i Google Play, er hver udgave signeret med sin egen nøgle, så afinstallér en ældre udgave først.
           - **SHA256SUMS**: filernes fingeraftryk.
 
-          Begge bruger $NOVER_RELEASE_API_BASE. NOVER er i testfase og er ikke sikkerhedsrevideret.
+          Begge bruger $NOVER_RELEASE_API_BASE. NOVER er under udvikling og er ikke sikkerhedsrevideret.
           NOTES
           gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
           gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$TAG" 2>/dev/null || true
-          gh release create "$TAG" --prerelease --target "$COMMIT" --title "NOVER testudgave" \
-            --notes-file notes.md -- NOVER-Setup-*.exe NOVER-test.apk SHA256SUMS
+          gh release create "$TAG" --prerelease --target "$COMMIT" --title "NOVER (under udvikling)" \
+            --notes-file notes.md -- NOVER-Setup-*.exe NOVER-Android-*.apk SHA256SUMS
           echo "https://github.com/$GH_REPO/releases/tag/$TAG"

@@ -14,7 +14,8 @@ The pages are plain HTML with three template features:
 Flags: contact, owner, windows, android, download (windows or android).
 With --downloads, the newest NOVER-Setup-*.exe and *.apk there are copied to
 /filer/ and offered on the download page with their size and SHA-256; without
-them the page says the test builds are given on request.
+them the page says the apps cannot be downloaded there right now. The home
+page links straight to the same files.
 
 Every value is validated, and rendering stops if a placeholder, flag or
 include is left over, so a typo cannot reach the live site.

@@ -10,8 +10,9 @@
   <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/site.js" defer></script>
 </head>
-<body data-page="faq">
+<body data-page="faq" data-api="{{API}}">
   <a class="skip" href="#indhold">Gå til indhold</a>
 <!--include _header.html-->
 
@@ -43,7 +44,8 @@
         <details>
           <summary>Hvad koster NOVER?</summary>
           <div class="answer">
-            <p>NOVER er i testfase, og der kan ikke købes abonnement endnu. Når betaling åbner, står priserne på forsiden.<!--if contact--> Vil du være testbruger indtil da, så skriv til <a href="mailto:{{CONTACT}}">{{CONTACT}}</a>.<!--end contact--></p>
+            <p data-access="free" hidden>Ingenting lige nu. Mens NOVER er under udvikling, kan alle med en konto forbinde gratis. Der kan ikke købes abonnement endnu. Når betaling åbner, står priserne på forsiden.</p>
+            <p data-access="closed">NOVER er under udvikling, og der kan ikke købes abonnement endnu. Når betaling åbner, står priserne på forsiden.<!--if contact--> Vil du bruge NOVER indtil da, så skriv til <a href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">{{CONTACT}}</a>, så giver vi dig adgang.<!--end contact--></p>
           </div>
         </details>
 

@@ -9,12 +9,12 @@
 # DOMAIN and www.DOMAIN need A records pointing at this server; www
 # redirects to DOMAIN. The download page offers the newest NOVER-Setup-*.exe
 # and *.apk in /opt/nover/downloads/, with their size and SHA-256. The script
-# puts the test builds there itself: CI publishes them, once every job has
-# passed, in the GitHub pre-release "nover-testudgave" of the repository, and
+# puts the app builds there itself: CI publishes them, once every job has
+# passed, in the GitHub pre-release "nover-nyeste" of the repository, and
 # each run fetches them again if they changed and checks them against the
 # release's SHA256SUMS. Optional:
 #   NOVER_WEB_OWNER="Name"  named as the data controller in the privacy policy
-#   NOVER_WEB_RELEASE=      empty: fetch no test builds, offer only the files
+#   NOVER_WEB_RELEASE=      empty: fetch no app builds, offer only the files
 #                           placed in /opt/nover/downloads/ by hand
 #
 # Run it again after changing any of these, or to update the site. Messages
@@ -28,7 +28,7 @@ SRC=$BASE/src
 WEBROOT=${NOVER_WEBROOT:-/var/www/nover}
 DOWNLOADS=$BASE/downloads
 OWNER=${NOVER_WEB_OWNER:-}
-RELEASE_TAG=${NOVER_WEB_RELEASE-nover-testudgave}
+RELEASE_TAG=${NOVER_WEB_RELEASE-nover-nyeste}
 
 say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 ok() { printf '\033[32m ok\033[0m %s\n' "$*"; }
@@ -105,19 +105,23 @@ check_dns() {
 	ok "$name -> $ip"
 }
 
-# fetch_builds replaces the test builds this script fetched before with the
+# fetch_builds replaces the app builds this script fetched before with the
 # ones in the GitHub pre-release RELEASE_TAG. Files placed in DOWNLOADS by hand
 # are left alone. Any problem leaves DOWNLOADS as it was and only warns: the
 # site works without the files.
 fetch_builds() {
 	local repo=${REPO_URL%.git} base tmp sum name code
 	local -a names=()
+	# Names used before the release was renamed.
+	[ -f "$DOWNLOADS/.testudgave.files" ] && [ ! -f "$DOWNLOADS/.release.files" ] &&
+		mv "$DOWNLOADS/.testudgave.files" "$DOWNLOADS/.release.files"
+	rm -f "$DOWNLOADS/.testudgave.sha256"
 	if [ -z "$RELEASE_TAG" ]; then
-		ok "NOVER_WEB_RELEASE er tom: henter ingen testudgaver"
+		ok "NOVER_WEB_RELEASE er tom: henter ingen app-filer"
 		return 0
 	fi
 	if [[ ! $repo =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
-		warn "Testudgaverne kan kun hentes fra GitHub. Læg selv filerne i $DOWNLOADS."
+		warn "App-filerne kan kun hentes fra GitHub. Læg selv filerne i $DOWNLOADS."
 		return 0
 	fi
 	base="$repo/releases/download/$RELEASE_TAG"
@@ -125,47 +129,47 @@ fetch_builds() {
 	code=$(curl -sSL --retry 3 -o "$tmp/SHA256SUMS" -w '%{http_code}' "$base/SHA256SUMS" 2>/dev/null || true)
 	if [ "$code" != 200 ]; then
 		rm -rf "$tmp"
-		warn "Ingen testudgaver at hente endnu (${code:-intet svar} fra $base). Downloadsiden bruger det, der ligger i $DOWNLOADS."
+		warn "Ingen app-filer at hente endnu (${code:-intet svar} fra $base). Downloadsiden bruger det, der ligger i $DOWNLOADS."
 		return 0
 	fi
-	if [ -f "$DOWNLOADS/.testudgave.sha256" ] && cmp -s "$tmp/SHA256SUMS" "$DOWNLOADS/.testudgave.sha256" &&
-		[ -f "$DOWNLOADS/.testudgave.files" ] && (cd "$DOWNLOADS" && xargs -r ls -- <.testudgave.files >/dev/null 2>&1); then
+	if [ -f "$DOWNLOADS/.release.sha256" ] && cmp -s "$tmp/SHA256SUMS" "$DOWNLOADS/.release.sha256" &&
+		[ -f "$DOWNLOADS/.release.files" ] && (cd "$DOWNLOADS" && xargs -r ls -- <.release.files >/dev/null 2>&1); then
 		rm -rf "$tmp"
-		ok "testudgaverne er de nyeste"
+		ok "app-filerne er de nyeste"
 		return 0
 	fi
 	while read -r sum name; do
 		name=${name#\*}
 		if [[ ! $sum =~ ^[0-9a-f]{64}$ || ! $name =~ ^[A-Za-z0-9._-]{1,100}$ ]]; then
 			rm -rf "$tmp"
-			warn "SHA256SUMS i $RELEASE_TAG kan ikke læses. Testudgaverne er ikke hentet."
+			warn "SHA256SUMS i $RELEASE_TAG kan ikke læses. App-filerne er ikke hentet."
 			return 0
 		fi
 		[[ $name == NOVER-Setup-*.exe || $name == *.apk ]] || continue
 		if ! curl -fsSL --retry 3 -o "$tmp/$name" "$base/$name" ||
 			[ "$(sha256sum <"$tmp/$name" | cut -c1-64)" != "$sum" ]; then
 			rm -rf "$tmp"
-			warn "$name kunne ikke hentes, eller fingeraftrykket passer ikke. Testudgaverne er ikke ændret."
+			warn "$name kunne ikke hentes, eller fingeraftrykket passer ikke. App-filerne er ikke ændret."
 			return 0
 		fi
 		names+=("$name")
 	done <"$tmp/SHA256SUMS"
 	if [ ${#names[@]} -eq 0 ]; then
 		rm -rf "$tmp"
-		warn "$RELEASE_TAG indeholder ingen testudgaver."
+		warn "$RELEASE_TAG indeholder ingen app-filer."
 		return 0
 	fi
-	if [ -f "$DOWNLOADS/.testudgave.files" ]; then
+	if [ -f "$DOWNLOADS/.release.files" ]; then
 		while read -r name; do
 			[[ $name =~ ^[A-Za-z0-9._-]{1,100}$ ]] && rm -f "$DOWNLOADS/$name"
-		done <"$DOWNLOADS/.testudgave.files"
+		done <"$DOWNLOADS/.release.files"
 	fi
 	for name in "${names[@]}"; do
 		mv "$tmp/$name" "$DOWNLOADS/$name"
 		ok "hentet $name"
 	done
-	printf '%s\n' "${names[@]}" >"$DOWNLOADS/.testudgave.files"
-	mv "$tmp/SHA256SUMS" "$DOWNLOADS/.testudgave.sha256"
+	printf '%s\n' "${names[@]}" >"$DOWNLOADS/.release.files"
+	mv "$tmp/SHA256SUMS" "$DOWNLOADS/.release.sha256"
 	rm -rf "$tmp"
 }
 
@@ -179,7 +183,7 @@ install_packages git curl ca-certificates caddy python3
 say "NOVER-kode"
 get_source
 
-say "Testudgaver til downloadsiden"
+say "App-filer til downloadsiden"
 mkdir -p "$DOWNLOADS"
 fetch_builds
 
@@ -195,7 +199,7 @@ rm -rf "$WEBROOT.old"
 ok "lagt i $WEBROOT"
 [ -n "$CONTACT" ] || warn "Ingen kontakt-e-mail: siden viser ingen kontaktadresse."
 if ! ls "$DOWNLOADS"/NOVER-Setup-*.exe "$DOWNLOADS"/*.apk >/dev/null 2>&1; then
-	ok "ingen filer i $DOWNLOADS: downloadsiden siger, at testudgaver gives på forespørgsel"
+	ok "ingen filer i $DOWNLOADS: downloadsiden siger, at appsene ikke kan hentes her lige nu"
 fi
 
 say "DNS"
@@ -288,7 +292,7 @@ say "Færdig"
 cat <<EOF
 Hjemmesiden:   https://$DOMAIN  (https://www.$DOMAIN sender videre)
 Filer:         $WEBROOT
-Downloads:     $DOWNLOADS (testudgaverne hentes fra GitHub, når scriptet køres)
-Opdatering:    kør scriptet igen med de samme argumenter; det henter også nye testudgaver
+Downloads:     $DOWNLOADS (app-filerne hentes fra GitHub, når scriptet køres)
+Opdatering:    kør scriptet igen med de samme argumenter; det henter også nye app-filer
 EOF
 [ -n "$dns_ok" ] || echo "Husk DNS-posterne ovenfor; Caddy henter certifikaterne, så snart de peger hertil."

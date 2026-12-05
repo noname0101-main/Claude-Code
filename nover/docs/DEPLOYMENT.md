@@ -84,6 +84,7 @@ systemd unit):
 | `NOVER_ALLOW_REGISTRATION` | `true` | `false`: only administrators create accounts. |
 | `NOVER_REQUIRE_VERIFIED_EMAIL` | `false` | Require a verified e-mail before a device can connect. |
 | `NOVER_TRIAL_DAYS` | `0` | New accounts get a subscription for this many days. |
+| `NOVER_FREE_ACCESS` | `false` | `true`: every enabled account without an active subscription may connect, on the plan "NOVER Gratis" (no end date, `NOVER_DEFAULT_MAX_DEVICES` devices). Nothing is written to the database: set it back to `false` and restart, and nodes drop those devices within one sync. The admin overview shows when it is on, and `GET /v1/public/info` tells the website. `deploy/setup-api.sh` sets it from `NOVER_FREE_ACCESS` in its environment. |
 | `NOVER_DEFAULT_MAX_DEVICES` | `5` | Device limit for accounts without an active subscription. |
 | `NOVER_SMTP_HOST`, `_PORT` (587), `_USER`, `_PASSWORD_FILE`, `_FROM` | | Mail transport: STARTTLS (required) on 587, implicit TLS on 465, certificates verified. Without it, verification and reset codes cannot be sent; the log and the admin dashboard say so. |
 | `NOVER_MAIL_DIR` | | Development only: write mails as files into this directory. |
@@ -236,12 +237,13 @@ empty peer list and existing tunnels end).
 ## 3. Clients
 
 CI (`.github/workflows/nover.yml`) also builds the Windows installer and an
-Android test APK for the API named in `NOVER_RELEASE_API_BASE` at the top of
+Android APK for the API named in `NOVER_RELEASE_API_BASE` at the top of
 that workflow. They are the run's artifacts `nover-windows-installer` and
-`nover-android-test-apk`. The installer is not code-signed, so Windows
-SmartScreen warns before it runs. The APK is debug-signed with the runner's
-key. Use it for testing only: remove the old one before installing a newer
-one, and sign real releases with your own key (below).
+`nover-android-test-apk`, and, once every job has passed, the files of the
+GitHub pre-release `nover-nyeste`. The installer is not code-signed, so
+Windows SmartScreen warns before it runs. The APK is debug-signed with the
+runner's key, which differs per run: remove the old app before installing a
+newer one, and sign store releases with your own key (below).
 
 ### Windows
 
@@ -292,7 +294,11 @@ cookies, loads nothing from third parties, and makes no claim the code does
 not back (no "no-logs", no audit, no invented servers or speeds).
 
 The server list comes from `GET /v1/public/servers` (country, city,
-location and status only), so the API must be a version that has it.
+location and status only), so the API must be a version that has it. The
+price section, the FAQ answer on prices and the sign-up hints follow
+`GET /v1/public/info`: while `NOVER_FREE_ACCESS` is on they say NOVER is free
+during development; otherwise, or if the API cannot be reached, they say
+there is no subscription to buy yet and access is given on request.
 `deploy/setup-web.sh` renders the pages with `web/render.py` and serves
 them with Caddy and HTTPS:
 
@@ -312,8 +318,8 @@ sudo bash setup-web.sh example.com api.example.com contact@example.com
 * The download page offers the newest `NOVER-Setup-*.exe` and `*.apk` in
   `/opt/nover/downloads`, with size and SHA-256; without them it says test
   builds are given on request. The script fills that folder itself. Once all
-  CI jobs pass, CI replaces the GitHub pre-release `nover-testudgave` with the
-  Windows installer, the Android test APK and `SHA256SUMS` (only for the
+  CI jobs pass, CI replaces the GitHub pre-release `nover-nyeste` with the
+  Windows installer, the Android APK and `SHA256SUMS` (only for the
   repository's own branches, and only when `NOVER_RELEASE_API_BASE` is set).
   Each run of the script fetches those files again if they changed, checks
   them against `SHA256SUMS` and replaces the ones it fetched before. Files
