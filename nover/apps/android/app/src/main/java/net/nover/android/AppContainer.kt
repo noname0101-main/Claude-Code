@@ -8,11 +8,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.nover.android.core.history.HistoryRecorder
+import net.nover.android.core.security.AppLockState
 import net.nover.android.core.servers.ServerCatalog
 import net.nover.android.core.text.Validation
 import net.nover.android.core.tunnel.ServerRef
@@ -22,6 +27,7 @@ import net.nover.android.data.AccountRepository
 import net.nover.android.data.ApiConfig
 import net.nover.android.data.AppPreferences
 import net.nover.android.data.AuthRepository
+import net.nover.android.data.ConnectionHistory
 import net.nover.android.data.KeystoreSecretStore
 import net.nover.android.data.ServerRepository
 import net.nover.android.data.SessionManager
@@ -32,7 +38,9 @@ import net.nover.android.data.api.HttpClients
 import net.nover.android.data.api.NoverApi
 import net.nover.android.engine.GoEngine
 import net.nover.android.engine.NoverEngine
+import net.nover.android.vpn.NoverWidget
 import net.nover.android.vpn.VpnController
+import net.nover.android.vpn.WidgetState
 import okhttp3.OkHttpClient
 
 sealed interface PreferredServer {
@@ -78,6 +86,28 @@ class AppContainer(app: Application) {
         clock = SystemClock::elapsedRealtime,
     )
 
+    /** Connection history, on this device only (Settings → Connection history). */
+    val history = ConnectionHistory(app, appScope, Dispatchers.IO)
+
+    /** Whether the app lock screen is showing (Settings → App lock). */
+    val lock = AppLockState(enabled = { prefs.appLock.value }, clock = SystemClock::elapsedRealtime)
+
+    private val _connectRequest = MutableStateFlow<Long?>(null)
+
+    /** When the tile or widget last asked the app to connect (elapsedRealtime). */
+    val connectRequest: StateFlow<Long?> = _connectRequest.asStateFlow()
+
+    fun requestConnect() {
+        _connectRequest.value = SystemClock.elapsedRealtime()
+    }
+
+    /** True once for a recent request; an old one (the app was locked for long) is dropped. */
+    fun consumeConnectRequest(): Boolean {
+        val at = _connectRequest.value ?: return false
+        _connectRequest.value = null
+        return SystemClock.elapsedRealtime() - at < CONNECT_REQUEST_TTL_MS
+    }
+
     /** A one-off message for the sign-in screen (e.g. after a password reset). */
     val authNotice = MutableStateFlow<Int?>(null)
 
@@ -95,8 +125,30 @@ class AppContainer(app: Application) {
                     vpn.disconnect()
                     servers.clear()
                     auth.onSignedOut()
+                    history.clear()
                 }
             }
+        }
+        // One history entry per connection attempt, if the user keeps a history.
+        appScope.launch {
+            val recorder = HistoryRecorder(System::currentTimeMillis)
+            vpn.state.collect { state ->
+                val entry = recorder.onState(state)
+                if (entry != null && prefs.keepHistory.value) history.add(entry)
+            }
+        }
+        appScope.launch {
+            prefs.keepHistory.drop(1).collect { keep -> if (!keep) history.clear() }
+        }
+        appScope.launch {
+            prefs.appLock.drop(1).collect(lock::onEnabledChanged)
+        }
+        // The home screen widget mirrors the published state (and whether
+        // connecting needs the app, which depends on the session).
+        appScope.launch {
+            combine(vpn.state, session.state.map { it is SessionState.SignedIn }) { state, signedIn -> WidgetState.of(app, state) to signedIn }
+                .distinctUntilChanged()
+                .collect { (widget, _) -> NoverWidget.update(app, this@AppContainer, widget) }
         }
         // Pooled API connections belong to the route they were opened on
         // (inside or outside the tunnel): drop them whenever that changes.
@@ -111,6 +163,10 @@ class AppContainer(app: Application) {
                 if (session.hasSession()) session.signOut(SignOutReason.ApiChanged, forgetDevice = true)
             }
         }
+    }
+
+    private companion object {
+        const val CONNECT_REQUEST_TTL_MS = 120_000L
     }
 
     /** The server to connect to without a choice by the user: the selected one, else the recommended one. */

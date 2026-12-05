@@ -21,6 +21,25 @@ require(apiBaseUrl.isEmpty() || Regex("""^https://[A-Za-z0-9.\-]+(:[0-9]{1,5})?(
         "Plain-HTTP development servers are set at runtime in the debug build's developer settings."
 }
 
+// Public website and support address shown on the Help page (optional; a
+// link is hidden when its value is empty). Same sources as the API URL.
+val websiteUrl: String = providers.gradleProperty("nover.websiteUrl")
+    .orElse(providers.environmentVariable("NOVER_WEBSITE_URL"))
+    .getOrElse("")
+    .trim()
+    .trimEnd('/')
+val supportEmail: String = providers.gradleProperty("nover.supportEmail")
+    .orElse(providers.environmentVariable("NOVER_SUPPORT_EMAIL"))
+    .getOrElse("")
+    .trim()
+
+require(websiteUrl.isEmpty() || Regex("""^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~\-/]*)?$""").matches(websiteUrl)) {
+    "nover.websiteUrl must be empty or an https:// URL (got \"$websiteUrl\")."
+}
+require(supportEmail.isEmpty() || Regex("""^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$""").matches(supportEmail)) {
+    "nover.supportEmail must be empty or an e-mail address (got \"$supportEmail\")."
+}
+
 android {
     namespace = "net.nover.android"
     compileSdk = 35
@@ -32,6 +51,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "WEBSITE_URL", "\"$websiteUrl\"")
+        buildConfigField("String", "SUPPORT_EMAIL", "\"$supportEmail\"")
         // Exactly the ABIs scripts/build-engine.sh builds the engine for.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

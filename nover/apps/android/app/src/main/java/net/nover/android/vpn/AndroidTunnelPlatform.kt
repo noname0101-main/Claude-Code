@@ -2,6 +2,7 @@ package net.nover.android.vpn
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,6 +16,7 @@ import net.nover.android.core.net.Endpoints
 import net.nover.android.core.tunnel.EngineConfig
 import net.nover.android.core.tunnel.EngineTunnel
 import net.nover.android.core.tunnel.ServerRef
+import net.nover.android.core.tunnel.SplitTunnel
 import net.nover.android.core.tunnel.TunnelFailure
 import net.nover.android.core.tunnel.TunnelPlatform
 import net.nover.android.core.tunnel.TunnelSetup
@@ -87,6 +89,16 @@ class AndroidTunnelPlatform(
         } catch (e: IllegalArgumentException) {
             throw TunnelFailure(VpnError.InvalidConfig, e)
         }
+        // Split tunnelling: the apps the user chose bypass the tunnel. An
+        // app uninstalled since it was chosen is skipped.
+        val excluded = SplitTunnel.packagesToExclude(prefs.excludedApps.value, service.packageName).filter { pkg ->
+            try {
+                builder.addDisallowedApplication(pkg)
+                true
+            } catch (_: PackageManager.NameNotFoundException) {
+                false
+            }
+        }
 
         val pfd = try {
             builder.establish()
@@ -111,6 +123,7 @@ class AndroidTunnelPlatform(
             throw TunnelFailure(VpnError.EngineFailed(e.reason), e)
         }
         current = tunnel
+        container.vpn.publishExcludedApps(excluded)
         monitor.start()
         return tunnel
     }
@@ -124,6 +137,7 @@ class AndroidTunnelPlatform(
         } finally {
             if (tunnel === current) {
                 current = null
+                container.vpn.publishExcludedApps(emptyList())
                 monitor.stop()
             }
         }

@@ -46,6 +46,8 @@ data class DashboardUi(
     val hasDevice: Boolean = false,
     val endpoint: ApiEndpoint? = null,
     val notice: DashboardNotice? = null,
+    /** Apps the running tunnel lets bypass it. */
+    val excludedApps: Int = 0,
 )
 
 class DashboardViewModel(private val c: AppContainer) : ViewModel() {
@@ -59,9 +61,9 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
         c.vpn.state,
         serverPart,
         combine(c.auth.deviceSetup, c.session.state) { setup, session -> setup to ((session as? SessionState.SignedIn)?.device != null) },
-        c.apiConfig.endpoint,
+        combine(c.apiConfig.endpoint, c.vpn.excludedApps) { endpoint, excluded -> endpoint to excluded.size },
         notice,
-    ) { vpn, (list, latency, selected), (setup, hasDevice), endpoint, notice ->
+    ) { vpn, (list, latency, selected), (setup, hasDevice), (endpoint, excluded), notice ->
         DashboardUi(
             vpn = vpn,
             selected = selected,
@@ -74,6 +76,7 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
             hasDevice = hasDevice,
             endpoint = endpoint,
             notice = notice,
+            excludedApps = excluded,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUi())
 
@@ -137,6 +140,12 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
     /** True once per app start when auto-connect is on and nothing is running. */
     fun takeAutoConnect(): Boolean {
         if (!c.consumeAutoConnect()) return false
+        return c.session.device != null && !c.vpn.state.value.isBusy
+    }
+
+    /** True for a recent Connect from the tile or widget, when nothing is running. */
+    fun takeConnectRequest(): Boolean {
+        if (!c.consumeConnectRequest()) return false
         return c.session.device != null && !c.vpn.state.value.isBusy
     }
 

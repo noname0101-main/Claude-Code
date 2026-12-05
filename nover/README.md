@@ -27,7 +27,7 @@ contains no WireGuard code.
 | Admin dashboard | `internal/admin` | Implemented: users, devices, servers, subscriptions, audit log. |
 | Client service (`noverd`) | `cmd/noverd`, `internal/daemon` | Implemented for Windows and Linux; end-to-end tested on Linux. |
 | Windows app (WinUI 3) | `apps/windows` | Implemented; core unit tested, built in CI on Windows; not yet run on a Windows desktop. |
-| Android app (Compose) | `apps/android` | Built and unit tested; not yet run on a device. |
+| Android app (Compose) | `apps/android` | Built and unit tested; connects and verifies on a real tablet. Also: security check, app lock, hide content (no screenshots / recents preview), split tunnelling, local connection history, help page, Quick Settings tile and home screen widget — unit and screenshot tested, not yet tried on a device. |
 | Self-hosted CLI | `cmd/nover` | `nover up` / `nover server` without accounts ([docs/SELF-HOSTED.md](docs/SELF-HOSTED.md)). |
 | Website | `web` | Static Danish site: features, live server list and map (from `GET /v1/public/servers`), download buttons for the newest app builds, FAQ, privacy policy. Price and sign-up text follow the API's settings (`GET /v1/public/info`). No cookies or third-party requests. Deployed with `deploy/setup-web.sh`. |
 

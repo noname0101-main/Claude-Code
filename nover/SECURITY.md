@@ -201,6 +201,34 @@ system routes; on desktop the kill switch blocks those.
   Development builds say so in the app and accept plain HTTP only to
   loopback and private addresses.
 
+### Android app
+
+* **App lock** asks for biometrics or the device credential through the
+  system prompt when the app opens and after 30 seconds in the background.
+  It guards the app's screens only: the VPN keeps running while the app is
+  locked, and the tile, widget and notification can still connect or
+  disconnect (the tile asks for the screen lock first on a locked phone).
+  It needs a device screen lock and is not an extra layer of encryption.
+* **Hide content** sets `FLAG_SECURE` (no screenshots or screen recording,
+  blank recent-apps preview). With the app lock on, Android 13+ also hides
+  the recent-apps preview.
+* **Split tunnelling** lets apps the user picks bypass the VPN
+  (`addDisallowedApplication`); their traffic is not protected and the app
+  says so. NOVER itself is never excluded. The choice applies when a tunnel
+  starts. With Android's "Block connections without VPN" on, excluded apps
+  may lose connectivity.
+* **Connection history** is a file in the app's no-backup storage: start
+  and end times, server, data counters and an error code per attempt. It
+  holds no IP addresses, is never sent anywhere, can be turned off (which
+  deletes it) and is deleted on sign-out.
+* **Security check** reads only what the app and Android expose: tunnel
+  state, always-on / lockdown (Android 10+, while connected), DNS mode and
+  Private DNS, excluded apps, device screen lock and the app's own settings.
+  It cannot see other apps' VPN settings or network traffic.
+* The **Quick Settings tile** and **widget** show the state the app
+  publishes; "Protected" appears only after the check through the tunnel
+  passed.
+
 ### Public server list and website
 
 `GET /v1/public/servers` needs no sign-in and answers any origin
@@ -239,7 +267,9 @@ every change is written to the audit log.
 * Rate limits live in the memory of each API instance. Several instances
   behind a load balancer multiply the limits.
 * Payments are not integrated; subscriptions are granted by administrators.
-* The Android and Windows apps have not yet been tested on real devices.
+* The Android app has connected and verified on one tablet; its newer
+  features (listed above) have not yet been tried on a device. The Windows
+  app has not yet been run on a Windows desktop.
 
 ## Reporting
 

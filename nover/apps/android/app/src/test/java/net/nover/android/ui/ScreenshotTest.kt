@@ -32,12 +32,29 @@ import net.nover.android.ui.servers.ServersUi
 import net.nover.android.ui.settings.SettingsActions
 import net.nover.android.ui.settings.SettingsContent
 import net.nover.android.ui.settings.SettingsUi
+import net.nover.android.core.history.HistoryEntry
+import net.nover.android.core.history.HistoryOutcome
+import net.nover.android.core.security.SecurityCheck
+import net.nover.android.core.security.SecurityInputs
+import net.nover.android.core.tunnel.DnsMode
+import net.nover.android.ui.help.HelpContent
+import net.nover.android.ui.help.HelpLinks
+import net.nover.android.ui.history.HistoryContent
+import net.nover.android.ui.lock.LockContent
+import net.nover.android.ui.lock.LockProblem
+import net.nover.android.ui.security.LaunchableApp
+import net.nover.android.ui.security.SecurityActions
+import net.nover.android.ui.security.SecurityCheckContent
+import net.nover.android.ui.security.SplitTunnelActions
+import net.nover.android.ui.security.SplitTunnelContent
+import net.nover.android.ui.security.SplitTunnelUi
 import net.nover.android.ui.theme.NoverColors
 import net.nover.android.ui.theme.NoverTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
+import java.time.ZoneOffset
 
 /**
  * Renders the real screens on the JVM (Paparazzi/layoutlib) with test data,
@@ -219,5 +236,80 @@ class ScreenshotTest(private val locale: String) {
             SettingsUi(autoConnect = true, connectionAlerts = true, email = "you@example.com", showLanguage = true, version = "0.1.0"),
             SettingsActions(),
         )
+    }
+
+    @Test
+    fun securityCheck() = snap("security_check") {
+        val findings = SecurityCheck.evaluate(
+            SecurityInputs(
+                vpn = VpnState(VpnPhase.Connected, ServerRef.of(copenhagen), exitIp = "198.51.100.23"),
+                systemFlagsSupported = true,
+                alwaysOn = true,
+                lockdown = false,
+                dnsMode = DnsMode.Nover,
+                customDns = emptyList(),
+                privateDnsHost = null,
+                excludedSelected = 1,
+                excludedApplied = 1,
+                deviceSecure = true,
+                appLock = false,
+                secureScreen = true,
+            ),
+        )
+        SecurityCheckContent(findings, SecurityActions())
+    }
+
+    @Test
+    fun splitTunnel() = snap("split_tunnel") {
+        SplitTunnelContent(
+            SplitTunnelUi(
+                apps = listOf(
+                    LaunchableApp("com.example.bank", "Example Bank"),
+                    LaunchableApp("com.example.camera", "Camera"),
+                    LaunchableApp("com.example.mail", "Mail"),
+                    LaunchableApp("com.example.maps", "Maps"),
+                ),
+                selected = setOf("com.example.bank"),
+                connected = true,
+                pendingChange = true,
+            ),
+            SplitTunnelActions(),
+        )
+    }
+
+    @Test
+    fun history() = snap("history") {
+        val day = 1_796_000_000_000L
+        HistoryContent(
+            keep = true,
+            entries = listOf(
+                HistoryEntry(day, day + 4_380_000, ServerRef.of(copenhagen), day + 3_000, 512_000_000, 48_000_000, HistoryOutcome.Ended),
+                HistoryEntry(day - 7_200_000, day - 7_180_000, ServerRef.of(frankfurt), null, null, null, HistoryOutcome.Failed, "verification:dns"),
+                HistoryEntry(day - 90_000_000, day - 90_000_000 + 600_000, ServerRef.of(stockholm), day - 90_000_000 + 2_000, 1_200_000, 300_000, HistoryOutcome.Ended),
+                HistoryEntry(day - 95_000_000, day - 94_990_000, ServerRef.of(stockholm), null, null, null, HistoryOutcome.Cancelled),
+            ),
+            onBack = {},
+            onKeep = {},
+            onClear = {},
+            zone = ZoneOffset.UTC,
+        )
+    }
+
+    @Test
+    fun help() = snap("help") {
+        HelpContent(
+            links = HelpLinks("https://example.com", "support@example.com"),
+            version = "0.1.0",
+            onBack = {},
+            onSecurityCheck = {},
+            onOpen = {},
+            onMail = {},
+            initiallyOpen = 0,
+        )
+    }
+
+    @Test
+    fun lock() = snap("lock") {
+        LockContent(problem = LockProblem.Cancelled, onUnlock = {}, onTurnOff = {})
     }
 }

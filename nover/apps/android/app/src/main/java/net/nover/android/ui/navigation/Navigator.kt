@@ -27,6 +27,10 @@ sealed interface Route {
     data object ChangePassword : Route
     data object DeleteAccount : Route
     data object VerifyEmail : Route
+    data object SecurityCheck : Route
+    data object SplitTunnel : Route
+    data object History : Route
+    data object Help : Route
 
     // Debug builds only
     data object Developer : Route

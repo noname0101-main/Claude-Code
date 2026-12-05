@@ -42,6 +42,26 @@ class AppPreferences(context: Context) {
     /** Debug builds only (ApiConfig ignores it otherwise). */
     val developerApiUrl: StateFlow<String> = _developerApiUrl.asStateFlow()
 
+    private val _appLock = MutableStateFlow(prefs.getBoolean(K_APP_LOCK, false))
+
+    /** Ask for biometrics or the device PIN to open NOVER (ui/lock). */
+    val appLock: StateFlow<Boolean> = _appLock.asStateFlow()
+
+    private val _secureScreen = MutableStateFlow(prefs.getBoolean(K_SECURE_SCREEN, false))
+
+    /** FLAG_SECURE: no screenshots, no content in the recent-apps overview. */
+    val secureScreen: StateFlow<Boolean> = _secureScreen.asStateFlow()
+
+    private val _excludedApps = MutableStateFlow(prefs.getStringSet(K_EXCLUDED_APPS, emptySet()).orEmpty().toSet())
+
+    /** Packages that bypass the tunnel (split tunnelling); applied when a tunnel starts. */
+    val excludedApps: StateFlow<Set<String>> = _excludedApps.asStateFlow()
+
+    private val _keepHistory = MutableStateFlow(prefs.getBoolean(K_KEEP_HISTORY, true))
+
+    /** Keep the connection history on this device (data/ConnectionHistory). */
+    val keepHistory: StateFlow<Boolean> = _keepHistory.asStateFlow()
+
     var notificationPermissionRequested: Boolean
         get() = prefs.getBoolean(K_NOTIF_ASKED, false)
         set(value) = prefs.edit { putBoolean(K_NOTIF_ASKED, value) }
@@ -72,6 +92,27 @@ class AppPreferences(context: Context) {
         _selectedServer.value = server
     }
 
+    fun setAppLock(value: Boolean) {
+        prefs.edit { putBoolean(K_APP_LOCK, value) }
+        _appLock.value = value
+    }
+
+    fun setSecureScreen(value: Boolean) {
+        prefs.edit { putBoolean(K_SECURE_SCREEN, value) }
+        _secureScreen.value = value
+    }
+
+    fun setExcludedApps(packages: Set<String>) {
+        val copy = packages.toSet()
+        prefs.edit { putStringSet(K_EXCLUDED_APPS, copy) }
+        _excludedApps.value = copy
+    }
+
+    fun setKeepHistory(value: Boolean) {
+        prefs.edit { putBoolean(K_KEEP_HISTORY, value) }
+        _keepHistory.value = value
+    }
+
     fun setDeveloperApiUrl(url: String) {
         prefs.edit { putString(K_DEV_API_URL, url) }
         _developerApiUrl.value = url
@@ -96,5 +137,9 @@ class AppPreferences(context: Context) {
         const val K_SERVER = "selected_server"
         const val K_DEV_API_URL = "developer_api_url"
         const val K_NOTIF_ASKED = "notification_permission_requested"
+        const val K_APP_LOCK = "app_lock"
+        const val K_SECURE_SCREEN = "secure_screen"
+        const val K_EXCLUDED_APPS = "excluded_apps"
+        const val K_KEEP_HISTORY = "keep_history"
     }
 }

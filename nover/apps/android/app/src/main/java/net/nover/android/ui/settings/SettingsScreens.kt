@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -61,6 +62,9 @@ import net.nover.android.ui.components.SecondaryButton
 import net.nover.android.ui.components.SectionLabel
 import net.nover.android.ui.components.SwitchRow
 import net.nover.android.ui.components.Tone
+import net.nover.android.ui.lock.AuthResult
+import net.nover.android.ui.lock.deviceSecure
+import net.nover.android.ui.lock.rememberDeviceAuthenticator
 import net.nover.android.ui.theme.NoverColors
 import net.nover.android.ui.theme.NoverDimens
 
@@ -93,12 +97,12 @@ private fun Context.notificationsAllowed(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-private fun Context.openSafely(intent: Intent) {
-    try {
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (_: ActivityNotFoundException) {
-        // Some builds lack the screen; nothing else to offer.
-    }
+internal fun Context.openSafely(intent: Intent): Boolean = try {
+    startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    true
+} catch (_: ActivityNotFoundException) {
+    // Some builds lack the screen; nothing else to offer.
+    false
 }
 
 @Composable
@@ -109,8 +113,27 @@ fun SettingsScreen(
     onDns: () -> Unit,
     onAccount: () -> Unit,
     onDeveloper: (() -> Unit)?,
+    onSecurityCheck: () -> Unit = {},
+    onSplitTunnel: () -> Unit = {},
+    onHistory: () -> Unit = {},
+    onHelp: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val appLock by c.prefs.appLock.collectAsStateWithLifecycle()
+    val secureScreen by c.prefs.secureScreen.collectAsStateWithLifecycle()
+    val excluded by c.prefs.excludedApps.collectAsStateWithLifecycle()
+    val keepHistory by c.prefs.keepHistory.collectAsStateWithLifecycle()
+    var lockFailed by remember { mutableStateOf(false) }
+    val enableLock = rememberDeviceAuthenticator(
+        title = stringResource(R.string.lock_enable_prompt_title),
+        subtitle = stringResource(R.string.lock_prompt_subtitle),
+        onStarted = c.lock::onAuthenticationStarted,
+    ) { result ->
+        // Turning the lock on proves the prompt works on this phone first.
+        c.lock.onAuthenticationFinished(false)
+        if (result == AuthResult.Success) c.prefs.setAppLock(true)
+        lockFailed = result != AuthResult.Success
+    }
     val autoConnect by c.prefs.autoConnect.collectAsStateWithLifecycle()
     val alerts by c.prefs.connectionAlerts.collectAsStateWithLifecycle()
     val dnsMode by c.prefs.dnsMode.collectAsStateWithLifecycle()
@@ -132,6 +155,12 @@ fun SettingsScreen(
             showLanguage = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
             showDeveloper = onDeveloper != null,
             version = BuildConfig.VERSION_NAME,
+            appLock = appLock,
+            appLockAvailable = context.deviceSecure(),
+            appLockFailed = lockFailed,
+            secureScreen = secureScreen,
+            excludedApps = excluded.size,
+            keepHistory = keepHistory,
         ),
         actions = SettingsActions(
             onBack = onBack,
@@ -157,6 +186,15 @@ fun SettingsScreen(
             },
             onAccount = onAccount,
             onDeveloper = onDeveloper ?: {},
+            onSecurityCheck = onSecurityCheck,
+            onAppLock = { on ->
+                lockFailed = false
+                if (on) enableLock() else c.prefs.setAppLock(false)
+            },
+            onSecureScreen = c.prefs::setSecureScreen,
+            onSplitTunnel = onSplitTunnel,
+            onHistory = onHistory,
+            onHelp = onHelp,
         ),
     )
 }
@@ -174,6 +212,15 @@ data class SettingsUi(
     val showLanguage: Boolean = false,
     val showDeveloper: Boolean = false,
     val version: String = "",
+    val appLock: Boolean = false,
+    /** The phone has a screen lock to check against. */
+    val appLockAvailable: Boolean = true,
+    /** Turning the lock on was cancelled or failed. */
+    val appLockFailed: Boolean = false,
+    val secureScreen: Boolean = false,
+    /** Apps chosen to bypass the VPN. */
+    val excludedApps: Int = 0,
+    val keepHistory: Boolean = true,
 )
 
 data class SettingsActions(
@@ -186,6 +233,12 @@ data class SettingsActions(
     val onLanguage: () -> Unit = {},
     val onAccount: () -> Unit = {},
     val onDeveloper: () -> Unit = {},
+    val onSecurityCheck: () -> Unit = {},
+    val onAppLock: (Boolean) -> Unit = {},
+    val onSecureScreen: (Boolean) -> Unit = {},
+    val onSplitTunnel: () -> Unit = {},
+    val onHistory: () -> Unit = {},
+    val onHelp: () -> Unit = {},
 )
 
 @Composable
@@ -207,6 +260,46 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions) {
                 ui.customDns?.let { stringResource(R.string.dns_custom_summary, it.joinToString(", ")) } ?: stringResource(R.string.dns_nover),
                 actions.onDns,
             )
+        }
+        Gap(NoverDimens.lg)
+        SectionLabel(stringResource(R.string.settings_security))
+        NoverCard {
+            ChevronRow(stringResource(R.string.security_title), stringResource(R.string.security_row_detail), actions.onSecurityCheck)
+            CardDivider()
+            ChevronRow(
+                stringResource(R.string.split_title),
+                if (ui.excludedApps == 0) {
+                    stringResource(R.string.split_row_none)
+                } else {
+                    pluralStringResource(R.plurals.split_bypass_count, ui.excludedApps, ui.excludedApps)
+                },
+                actions.onSplitTunnel,
+            )
+            CardDivider()
+            SwitchRow(
+                title = stringResource(R.string.settings_app_lock),
+                subtitle = stringResource(if (ui.appLockAvailable || ui.appLock) R.string.settings_app_lock_detail else R.string.settings_app_lock_unavailable),
+                checked = ui.appLock,
+                onCheckedChange = actions.onAppLock,
+                enabled = ui.appLockAvailable || ui.appLock,
+            )
+            CardDivider()
+            SwitchRow(
+                title = stringResource(R.string.settings_secure_screen),
+                subtitle = stringResource(R.string.settings_secure_screen_detail),
+                checked = ui.secureScreen,
+                onCheckedChange = actions.onSecureScreen,
+            )
+            CardDivider()
+            ChevronRow(
+                stringResource(R.string.history_title),
+                stringResource(if (ui.keepHistory) R.string.history_row_on else R.string.history_row_off),
+                actions.onHistory,
+            )
+        }
+        if (ui.appLockFailed) {
+            Gap(NoverDimens.xs)
+            MessageBanner(stringResource(R.string.lock_enable_failed), tone = Tone.Error)
         }
         Gap(NoverDimens.lg)
         SectionLabel(stringResource(R.string.settings_notifications))
@@ -243,6 +336,11 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions) {
             Gap(NoverDimens.lg)
             SectionLabel(stringResource(R.string.developer_section))
             NoverCard { ChevronRow(stringResource(R.string.developer_title), stringResource(R.string.developer_row_detail), actions.onDeveloper) }
+        }
+        Gap(NoverDimens.lg)
+        SectionLabel(stringResource(R.string.help_title))
+        NoverCard {
+            ChevronRow(stringResource(R.string.help_title), stringResource(R.string.help_row_detail), actions.onHelp)
         }
         Gap(NoverDimens.lg)
         SectionLabel(stringResource(R.string.settings_about))

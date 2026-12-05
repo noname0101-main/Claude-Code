@@ -25,6 +25,8 @@ env:
   # installer (artifact nover-windows-installer) and the Android APK
   # (artifact nover-android-test-apk). Empty: those builds are skipped.
   NOVER_RELEASE_API_BASE: https://api.novervpn.dk
+  # Website linked from the Android app's Help page (privacy policy, FAQ).
+  NOVER_RELEASE_WEBSITE: https://novervpn.dk
 
 jobs:
   go:
@@ -183,8 +185,11 @@ jobs:
       - name: APK for the production API
         if: env.NOVER_RELEASE_API_BASE != ''
         working-directory: nover/apps/android
+        env:
+          # Optional repository variable; without it the Help page shows no e-mail.
+          NOVER_SUPPORT_EMAIL: ${{ vars.NOVER_SUPPORT_EMAIL }}
         run: |
-          ./gradlew assembleDebug -Pnover.apiBaseUrl="$NOVER_RELEASE_API_BASE"
+          ./gradlew assembleDebug -Pnover.apiBaseUrl="$NOVER_RELEASE_API_BASE" -Pnover.websiteUrl="$NOVER_RELEASE_WEBSITE"
           version=$(sed -n 's/^ *versionName = "\([0-9A-Za-z.-]*\)".*/\1/p' app/build.gradle.kts | head -1)
           test -n "$version"
           mkdir -p "$RUNNER_TEMP/apk"

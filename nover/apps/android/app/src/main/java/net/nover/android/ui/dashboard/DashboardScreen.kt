@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -65,6 +66,7 @@ import net.nover.android.ui.components.FlagBadge
 import net.nover.android.ui.components.Gap
 import net.nover.android.ui.components.InfoRow
 import net.nover.android.ui.components.LinkButton
+import net.nover.android.ui.components.ListRow
 import net.nover.android.ui.components.MessageBanner
 import net.nover.android.ui.components.NoverCard
 import net.nover.android.ui.components.NoverIcon
@@ -85,7 +87,15 @@ import net.nover.android.ui.theme.STATE_CHANGE_MS
 import net.nover.android.vpn.VpnNotifications
 
 @Composable
-fun DashboardScreen(c: AppContainer, onServers: () -> Unit, onAccount: () -> Unit, onSettings: () -> Unit) {
+fun DashboardScreen(
+    c: AppContainer,
+    onServers: () -> Unit,
+    onAccount: () -> Unit,
+    onSettings: () -> Unit,
+    onSecurityCheck: () -> Unit = {},
+    onHistory: () -> Unit = {},
+    onHelp: () -> Unit = {},
+) {
     val vm = viewModel { DashboardViewModel(c) }
     val ui by vm.ui.collectAsStateWithLifecycle()
 
@@ -108,7 +118,13 @@ fun DashboardScreen(c: AppContainer, onServers: () -> Unit, onAccount: () -> Uni
             }
         }
     }
-    LaunchedEffect(Unit) { if (vm.takeAutoConnect()) startConnect() }
+    // Auto-connect at app start, or Connect from the tile / widget.
+    val connectRequest by c.connectRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(connectRequest) {
+        val auto = vm.takeAutoConnect()
+        val asked = vm.takeConnectRequest()
+        if (auto || asked) startConnect()
+    }
 
     DashboardContent(
         ui = ui,
@@ -122,6 +138,9 @@ fun DashboardScreen(c: AppContainer, onServers: () -> Unit, onAccount: () -> Uni
             onRetryServers = vm::refresh,
             onRetryDevice = vm::retryDevice,
             onDismissNotice = vm::dismissNotice,
+            onSecurityCheck = onSecurityCheck,
+            onHistory = onHistory,
+            onHelp = onHelp,
         ),
     )
 }
@@ -138,6 +157,9 @@ data class DashboardActions(
     val onRetryServers: () -> Unit = {},
     val onRetryDevice: () -> Unit = {},
     val onDismissNotice: () -> Unit = {},
+    val onSecurityCheck: () -> Unit = {},
+    val onHistory: () -> Unit = {},
+    val onHelp: () -> Unit = {},
     /** A map place whose panel starts open (screenshots). */
     val initiallyOpenPlace: String? = null,
 )
@@ -184,6 +206,8 @@ fun DashboardContent(ui: DashboardUi, actions: DashboardActions) {
                 ServerSection(ui, onChange = actions.onServers, onUse = actions.onUse, onRetry = actions.onRetryServers)
                 Gap(NoverDimens.md)
                 ConnectionSection(ui)
+                Gap(NoverDimens.md)
+                MoreSection(actions)
                 Gap(NoverDimens.xl)
             }
         }
@@ -525,6 +549,14 @@ private fun ConnectionSection(ui: DashboardUi) {
             }
             CardDivider()
             InfoRow(stringResource(R.string.info_exit_ip), if (vpn.isProtected) vpn.exitIp ?: "—" else "—", mono = true)
+            if (hasTunnel && ui.excludedApps > 0) {
+                CardDivider()
+                InfoRow(
+                    stringResource(R.string.info_bypass),
+                    pluralStringResource(R.plurals.split_apps, ui.excludedApps, ui.excludedApps),
+                    valueColor = NoverColors.Warning,
+                )
+            }
             CardDivider()
             val rx = vpn.rxBytes
             val tx = vpn.txBytes
@@ -535,6 +567,38 @@ private fun ConnectionSection(ui: DashboardUi) {
                 } else {
                     "—"
                 },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoreSection(actions: DashboardActions) {
+    Column(Modifier.fillMaxWidth()) {
+        SectionLabel(stringResource(R.string.dashboard_more))
+        NoverCard {
+            ListRow(
+                title = stringResource(R.string.security_title),
+                subtitle = stringResource(R.string.security_row_detail),
+                onClick = actions.onSecurityCheck,
+                leading = { NoverIcon(R.drawable.ic_shield, null, tint = NoverColors.TextSecondary) },
+                trailing = { NoverIcon(R.drawable.ic_chevron_right, null, tint = NoverColors.TextSecondary) },
+            )
+            CardDivider()
+            ListRow(
+                title = stringResource(R.string.history_title),
+                subtitle = stringResource(R.string.history_row_detail),
+                onClick = actions.onHistory,
+                leading = { NoverIcon(R.drawable.ic_history, null, tint = NoverColors.TextSecondary) },
+                trailing = { NoverIcon(R.drawable.ic_chevron_right, null, tint = NoverColors.TextSecondary) },
+            )
+            CardDivider()
+            ListRow(
+                title = stringResource(R.string.help_title),
+                subtitle = stringResource(R.string.help_row_detail),
+                onClick = actions.onHelp,
+                leading = { NoverIcon(R.drawable.ic_help, null, tint = NoverColors.TextSecondary) },
+                trailing = { NoverIcon(R.drawable.ic_chevron_right, null, tint = NoverColors.TextSecondary) },
             )
         }
     }

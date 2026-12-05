@@ -42,8 +42,13 @@ import net.nover.android.ui.components.Gap
 import net.nover.android.ui.components.NoverLogo
 import net.nover.android.ui.components.PrimaryButton
 import net.nover.android.ui.dashboard.DashboardScreen
+import net.nover.android.ui.help.HelpScreen
+import net.nover.android.ui.history.HistoryScreen
+import net.nover.android.ui.lock.LockScreen
 import net.nover.android.ui.navigation.Navigator
 import net.nover.android.ui.navigation.Route
+import net.nover.android.ui.security.SecurityCheckScreen
+import net.nover.android.ui.security.SplitTunnelScreen
 import net.nover.android.ui.servers.ServersScreen
 import net.nover.android.ui.settings.AlwaysOnScreen
 import net.nover.android.ui.settings.DeveloperScreen
@@ -65,7 +70,13 @@ fun AppRoot(c: AppContainer) {
     val saveable = rememberSaveableStateHolder()
     navigator.onRemoved = saveable::removeState
     LaunchedEffect(root) { navigator.resetTo(root) }
-    BackHandler(enabled = navigator.canGoBack) { navigator.pop() }
+    // The tile or widget asked to connect: that happens on the dashboard.
+    val connectRequest by c.connectRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(connectRequest) {
+        if (connectRequest != null && root == Route.Dashboard) navigator.resetTo(Route.Dashboard)
+    }
+    val locked by c.lock.locked.collectAsStateWithLifecycle()
+    BackHandler(enabled = navigator.canGoBack && !locked) { navigator.pop() }
 
     val entry = navigator.current
     Box(
@@ -74,6 +85,11 @@ fun AppRoot(c: AppContainer) {
             .background(NoverColors.Background)
             .safeDrawingPadding(),
     ) {
+        if (locked) {
+            // Nothing of the app is composed behind the lock screen.
+            LockScreen(c)
+            return@Box
+        }
         saveable.SaveableStateProvider(entry.key) {
             CompositionLocalProvider(LocalViewModelStoreOwner provides entry) {
                 Screen(entry.route, navigator, c)
@@ -102,6 +118,9 @@ private fun Screen(route: Route, nav: Navigator, c: AppContainer) {
             onServers = { nav.push(Route.Servers) },
             onAccount = { nav.push(Route.Account) },
             onSettings = { nav.push(Route.Settings) },
+            onSecurityCheck = { nav.push(Route.SecurityCheck) },
+            onHistory = { nav.push(Route.History) },
+            onHelp = { nav.push(Route.Help) },
         )
         Route.Servers -> ServersScreen(c, onBack = back)
         Route.Settings -> SettingsScreen(
@@ -111,6 +130,10 @@ private fun Screen(route: Route, nav: Navigator, c: AppContainer) {
             onDns = { nav.push(Route.Dns) },
             onAccount = { nav.push(Route.Account) },
             onDeveloper = developer,
+            onSecurityCheck = { nav.push(Route.SecurityCheck) },
+            onSplitTunnel = { nav.push(Route.SplitTunnel) },
+            onHistory = { nav.push(Route.History) },
+            onHelp = { nav.push(Route.Help) },
         )
         Route.AlwaysOn -> AlwaysOnScreen(c, onBack = back)
         Route.Dns -> DnsScreen(c, onBack = back)
@@ -128,6 +151,15 @@ private fun Screen(route: Route, nav: Navigator, c: AppContainer) {
         Route.ChangePassword -> ChangePasswordScreen(c, onBack = back)
         Route.DeleteAccount -> DeleteAccountScreen(c, onBack = back)
         Route.VerifyEmail -> VerifyEmailScreen(c, onBack = back)
+        Route.SecurityCheck -> SecurityCheckScreen(
+            c,
+            onBack = back,
+            onDns = { nav.push(Route.Dns) },
+            onSplitTunnel = { nav.push(Route.SplitTunnel) },
+        )
+        Route.SplitTunnel -> SplitTunnelScreen(c, onBack = back)
+        Route.History -> HistoryScreen(c, onBack = back)
+        Route.Help -> HelpScreen(c, onBack = back, onSecurityCheck = { nav.push(Route.SecurityCheck) })
         Route.Developer -> if (c.apiConfig.isDebugBuild) DeveloperScreen(c, onBack = back)
     }
 }
