@@ -2,6 +2,7 @@ package dk.skaermro.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Battery4Bar
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Delete
@@ -33,15 +33,14 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MoreTime
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QuestionAnswer
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
@@ -78,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dk.skaermro.logik.AppValg
@@ -94,13 +94,16 @@ import dk.skaermro.logik.erTavs
 import dk.skaermro.logik.dansk
 import dk.skaermro.logik.klokken
 import dk.skaermro.logik.klokkenTekst
+import dk.skaermro.logik.medPause
 import dk.skaermro.logik.medEkstraTid
 import dk.skaermro.logik.minutterTilbage
 import dk.skaermro.logik.morgen
-import dk.skaermro.logik.naesteGang
 import dk.skaermro.logik.sidenTekst
 import dk.skaermro.logik.spoergsmaal
 import dk.skaermro.logik.startAfDag
+import dk.skaermro.logik.Niveau
+import dk.skaermro.logik.telefonstatus
+import dk.skaermro.logik.Prikkort
 import dk.skaermro.logik.varighed
 import dk.skaermro.logik.venterStadig
 import dk.skaermro.model.AppInfo
@@ -109,9 +112,11 @@ import dk.skaermro.model.Haendelse
 import dk.skaermro.model.HaendelsesType
 import dk.skaermro.model.Placering
 import dk.skaermro.model.Regler
+import dk.skaermro.ui.tema.Farver
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** Hvilket ark der er åbent på barnets side. */
 private enum class AabentArk { PAUSE, EKSTRA, DAGLIG, SENGETID, SKOLETID, KATEGORIER }
@@ -148,6 +153,7 @@ fun BarnDetalje(
     val brugt = barn.minutterIDag(nuMs)
     val forbrug = status?.apps?.associate { it.pakke to it.minutter } ?: emptyMap()
     val pause = erPaaPause(r, nuMs)
+    val telefon = telefonstatus(barn, nuMs)
     val venter = r.venterStadig(barn.status?.venter.orEmpty())
     val spoergsmaal = spoergsmaal(r, barn.status?.venter.orEmpty(), haendelser, nuMs)
     val kategorier = barn.apps.associate { it.pakke to Kategori.fra(it.kategori) }
@@ -169,39 +175,74 @@ fun BarnDetalje(
             TopAppBar(
                 title = {},
                 navigationIcon = { IconButton(onClick = onTilbage) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Tilbage") } },
+                actions = {
+                    // Pillen viser beskyttelsen; "På pause" kun, når pausen også kan håndhæves.
+                    val pillePause = pause && telefon.niveau == Niveau.BESKYTTET
+                    StatusPille(
+                        if (pillePause) "På pause" else telefon.titel,
+                        if (pillePause) Farver.god else niveauFarve(telefon.niveau),
+                        Modifier.padding(end = 12.dp),
+                    )
+                },
                 colors = topbjaelkeFarver(),
                 scrollBehavior = rul,
             )
         },
     ) { indre ->
+      BoxWithConstraints(Modifier.fillMaxSize().padding(indre)) {
+        val side = sidemargen()
         LazyColumn(
-            Modifier.fillMaxSize().padding(indre),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp),
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = side, end = side, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            // ---- Barnet og telefonen ----
-            item {
-                val (prik, tilstand) = barn.tilstandTekst(nuMs)
-                Column(Modifier.padding(horizontal = 8.dp).padding(bottom = 16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Ansigt(barn.emoji, 64.dp)
-                        Spacer(Modifier.width(16.dp))
-                        Column {
-                            Text(barn.navn, style = MaterialTheme.typography.headlineMedium)
+            // ---- Barnet, telefonen og den store pauseknap, som i Nover ----
+            item(key = "status") {
+                Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    StatusHelt(
+                        if (pause) "På pause" else telefon.titel,
+                        undertitel = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Prik(prik)
-                                Spacer(Modifier.width(6.dp))
-                                Text(tilstand, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Ansigt(barn.emoji, 28.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    listOfNotNull(barn.navn, barn.enhed?.model).joinToString(" · "),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                        }
-                    }
-                    val s = barn.status
-                    if (barn.enhed != null || s?.batteri != null) {
-                        Spacer(Modifier.height(12.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            barn.enhed?.let { Maerke(it.model, ikon = Icons.Rounded.Smartphone) }
-                            s?.batteri?.let { Maerke("$it %", ikon = Icons.Rounded.Battery4Bar, tone = if (it < 15) Tone.ADVARSEL else Tone.INFO) }
-                        }
+                        },
+                        tekst = if (pause) {
+                            "Alle apps er spærret, undtagen telefon, SMS og apps, der altid er tilladt"
+                        } else {
+                            telefon.tekst + (barn.status?.batteri?.let { " · $it % strøm" } ?: "")
+                        },
+                        tal = when {
+                            pause -> nedtaellingTil(r.pauseTil!!, nuMs)
+                            barn.parret -> varighed(brugt) + (r.dagligGraense?.let { " / " + varighed(it + ekstraMinutter(r, idag)) } ?: "")
+                            else -> null
+                        },
+                        talTekst = if (pause) "til pausen slutter" else "skærmtid i dag",
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    RundKnap(
+                        if (pause) "Stop pause" else "Pause",
+                        Icons.Rounded.PowerSettingsNew,
+                        aktiv = pause,
+                        enabled = barn.parret,
+                        onClick = { if (pause) onRegler(r.copy(pauseTil = null)) else ark = AabentArk.PAUSE },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Genvej("Ekstra tid", Icons.Rounded.MoreTime, onClick = { ark = AabentArk.EKSTRA }, modifier = Modifier.weight(1f))
+                        Genvej(
+                            "Find telefon", Icons.Rounded.MyLocation,
+                            onClick = { placeringBedt = true; onOpdaterPlacering() },
+                            enabled = barn.parret,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
@@ -277,35 +318,8 @@ fun BarnDetalje(
                 }
             }
 
-            // ---- Genveje ----
-            item {
-                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Genvej(
-                        if (pause) "Stop pause" else "Pause",
-                        if (pause) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                        onClick = { if (pause) onRegler(r.copy(pauseTil = null)) else ark = AabentArk.PAUSE },
-                        aktiv = pause,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Genvej("Ekstra tid", Icons.Rounded.MoreTime, onClick = { ark = AabentArk.EKSTRA }, modifier = Modifier.weight(1f))
-                    Genvej(
-                        "Find telefon", Icons.Rounded.MyLocation,
-                        onClick = { placeringBedt = true; onOpdaterPlacering() },
-                        enabled = barn.parret,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            if (pause) {
-                item {
-                    val til = Instant.ofEpochMilli(r.pauseTil!!).atZone(zone)
-                    Banner(
-                        "Alle apps er spærret til ${if (til.toLocalDate() != idag) "i morgen " else ""}kl. ${klokkenTekst(til.toLocalTime())}, undtagen telefon, SMS og apps, der altid er tilladt.",
-                        tone = Tone.GOD, titel = "På pause", ikon = Icons.Rounded.Pause,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            } else if (erSengetid(r, nu.toLocalTime())) {
+            // En pause står allerede øverst.
+            if (!pause && erSengetid(r, nu.toLocalTime())) {
                 item {
                     Banner(
                         "Telefonen er spærret til kl. ${klokkenTekst(r.sengetidTil)}.",
@@ -313,7 +327,7 @@ fun BarnDetalje(
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
-            } else if (erSkoletid(r, nu.toLocalDateTime())) {
+            } else if (!pause && erSkoletid(r, nu.toLocalDateTime())) {
                 item {
                     Banner(
                         "Telefonen er spærret til kl. ${klokkenTekst(r.skoletidTil)}, undtagen telefon, SMS og apps, der altid er tilladt.",
@@ -396,8 +410,11 @@ fun BarnDetalje(
                 Kort {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         val p = barn.placering
+                        if (p != null && Prikkort.sted(p.lat, p.lng) != null) {
+                            Prikkort(listOf(Markoer(p.lat, p.lng)), beskrivelse = "Kort over, hvor ${barn.navn}s telefon er")
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IkonCirkel(Icons.Rounded.LocationOn, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, 48.dp)
+                            IkonCirkel(Icons.Rounded.LocationOn, stoerrelse = 44.dp)
                             Spacer(Modifier.width(16.dp))
                             Column {
                                 Text(
@@ -467,10 +484,16 @@ fun BarnDetalje(
                 }
             }
         }
+      }
     }
 
     when (ark) {
-        AabentArk.PAUSE -> PauseArk(r, nu, onRegler, onLuk = { ark = null })
+        AabentArk.PAUSE -> PauseArk(
+            "Sæt ${barn.navn} på pause",
+            "Til i morgen kl. ${klokkenTekst(morgen(r))}",
+            onValg = { onRegler(r.medPause(it, ZonedDateTime.now())) },
+            onLuk = { ark = null },
+        )
         AabentArk.EKSTRA -> EkstraTidArk(barn.navn, r, idag, onRegler, onLuk = { ark = null })
         AabentArk.DAGLIG -> DagligArk(r.dagligGraense, onGem = { onRegler(r.copy(dagligGraense = it)) }, onLuk = { ark = null })
         AabentArk.SENGETID -> SengetidArk(r.sengetidFra, r.sengetidTil, onGem = { fra, til -> onRegler(r.copy(sengetidFra = fra, sengetidTil = til)) }, onLuk = { ark = null })
@@ -537,10 +560,11 @@ private fun SkaermtidKort(barn: Barn, apps: List<Triple<String, String, Int>>, b
             if (graense != null) {
                 val tilbage = minutterTilbage(r, idag, brugt * 60_000L) ?: 0
                 Spacer(Modifier.height(16.dp))
+                val (flade, farve) = toneFarver(if (tilbage > 0) Tone.GOD else Tone.ADVARSEL)
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (tilbage > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = if (tilbage > 0) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    color = flade,
+                    contentColor = farve,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -581,14 +605,6 @@ private fun haendelsesIkon(type: HaendelsesType): Pair<ImageVector, Tone> = when
     HaendelsesType.ANMODNING -> Icons.Rounded.MoreTime to Tone.GOD
     HaendelsesType.GODKEND_APP -> Icons.Rounded.QuestionAnswer to Tone.GOD
     HaendelsesType.BUTIK -> Icons.Rounded.Storefront to Tone.GOD
-}
-
-@Composable
-private fun toneFarver(tone: Tone) = when (tone) {
-    Tone.FEJL -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-    Tone.ADVARSEL -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-    Tone.GOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-    Tone.INFO -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
 }
 
 /** Apps, der venter på lov, først, så spærrede og begrænsede apps, så de mest brugte, så resten alfabetisk. */
@@ -643,19 +659,15 @@ private fun AppRaekke(
 
 // ---------------- Arkene ----------------
 
+/** Hvor længe pausen skal vare: [onValg] får minutterne, eller null for "til i morgen tidlig". */
 @Composable
-private fun PauseArk(r: Regler, nu: java.time.ZonedDateTime, onRegler: (Regler) -> Unit, onLuk: () -> Unit) {
-    val nuMs = nu.toInstant().toEpochMilli()
-    Ark("Sæt på pause", onLuk, undertekst = "Alle apps spærres, undtagen telefon, SMS og apps, der altid er tilladt.") { luk ->
+internal fun PauseArk(titel: String, morgenTekst: String, onValg: (Int?) -> Unit, onLuk: () -> Unit) {
+    Ark(titel, onLuk, undertekst = "Alle apps spærres, undtagen telefon, SMS og apps, der altid er tilladt.") { luk ->
         Gruppe {
             listOf(30 to "30 minutter", 60 to "1 time", 120 to "2 timer").forEach { (min, tekst) ->
-                Raekke(tekst, ikon = Icons.Rounded.Timer, onClick = { onRegler(r.copy(pauseTil = nuMs + min * 60_000L)); luk() })
+                Raekke(tekst, ikon = Icons.Rounded.Timer, onClick = { onValg(min); luk() })
             }
-            Raekke(
-                "Til i morgen kl. ${klokkenTekst(morgen(r))}",
-                ikon = Icons.Rounded.Bedtime,
-                onClick = { onRegler(r.copy(pauseTil = naesteGang(morgen(r), nu))); luk() },
-            )
+            Raekke(morgenTekst, ikon = Icons.Rounded.Bedtime, onClick = { onValg(null); luk() })
         }
     }
 }

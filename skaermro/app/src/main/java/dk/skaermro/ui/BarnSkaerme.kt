@@ -42,7 +42,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -62,8 +61,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dk.skaermro.logik.Anmodning
 import dk.skaermro.logik.Grund
 import dk.skaermro.logik.Kategori
@@ -73,6 +74,8 @@ import dk.skaermro.logik.klokkenTekst
 import dk.skaermro.logik.varighed
 import dk.skaermro.model.AppBrug
 import dk.skaermro.model.Regler
+import dk.skaermro.ui.tema.Farver
+import dk.skaermro.ui.tema.Tal
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
@@ -87,7 +90,7 @@ private data class Spaerrefarver(val baggrund: Color, val tekst: Color, val cirk
 private fun spaerrefarver(grund: Grund): Spaerrefarver {
     val c = MaterialTheme.colorScheme
     return when (grund) {
-        Grund.SENGETID -> Spaerrefarver(Color(0xFF12152A), Color(0xFFE4E5F8), Color(0xFF262B4D), Color(0xFFC0C4FF), Color(0xFFA9ACC9))
+        Grund.SENGETID -> Spaerrefarver(Color(0xFF0B0B14), Color(0xFFE4E5F8), Color(0xFF1E2140), Color(0xFFC0C4FF), Color(0xFFA9ACC9))
         Grund.BLOKERET, Grund.KATEGORI -> Spaerrefarver(c.background, c.onSurface, c.errorContainer, c.onErrorContainer, c.onSurfaceVariant)
         Grund.PAUSE, Grund.APP_BUTIK -> Spaerrefarver(c.background, c.onSurface, c.primaryContainer, c.onPrimaryContainer, c.onSurfaceVariant)
         Grund.SKOLETID, Grund.IKKE_GODKENDT -> Spaerrefarver(c.background, c.onSurface, c.secondaryContainer, c.onSecondaryContainer, c.onSurfaceVariant)
@@ -161,7 +164,7 @@ fun SpaerreSkaerm(
                 if (anmodning != null) {
                     when (sendt) {
                         true -> Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Farver.god, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Dine forældre har fået besked", style = MaterialTheme.typography.titleSmall)
                         }
@@ -296,8 +299,8 @@ private fun TrinRaekke(t: Trin, form: androidx.compose.ui.graphics.Shape) {
         t.titel,
         undertekst = t.forklaring,
         ikon = if (t.ok) Icons.Rounded.Check else t.ikon,
-        ikonFarve = if (t.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-        ikonIndhold = if (t.ok) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+        ikonFarve = if (t.ok) Farver.godFlade else MaterialTheme.colorScheme.surfaceContainerHighest,
+        ikonIndhold = if (t.ok) Farver.god else MaterialTheme.colorScheme.onSurface,
         form = form,
         under = if (t.ok) null else {
             {
@@ -348,14 +351,18 @@ fun BarnHjem(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item {
-            Column(Modifier.padding(horizontal = 8.dp).padding(bottom = 20.dp)) {
-                Text("Hej $navn", style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    ugedagOgDato.format(idag).replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ordmaerke()
+                Spacer(Modifier.weight(1f))
+                if (mangler.isEmpty()) StatusPille("Slået til", Farver.god) else StatusPille("Mangler tilladelser", Farver.advarsel)
             }
+        }
+        item {
+            StatusHelt(
+                "Hej $navn",
+                tekst = ugedagOgDato.format(idag).replaceFirstChar { it.uppercase() },
+                modifier = Modifier.padding(top = 24.dp, bottom = 20.dp),
+            )
         }
         if (mangler.isNotEmpty()) {
             item {
@@ -384,19 +391,20 @@ fun BarnHjem(
             val andre = (brugtMinutter - top.sumOf { it.minutter }).coerceAtLeast(0)
             val dele = top.map { it.minutter.toFloat() to farver.getValue(it.pakke) } +
                 (if (andre > 0) listOf(andre.toFloat() to MaterialTheme.colorScheme.outline) else emptyList())
-            Kort {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Skaermtidsring(dele, helhed = (graense ?: brugtMinutter).toFloat(), modifier = Modifier.size(208.dp), tykkelse = 18.dp) {
+            // Ringen står frit midt på skærmen, som knappen i Nover.
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Skaermtidsring(dele, helhed = (graense ?: brugtMinutter).toFloat(), modifier = Modifier.size(220.dp), tykkelse = 16.dp) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             if (graense != null) {
-                                Text(varighed(tilbageMinutter!!), style = MaterialTheme.typography.headlineMedium)
+                                Text(varighed(tilbageMinutter!!), fontFamily = Tal, fontWeight = FontWeight.Bold, fontSize = 26.sp)
                                 Text(
                                     if (tilbageMinutter > 0) "tilbage i dag" else "Tiden er brugt",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             } else {
-                                Text(varighed(brugtMinutter), style = MaterialTheme.typography.headlineMedium)
+                                Text(varighed(brugtMinutter), fontFamily = Tal, fontWeight = FontWeight.Bold, fontSize = 26.sp)
                                 Text("skærmtid i dag", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -410,20 +418,17 @@ fun BarnHjem(
                     Spacer(Modifier.height(20.dp))
                     when {
                         sendt == true -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(48.dp)) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Farver.god, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Dine forældre har fået besked", style = MaterialTheme.typography.titleSmall)
                         }
                         else -> {
-                            FilledTonalButton(
+                            StorKnap(
+                                if (sender) "Sender …" else "Bed om mere tid",
                                 onClick = { scope.launch { sender = true; sendt = onBedOmTid(); sender = false } },
                                 enabled = !sender,
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
-                            ) {
-                                Icon(Icons.Rounded.MoreTime, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(if (sender) "Sender …" else "Bed om mere tid")
-                            }
+                                ikon = Icons.Rounded.MoreTime,
+                            )
                             if (sendt == false) {
                                 Text(
                                     "Beskeden kunne ikke sendes. Er telefonen på nettet?",

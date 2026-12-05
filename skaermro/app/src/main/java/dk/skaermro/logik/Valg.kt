@@ -46,6 +46,10 @@ fun naesteGang(tid: LocalTime, nu: ZonedDateTime): Long {
 /** "Pause til i morgen" slutter, når sengetiden slutter, eller kl. 7, hvis der ingen sengetid er. */
 fun morgen(regler: Regler): LocalTime = klokken(regler.sengetidTil) ?: LocalTime.of(7, 0)
 
+/** Pause i [minutter], eller til i morgen tidlig (se [morgen]), når [minutter] er null. */
+fun Regler.medPause(minutter: Int?, nu: ZonedDateTime): Regler =
+    copy(pauseTil = if (minutter != null) nu.toInstant().toEpochMilli() + minutter * 60_000L else naesteGang(morgen(this), nu))
+
 /** Er pausen i gang? */
 fun erPaaPause(regler: Regler, nuMs: Long): Boolean = (regler.pauseTil ?: 0) > nuMs
 

@@ -3,6 +3,7 @@ package dk.skaermro.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -68,30 +70,34 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import dk.skaermro.logik.dansk
 import dk.skaermro.ui.tema.Farver
+import dk.skaermro.ui.tema.Tal
 
 /*
- * Fælles byggeklodser. Stilen følger Material 3 Expressive: flader uden
- * kanter, store runde hjørner og lister samlet i grupper (som i Indstillinger
- * på Android 16).
+ * Fælles byggeklodser i Novers stil: mørke flader, kort med en tynd kant,
+ * overskrifter med store bogstaver og farve kun dér, hvor den betyder noget
+ * (grøn for beskyttet, gul for en advarsel og rød for en fejl).
  */
 
-private val Gruppehjoerne = 24.dp
+private val Gruppehjoerne = 20.dp
 private val Raekkehjoerne = 4.dp
 
-/** En flade til indhold. */
+/** En flade til indhold med en tynd kant, som kortene i Nover. */
 @Composable
 fun Kort(
     modifier: Modifier = Modifier,
     farve: Color = MaterialTheme.colorScheme.surfaceBright,
+    kant: Color = MaterialTheme.colorScheme.outlineVariant,
     onClick: (() -> Unit)? = null,
     indhold: @Composable ColumnScope.() -> Unit,
 ) {
     val form = RoundedCornerShape(Gruppehjoerne)
+    val streg = BorderStroke(1.dp, kant)
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = form, color = farve) { Column(content = indhold) }
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = form, color = farve, border = streg) { Column(content = indhold) }
     } else {
-        Surface(modifier = modifier.fillMaxWidth(), shape = form, color = farve) { Column(content = indhold) }
+        Surface(modifier = modifier.fillMaxWidth(), shape = form, color = farve, border = streg) { Column(content = indhold) }
     }
 }
 
@@ -112,8 +118,8 @@ fun Raekke(
     modifier: Modifier = Modifier,
     undertekst: String? = null,
     ikon: ImageVector? = null,
-    ikonFarve: Color = MaterialTheme.colorScheme.secondaryContainer,
-    ikonIndhold: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    ikonFarve: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ikonIndhold: Color = MaterialTheme.colorScheme.onSurface,
     foran: (@Composable () -> Unit)? = null,
     titelFarve: Color = MaterialTheme.colorScheme.onSurface,
     pil: Boolean = false,
@@ -170,11 +176,16 @@ fun gruppeForm(i: Int, antal: Int): Shape {
     )
 }
 
-/** Overskrift over en gruppe, som i Googles Indstillinger. */
+/** Overskrift over en gruppe med store bogstaver, som "SERVERKORT" i Nover. */
 @Composable
 fun Sektion(titel: String, modifier: Modifier = Modifier, hoejre: @Composable RowScope.() -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(titel, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Row(modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            titel.uppercase(dansk),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         hoejre()
     }
 }
@@ -182,8 +193,8 @@ fun Sektion(titel: String, modifier: Modifier = Modifier, hoejre: @Composable Ro
 @Composable
 fun IkonCirkel(
     ikon: ImageVector,
-    farve: Color = MaterialTheme.colorScheme.secondaryContainer,
-    indhold: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    farve: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    indhold: Color = MaterialTheme.colorScheme.onSurface,
     stoerrelse: Dp = 40.dp,
 ) {
     Surface(shape = CircleShape, color = farve, contentColor = indhold, modifier = Modifier.size(stoerrelse)) {
@@ -195,15 +206,21 @@ fun IkonCirkel(
 
 /** Et stort ikon øverst på en skærm. */
 @Composable
-fun HeroIkon(ikon: ImageVector, farve: Color = MaterialTheme.colorScheme.primaryContainer, indhold: Color = MaterialTheme.colorScheme.onPrimaryContainer) {
-    Surface(shape = RoundedCornerShape(28.dp), color = farve, contentColor = indhold, modifier = Modifier.size(72.dp)) {
+fun HeroIkon(ikon: ImageVector, farve: Color = MaterialTheme.colorScheme.surfaceBright, indhold: Color = MaterialTheme.colorScheme.onSurface) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = farve,
+        contentColor = indhold,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.size(72.dp),
+    ) {
         Box(contentAlignment = Alignment.Center) { Icon(ikon, contentDescription = null, modifier = Modifier.size(38.dp)) }
     }
 }
 
 /** Et emoji-ansigt i en rund farvet ramme. Bruges til børnene. */
 @Composable
-fun Ansigt(emoji: String, stoerrelse: Dp = 44.dp, farve: Color = MaterialTheme.colorScheme.primaryContainer) {
+fun Ansigt(emoji: String, stoerrelse: Dp = 44.dp, farve: Color = MaterialTheme.colorScheme.surfaceContainerHighest) {
     Surface(shape = CircleShape, color = farve, modifier = Modifier.size(stoerrelse)) {
         Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = (stoerrelse.value * 0.5f).sp) }
     }
@@ -297,7 +314,23 @@ fun Skaermtidsring(
 
 enum class Tone { FEJL, ADVARSEL, INFO, GOD }
 
-/** En farvet boks med et ikon: fejl, advarsel eller oplysning. */
+/** Tonens egen farve: rød, gul, grøn eller grå. */
+@Composable
+fun toneFarve(tone: Tone): Color = when (tone) {
+    Tone.FEJL -> MaterialTheme.colorScheme.error
+    Tone.ADVARSEL -> Farver.advarsel
+    Tone.GOD -> Farver.god
+    Tone.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+/** En svag flade i tonens farve og tonens farve til teksten på den. */
+@Composable
+fun toneFarver(tone: Tone): Pair<Color, Color> = when (tone) {
+    Tone.INFO -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
+    else -> toneFarve(tone).let { it.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceBright) to it }
+}
+
+/** En boks med et ikon i tonens farve: fejl, advarsel eller oplysning. */
 @Composable
 fun Banner(
     tekst: String,
@@ -308,31 +341,32 @@ fun Banner(
     handling: Pair<String, () -> Unit>? = null,
     onLuk: (() -> Unit)? = null,
 ) {
-    val (bg, fg) = when (tone) {
-        Tone.FEJL -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        Tone.ADVARSEL -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        Tone.INFO -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        Tone.GOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-    }
+    val farve = toneFarve(tone)
     val standardIkon = when (tone) {
         Tone.FEJL -> Icons.Rounded.ErrorOutline
         Tone.ADVARSEL -> Icons.Rounded.Warning
         else -> Icons.Rounded.Info
     }
-    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = bg, contentColor = fg) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(Gruppehjoerne),
+        color = farve.copy(alpha = 0.07f).compositeOver(MaterialTheme.colorScheme.surfaceBright),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, farve.copy(alpha = if (tone == Tone.INFO) 0.25f else 0.4f)),
+    ) {
         Row(Modifier.padding(start = 16.dp, end = if (onLuk != null) 4.dp else 16.dp, top = 14.dp, bottom = if (handling != null) 6.dp else 14.dp)) {
-            Icon(ikon ?: standardIkon, contentDescription = null, modifier = Modifier.padding(top = 1.dp).size(22.dp))
+            Icon(ikon ?: standardIkon, contentDescription = null, tint = farve, modifier = Modifier.padding(top = 1.dp).size(22.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 if (titel != null) Text(titel, style = MaterialTheme.typography.titleSmall)
-                Text(tekst, style = MaterialTheme.typography.bodyMedium)
+                Text(tekst, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (handling != null) {
                     TextButton(
                         onClick = handling.second,
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
-                        colors = ButtonDefaults.textButtonColors(contentColor = fg),
+                        colors = ButtonDefaults.textButtonColors(contentColor = if (tone == Tone.INFO) MaterialTheme.colorScheme.onSurface else farve),
                         modifier = Modifier.padding(top = 2.dp),
-                    ) { Text(handling.first) }
+                    ) { Text(handling.first, fontWeight = FontWeight.Bold) }
                 }
             }
             if (onLuk != null) {
@@ -347,12 +381,7 @@ fun Banner(
 /** Et lille mærke, fx "Spærret" eller "45 min". */
 @Composable
 fun Maerke(tekst: String, modifier: Modifier = Modifier, ikon: ImageVector? = null, tone: Tone = Tone.INFO) {
-    val (bg, fg) = when (tone) {
-        Tone.FEJL -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        Tone.ADVARSEL -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        Tone.GOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        Tone.INFO -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val (bg, fg) = if (tone == Tone.INFO) MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant else toneFarver(tone)
     Surface(modifier = modifier, shape = RoundedCornerShape(8.dp), color = bg, contentColor = fg) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (ikon != null) {
@@ -388,6 +417,7 @@ fun StorKnap(
         modifier = modifier.fillMaxWidth().height(56.dp),
         shape = RoundedCornerShape(28.dp),
         colors = if (tonal) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
+        border = if (tonal) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
     ) {
         if (arbejder) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -401,7 +431,7 @@ fun StorKnap(
     }
 }
 
-/** En stor, firkantet genvej, som "Lås" i Family Link. */
+/** En stor, firkantet genvej. Er den slået til, får den en grøn kant, som knappen i Nover. */
 @Composable
 fun Genvej(
     tekst: String,
@@ -415,14 +445,15 @@ fun Genvej(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(96.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = if (aktiv) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceBright,
-        contentColor = if (aktiv) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(Gruppehjoerne),
+        color = if (aktiv) Farver.godFlade else MaterialTheme.colorScheme.surfaceBright,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(if (aktiv) 1.5.dp else 1.dp, if (aktiv) Farver.god else MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Icon(
                 ikon, contentDescription = null,
-                tint = if (aktiv) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                tint = if (aktiv) Farver.god else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(26.dp),
             )
             Text(tekst, style = MaterialTheme.typography.labelLarge, maxLines = 2)
@@ -465,11 +496,11 @@ fun BekraeftDialog(titel: String, tekst: String, knap: String, onJa: () -> Unit,
 fun Nummer(n: Int) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.size(40.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) { Text("$n", style = MaterialTheme.typography.titleMedium) }
+        Box(contentAlignment = Alignment.Center) { Text("$n", style = MaterialTheme.typography.titleMedium, fontFamily = Tal) }
     }
 }
 
@@ -489,12 +520,12 @@ fun LilleTonalKnap(tekst: String, onClick: () -> Unit, modifier: Modifier = Modi
     }
 }
 
-/** Topbjælken har samme farve som baggrunden og bliver lidt mørkere, når man ruller. */
+/** Topbjælken har samme farve som baggrunden, også når man ruller, som i Nover. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun topbjaelkeFarver() = TopAppBarDefaults.topAppBarColors(
     containerColor = MaterialTheme.colorScheme.background,
-    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    scrolledContainerColor = MaterialTheme.colorScheme.background,
 )
 
 /** Tegner en QR-kode på hvid baggrund. */

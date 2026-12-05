@@ -2,8 +2,10 @@ package dk.skaermro.barn
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -27,7 +29,8 @@ class SpaerreAktivitet : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Appen er altid mørk, så statuslinjens ikoner skal altid være lyse.
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         val appNavn = intent.getStringExtra(APP_NAVN) ?: "Appen"
         val grund = intent.getStringExtra(GRUND)?.let { runCatching { Grund.valueOf(it) }.getOrNull() } ?: Grund.BLOKERET
         val til = intent.getStringExtra(TIL)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
@@ -38,7 +41,7 @@ class SpaerreAktivitet : ComponentActivity() {
         val ikoner = TelefonensIkoner(this)
 
         setContent {
-            SkaermroTema(dynamisk = Lager(this).dynamiskeFarver) {
+            SkaermroTema {
                 BackHandler { tilStartskaermen() }
                 CompositionLocalProvider(LocalIkonKilde provides ikoner) {
                     SpaerreSkaerm(

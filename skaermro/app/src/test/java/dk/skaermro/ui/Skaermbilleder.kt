@@ -29,8 +29,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
-import dk.skaermro.ui.tema.Farvevalg
-import dk.skaermro.ui.tema.LocalFarvevalg
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -145,6 +143,7 @@ class Skaermbilleder {
             beskyttelse = Beskyttelse(true, false, true, false, true),
         ),
         enhed = Enhed("Motorola moto g54", 34),
+        placering = Placering(56.1572, 10.2107, 25f, nu - 3 * 60_000),
         parret = true,
     )
 
@@ -164,13 +163,10 @@ class Skaermbilleder {
         Haendelse("4", HaendelsesType.PARRET, "Emmas telefon (Samsung Galaxy A35) er forbundet.", ms(18, 40, dag = 3)),
     )
 
-    private fun vis(moerk: Boolean = false, indhold: @Composable () -> Unit) {
+    private fun vis(indhold: @Composable () -> Unit) {
         compose.setContent {
-            SkaermroTema(moerk = moerk) {
-                CompositionLocalProvider(
-                    LocalIkonKilde provides eksempelLogoer(),
-                    LocalFarvevalg provides Farvevalg(dynamisk = true) {},
-                ) { Surface { indhold() } }
+            SkaermroTema {
+                CompositionLocalProvider(LocalIkonKilde provides eksempelLogoer()) { Surface { indhold() } }
             }
         }
     }
@@ -231,17 +227,38 @@ class Skaermbilleder {
         gem("02-opsaetning")
     }
 
+    /** Høj nok til at vise hele forsiden med prikkortet. */
+    @Config(qualifiers = "w412dp-h1750dp-xhdpi")
     @Test
     fun boernene() {
-        vis { BoernSkaerm(familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
+        vis { BoernSkaerm(listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
         gem("03-boern")
+    }
+
+    /** Begge telefoner er beskyttet og sat på pause med den store knap: den grønne ring. */
+    @Test
+    fun boerneneEfterPause() {
+        val beskyttet = Beskyttelse(true, true, true, true, true)
+        val boern = listOf(
+            emma.copy(regler = emma.regler.copy(pauseTil = nu + 24 * 60_000 + 13_000)),
+            oliver.copy(regler = oliver.regler.copy(pauseTil = nu + 24 * 60_000 + 13_000), status = oliver.status!!.copy(beskyttelse = beskyttet)),
+        )
+        vis { BoernSkaerm(boern, nu, false, null, {}, {}, {}, {}) }
+        gem("29-boern-pause")
+    }
+
+    @Config(qualifiers = "w1280dp-h800dp-xhdpi")
+    @Test
+    fun boerneneTablet() {
+        vis { BoernSkaerm(listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
+        gem("30-boern-tablet")
     }
 
     @Test
     fun boerneneBeskederForsinkes() {
         vis {
             BoernSkaerm(
-                familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {},
+                listOf(emma, oliver), nu, false, null, {}, {}, {}, {},
                 banner = { BeskedBanner(BeskedProblem.BATTERI, onRet = {}, onIkkeNu = {}) },
             )
         }
@@ -250,19 +267,13 @@ class Skaermbilleder {
 
     @Test
     fun boerneneUdenNotifikationer() {
-        vis(moerk = true) {
+        vis {
             BoernSkaerm(
-                familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {},
+                listOf(emma, oliver), nu, false, null, {}, {}, {}, {},
                 banner = { BeskedBanner(BeskedProblem.NOTIFIKATIONER, onRet = {}, onIkkeNu = {}) },
             )
         }
         gem("28-boern-uden-notifikationer")
-    }
-
-    @Test
-    fun boerneneMoerk() {
-        vis(moerk = true) { BoernSkaerm(familie, "Jonas Jensen", listOf(emma, oliver), nu, false, null, {}, {}, {}, {}) }
-        gem("03-boern-moerk")
     }
 
     @Config(qualifiers = "w412dp-h3300dp-xhdpi")

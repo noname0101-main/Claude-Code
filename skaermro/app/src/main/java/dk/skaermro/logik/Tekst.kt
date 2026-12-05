@@ -22,6 +22,12 @@ fun varighed(minutter: Int): String {
     }
 }
 
+/** Tiden til et tidspunkt som en tæller: 1_453_000 ms → "00:24:13". Aldrig under nul. */
+fun nedtaelling(ms: Long): String {
+    val s = (ms.coerceAtLeast(0) + 999) / 1000
+    return String.format(Locale.ROOT, "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+}
+
 /** "16.30" */
 fun klokkenTekst(tid: LocalTime): String = String.format(Locale.ROOT, "%02d.%02d", tid.hour, tid.minute)
 

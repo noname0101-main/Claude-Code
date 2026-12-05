@@ -39,9 +39,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dk.skaermro.Aabning
 import dk.skaermro.foraelder.ForaelderVM
 import dk.skaermro.foraelder.appensSha1
+import dk.skaermro.logik.erPaaPause
+import dk.skaermro.logik.medPause
 import dk.skaermro.model.Placering
 import dk.skaermro.opsaetning.indbyggetKonfig
 import kotlinx.coroutines.delay
+import java.time.ZonedDateTime
 
 /** Forælderens app: opsætning → login → familie → børn. */
 @Composable
@@ -243,8 +246,6 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
             s.startsWith("barn:") -> Box(Modifier.fillMaxSize())
             else -> {
                 BoernSkaerm(
-                    familie = familie,
-                    brugerNavn = bruger.navn,
                     boern = t.boern,
                     nuMs = nuMs,
                     arbejder = t.arbejder,
@@ -253,6 +254,15 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: Fora
                     onTilfoej = { nytBarn = true },
                     onIndstillinger = { skaerm = "indstillinger" },
                     onLukFejl = vm::lukFejl,
+                    onPause = { minutter ->
+                        val nu = ZonedDateTime.now()
+                        t.boern.filter { it.parret }.forEach { vm.gemRegler(it, it.regler.medPause(minutter, nu)) }
+                    },
+                    onStopPause = {
+                        val nu = System.currentTimeMillis()
+                        t.boern.filter { erPaaPause(it.regler, nu) }.forEach { vm.gemRegler(it, it.regler.copy(pauseTil = null)) }
+                    },
+                    onVisKort = { b -> b.placering?.let { visKort(ctx, it, b.navn) } },
                     banner = beskedProblem(beskedStatus, beskedValg.straks, beskedValg.batteriAfvist)?.let { problem ->
                         {
                             BeskedBanner(

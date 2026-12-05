@@ -85,11 +85,6 @@ class Lager(context: Context) {
 
     fun gemSendteIkoner(barnId: String, pakker: Set<String>) = prefs.edit { putStringSet("ikoner|$barnId", pakker) }
 
-    /** Farver fra baggrundsbilledet (Material You) på Android 12 og nyere. */
-    var dynamiskeFarver: Boolean
-        get() = prefs.getBoolean("dynamiskeFarver", true)
-        set(v) = prefs.edit { putBoolean("dynamiskeFarver", v) }
-
     /** Hvilke grænser der allerede er meldt til forældrene i dag ("2026-12-04|com.youtube"). */
     fun erMeldt(noegle: String): Boolean = prefs.getStringSet("meldt", emptySet())!!.contains(noegle)
 
