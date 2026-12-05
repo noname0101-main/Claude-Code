@@ -135,7 +135,11 @@ object Beskeder {
         }
         val nm = NotificationManagerCompat.from(ctx)
         erstatter(barn.id, h)?.let { nm.cancel(it, ID) }
-        runCatching { nm.notify(noegle, ID, b.build()) }
+        try {
+            nm.notify(noegle, ID, b.build())
+        } catch (_: SecurityException) {
+            // Forælderen har ikke givet lov til notifikationer.
+        }
     }
 
     /** En forælder har svaret, her eller på den anden forælders telefon: beskeden er klaret. */

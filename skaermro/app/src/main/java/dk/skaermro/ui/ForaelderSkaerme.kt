@@ -80,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -171,10 +172,14 @@ internal fun Bundknapper(indhold: @Composable () -> Unit) {
     ) { indhold() }
 }
 
+/** Skærmros logo: skjoldet på mørk baggrund med et lilla skær, som app-ikonet. */
 @Composable
 fun AppIkon(stoerrelse: androidx.compose.ui.unit.Dp = 96.dp) {
     Box(
-        Modifier.size(stoerrelse).clip(RoundedCornerShape(stoerrelse * 0.3f)).background(Color(0xFF1F6F78)),
+        Modifier
+            .size(stoerrelse)
+            .clip(RoundedCornerShape(stoerrelse * 0.3f))
+            .background(Brush.radialGradient(listOf(Color(0xFF08060E), Color(0xFF221642)))),
         contentAlignment = Alignment.Center,
     ) {
         Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())

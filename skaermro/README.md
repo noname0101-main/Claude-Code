@@ -1,3 +1,5 @@
+<p align="center"><img src="logo.png" width="160" alt="Skærmros logo: et skjold med en voksen, et barn med en tablet og en lås"></p>
+
 # Skærmro
 
 Forældrekontrol til Android uden server. Fra din egen telefon kan du se børnenes skærmtid, sætte grænser, give sengetid og pause, spærre apps og se, hvor telefonen er. Du logger ind med Google, e-mail eller telefonnummer, og den anden forælder kan også være med.
@@ -83,7 +85,7 @@ Firebases gratis plan (Spark) er rigeligt til Google og e-mail. Et barn giver ci
 
 ### Opdatering fra version 1.3
 
-Version 1.4 har ingen nye sikkerhedsregler. Opdatér appen på forælderens telefon; barnets telefon behøver ikke den nye version. Første gang beder appen om lov til at vise notifikationer, og forsiden foreslår at lade Skærmro køre i baggrunden, så telefonen ikke holder beskederne tilbage for at spare strøm.
+Version 1.4 har ingen nye sikkerhedsregler, men et nyt logo. Opdatér appen på begge telefoner: forælderens telefon får beskederne med det samme, og barnets telefon sender besked om nye apps og slået-fra-beskyttelse med det samme i stedet for ved næste kvarter. Første gang beder appen om lov til at vise notifikationer, og forsiden foreslår at lade Skærmro køre i baggrunden, så telefonen ikke holder beskederne tilbage for at spare strøm.
 
 ### Opdatering fra version 1.2
 
@@ -211,7 +213,7 @@ Du skal bruge [Android Studio](https://developer.android.com/studio) eller JDK 1
 ```sh
 cd skaermro
 ./gradlew assembleRelease       # APK: app/build/outputs/apk/release/app-release.apk
-./gradlew testDebugUnitTest     # tests af spærring, skærmtid, opsætning, QR-koder og login-adresser
+./gradlew testDebugUnitTest     # tests af spærring, skærmtid, beskeder, opsætning, QR-koder og login-adresser
 ./gradlew recordRoborazziDebug  # tegner skærmbillederne i skaermbilleder/ igen
 ```
 
@@ -262,7 +264,7 @@ Kotlin og Jetpack Compose (Material 3), Firebase Authentication og Firestore.
 | `sky/Login.kt` | Login med e-mail og adgangskode og med telefonnummer og SMS-kode. Danske fejlbeskeder |
 | `logik/Adresse.kt` | E-mails og telefonnumre til login og invitationer (+45 tilføjes til danske numre). Ren Kotlin, testet |
 | `barn/VagtTjeneste.kt` | Tilgængelighedstjenesten, der spærrer apps og giver en påmindelse 5 minutter før tiden er brugt |
-| `barn/StatusArbejder.kt` | Sender status og ugens skærmtid hvert kvarter, sender nye apps' logoer og melder nye apps og slået-fra-beskyttelse |
+| `barn/StatusArbejder.kt` | Sender status og ugens skærmtid hvert kvarter, sender nye apps' logoer og melder nye apps og slået-fra-beskyttelse (med det samme, som hastejob) |
 | `barn/SpaerreAktivitet.kt` | Spærreskærmen, hvor barnet kan bede om mere tid eller om lov |
 | `barn/Kendskab.kt` | Hvilke apps der er app-butikker, hvilken kategori de har, og hvilke der er nye |
 | `logik/Beskeder.kt` | Hvilke hændelser der vises som besked, hvilke knapper beskeden får, og hvad svarene ændrer. Ren Kotlin, testet |

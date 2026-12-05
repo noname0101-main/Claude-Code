@@ -18,6 +18,7 @@ object Notifikationer {
     const val KANAL_FORBINDELSE = "forbindelse"
     const val ID_AKTIV = 1
     private const val ID_PAAMINDELSE = 4
+    const val ID_SENDER = 6
 
     fun opretKanaler(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -70,6 +71,14 @@ object Notifikationer {
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return
         runCatching { NotificationManagerCompat.from(ctx).notify(ID_AKTIV, aktiv(ctx, navn)) }
     }
+
+    /** Barnets telefon sender noget til forældrene med det samme (kun synlig på Android 11 og ældre). */
+    fun sender(ctx: Context) = NotificationCompat.Builder(ctx, KANAL_AKTIV)
+        .setSmallIcon(R.drawable.ic_notifikation)
+        .setContentTitle("Skærmro sender besked til dine forældre")
+        .setSilent(true)
+        .setShowWhen(false)
+        .build()
 
     fun skjulAktiv(ctx: Context) = NotificationManagerCompat.from(ctx).cancel(ID_AKTIV)
 

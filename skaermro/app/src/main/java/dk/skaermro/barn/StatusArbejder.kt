@@ -5,12 +5,15 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dk.skaermro.BuildConfig
+import dk.skaermro.Notifikationer
 import dk.skaermro.logik.MINUT
 import dk.skaermro.logik.venterPaaLov
 import dk.skaermro.model.AppBrug
@@ -29,6 +32,10 @@ import java.util.concurrent.TimeUnit
  * slået fra.
  */
 class StatusArbejder(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+
+    /** Kun på Android 11 og ældre, hvor et hastejob kører som forgrundstjeneste med en notifikation. */
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        ForegroundInfo(Notifikationer.ID_SENDER, Notifikationer.sender(applicationContext))
 
     override suspend fun doWork(): Result {
         val ctx = applicationContext
@@ -139,7 +146,11 @@ class StatusArbejder(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             WorkManager.getInstance(ctx).enqueueUniqueWork(
                 NU,
                 ExistingWorkPolicy.REPLACE,
-                OneTimeWorkRequestBuilder<StatusArbejder>().setConstraints(net).build(),
+                // Et hastejob, så forældrene får besked med det samme om en ny app eller slået-fra-beskyttelse.
+                OneTimeWorkRequestBuilder<StatusArbejder>()
+                    .setConstraints(net)
+                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    .build(),
             )
         }
     }
