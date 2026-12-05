@@ -23,6 +23,7 @@ type Server struct {
 	DNS          []string
 	CapacityMbps *int
 	AdminStatus  string // active, maintenance, disabled
+	Location     *Location
 	CreatedAt    time.Time
 
 	LastHeartbeat  *time.Time
@@ -34,6 +35,12 @@ type Server struct {
 	TxBytes        *int64
 	Load           *int
 	UptimeS        *int64
+}
+
+// Location is where a server is, in degrees (WGS 84).
+type Location struct {
+	Latitude  float64
+	Longitude float64
 }
 
 // OnlineWindow is how recent a heartbeat must be for a server to count as
@@ -59,13 +66,18 @@ func (s *Server) Status(now time.Time) string {
 }
 
 const serverCols = `id, country_code, country, city, endpoint, public_key, exit_ipv4, exit_ipv6, dns, capacity_mbps,
-	admin_status, created_at, last_heartbeat_at, node_version, peers, active_peers, connected_peers, rx_bytes, tx_bytes, load, uptime_s`
+	admin_status, created_at, last_heartbeat_at, node_version, peers, active_peers, connected_peers, rx_bytes, tx_bytes, load, uptime_s,
+	latitude, longitude`
 
 func scanServer(row pgx.Row) (Server, error) {
 	var x Server
+	var lat, lon *float64
 	err := row.Scan(&x.ID, &x.CountryCode, &x.Country, &x.City, &x.Endpoint, &x.PublicKey, &x.ExitIPv4, &x.ExitIPv6,
 		&x.DNS, &x.CapacityMbps, &x.AdminStatus, &x.CreatedAt, &x.LastHeartbeat, &x.NodeVersion, &x.Peers,
-		&x.ActivePeers, &x.ConnectedPeers, &x.RxBytes, &x.TxBytes, &x.Load, &x.UptimeS)
+		&x.ActivePeers, &x.ConnectedPeers, &x.RxBytes, &x.TxBytes, &x.Load, &x.UptimeS, &lat, &lon)
+	if lat != nil && lon != nil {
+		x.Location = &Location{Latitude: *lat, Longitude: *lon}
+	}
 	return x, mapErr(err)
 }
 
@@ -109,6 +121,15 @@ type ServerInput struct {
 	DNS          []string
 	CapacityMbps *int
 	AdminStatus  string
+	Location     *Location
+}
+
+// coords splits a location into the two nullable columns.
+func (in ServerInput) coords() (lat, lon *float64) {
+	if in.Location == nil {
+		return nil, nil
+	}
+	return &in.Location.Latitude, &in.Location.Longitude
 }
 
 // CreateServer adds a server with the hash of its node token.
@@ -116,11 +137,12 @@ func (s *Store) CreateServer(ctx context.Context, in ServerInput, tokenHash []by
 	if in.DNS == nil {
 		in.DNS = []string{}
 	}
+	lat, lon := in.coords()
 	return scanServer(s.pool.QueryRow(ctx, `INSERT INTO servers (id, country_code, country, city, endpoint, public_key,
-		exit_ipv4, exit_ipv6, dns, capacity_mbps, admin_status, node_token_hash)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+serverCols,
+		exit_ipv4, exit_ipv6, dns, capacity_mbps, admin_status, node_token_hash, latitude, longitude)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING `+serverCols,
 		in.ID, in.CountryCode, in.Country, in.City, in.Endpoint, in.PublicKey, in.ExitIPv4, in.ExitIPv6, in.DNS,
-		in.CapacityMbps, in.AdminStatus, tokenHash))
+		in.CapacityMbps, in.AdminStatus, tokenHash, lat, lon))
 }
 
 // UpdateServer changes a server's editable fields (not its ID).
@@ -128,11 +150,13 @@ func (s *Store) UpdateServer(ctx context.Context, in ServerInput) (Server, error
 	if in.DNS == nil {
 		in.DNS = []string{}
 	}
+	lat, lon := in.coords()
 	return scanServer(s.pool.QueryRow(ctx, `UPDATE servers SET country_code = $2, country = $3, city = $4, endpoint = $5,
-		public_key = $6, exit_ipv4 = $7, exit_ipv6 = $8, dns = $9, capacity_mbps = $10, admin_status = $11, updated_at = now()
+		public_key = $6, exit_ipv4 = $7, exit_ipv6 = $8, dns = $9, capacity_mbps = $10, admin_status = $11,
+		latitude = $12, longitude = $13, updated_at = now()
 		WHERE id = $1 RETURNING `+serverCols,
 		in.ID, in.CountryCode, in.Country, in.City, in.Endpoint, in.PublicKey, in.ExitIPv4, in.ExitIPv6, in.DNS,
-		in.CapacityMbps, in.AdminStatus))
+		in.CapacityMbps, in.AdminStatus, lat, lon))
 }
 
 // SetServerToken replaces a server's node token hash.

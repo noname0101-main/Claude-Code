@@ -223,6 +223,24 @@ func TestServers(t *testing.T) {
 	if x, err := st.ServerByExitIP(ctx, ip); err != nil || x.ID != "dk-cph-1" {
 		t.Fatal("exit IP lookup failed")
 	}
+	// Map position: optional, stored as given, and can be cleared.
+	if got.Location != nil {
+		t.Fatal("location without one being set:", got.Location)
+	}
+	in := store.ServerInput{ID: "dk-cph-1", CountryCode: "DK", Country: "Denmark", City: "Copenhagen",
+		Endpoint: "dk1.example.net:51443", PublicKey: "pk1", ExitIPv4: &ip, AdminStatus: "active",
+		Location: &store.Location{Latitude: 55.6761, Longitude: 12.5683}}
+	if x, err := st.UpdateServer(ctx, in); err != nil || x.Location == nil || *x.Location != *in.Location {
+		t.Fatalf("location not stored: %+v %v", x.Location, err)
+	}
+	in.Location = &store.Location{Latitude: 91, Longitude: 0}
+	if _, err := st.UpdateServer(ctx, in); err == nil {
+		t.Fatal("latitude 91 accepted")
+	}
+	in.Location = nil
+	if x, err := st.UpdateServer(ctx, in); err != nil || x.Location != nil {
+		t.Fatalf("location not cleared: %+v %v", x.Location, err)
+	}
 	u, _ := st.CreateUser(ctx, "c@example.com", "hash", "user")
 	if err := st.SetFavorite(ctx, u.ID, "dk-cph-1", true); err != nil {
 		t.Fatal(err)

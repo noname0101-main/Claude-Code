@@ -65,7 +65,9 @@ State {
   "since": "…"|null,            // when "connected" began (for the duration timer)
   "exit_ip": "…"|null,          // as reported by the connection check
   "tunnel_ipv4": "…"|null,
-  "rx_bytes": 0, "tx_bytes": 0,
+  "rx_bytes": 0, "tx_bytes": 0, // tunnel byte counters, sent at least every 2 s while
+                                // connected; the apps derive the live speed from the
+                                // difference between two state events
   "last_handshake": "…"|null,
   "kill_switch_active": bool,   // firewall currently blocks traffic outside the tunnel
   "error": {"code","message"}|null,

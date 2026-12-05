@@ -20,6 +20,8 @@
   <label>Exit IPv6<input name="exit_ipv6" value="{{addr $s.ExitIPv6}}"></label>
   <label>DNS for clients<input name="dns" value="{{join $s.DNS ", "}}" placeholder="10.64.0.1 (empty: API default)"></label>
   <label>Capacity (Mbit/s, optional)<input name="capacity_mbps" value="{{optnum $s.CapacityMbps}}" inputmode="numeric"></label>
+  <label>Latitude (optional, for the map)<input name="latitude" value="{{with $s.Location}}{{.Latitude}}{{end}}" placeholder="55.68" inputmode="decimal"></label>
+  <label>Longitude (optional, for the map)<input name="longitude" value="{{with $s.Location}}{{.Longitude}}{{end}}" placeholder="12.57" inputmode="decimal"></label>
   <div class="wide"><button class="btn primary">{{if .Data.New}}Add server{{else}}Save{{end}}</button></div>
 </form>
 </section>

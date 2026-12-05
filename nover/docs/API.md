@@ -92,7 +92,9 @@ Server       {"id","country_code":"DK","country":"Denmark","city":"Copenhagen",
               "load":0-100|null,          // null when the node has not reported
               "recommended":bool,         // lowest load among online servers (per country and overall)
               "favorite":bool,
-              "endpoint":"dk-cph-1.example.net:51443","public_key":"…"}
+              "endpoint":"dk-cph-1.example.net:51443","public_key":"…",
+              "latitude":55.6761|null,    // map position as entered by an admin (decimal degrees);
+              "longitude":12.5683|null}   // both null when none was entered. Never derived or guessed.
 TunnelConfig {"server":{"id","endpoint","public_key"},
               "addresses":["10.64.0.2/32","fd6e:6f76:6572::2/128"],
               "dns":["10.64.0.1"],

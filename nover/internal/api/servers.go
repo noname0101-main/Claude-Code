@@ -19,6 +19,10 @@ type serverJSON struct {
 	Favorite    bool   `json:"favorite"`
 	Endpoint    string `json:"endpoint"`
 	PublicKey   string `json:"public_key"`
+	// Where the server is (decimal degrees), as entered by an administrator;
+	// null when not entered.
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
 }
 
 // recommend marks, per country and overall, the online server with the
@@ -74,6 +78,10 @@ func (s *Server) listServers(w http.ResponseWriter, r *http.Request, a *authCtx)
 			Status: x.Status(now), Favorite: favs[x.ID], Endpoint: x.Endpoint, PublicKey: x.PublicKey}
 		if j.Status == "online" {
 			j.Load = x.Load
+		}
+		if x.Location != nil {
+			lat, lon := x.Location.Latitude, x.Location.Longitude
+			j.Latitude, j.Longitude = &lat, &lon
 		}
 		out = append(out, j)
 	}

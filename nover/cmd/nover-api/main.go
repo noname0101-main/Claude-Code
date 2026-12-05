@@ -43,7 +43,10 @@ Usage:
   nover-api server add -id ID -country-code CC -country NAME -city CITY
                        -endpoint HOST:PORT -public-key KEY -exit-ipv4 IP
                        [-exit-ipv6 IP] [-dns IP,IP] [-status active|maintenance]
-                                           add a VPN node; prints its node token
+                       [-latitude DEG -longitude DEG]
+                                           add a VPN node; prints its node token.
+                                           The location (both or neither) places
+                                           it on the apps' world map
   nover-api server token -id ID            issue a new node token
   nover-api server list                    list nodes and their status
   nover-api grant -email E [-days N | -until YYYY-MM-DD | -forever | -cancel]
@@ -409,7 +412,7 @@ func serverCmd(args []string) error {
 	case "add":
 		fs := flag.NewFlagSet("server add", flag.ExitOnError)
 		vals := map[string]*string{}
-		for _, f := range []string{"id", "country-code", "country", "city", "endpoint", "public-key", "exit-ipv4", "exit-ipv6", "dns", "capacity-mbps"} {
+		for _, f := range []string{"id", "country-code", "country", "city", "endpoint", "public-key", "exit-ipv4", "exit-ipv6", "dns", "capacity-mbps", "latitude", "longitude"} {
 			vals[strings.ReplaceAll(f, "-", "_")] = fs.String(f, "", f)
 		}
 		status := fs.String("status", "active", "active or maintenance")

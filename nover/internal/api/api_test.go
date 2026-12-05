@@ -432,6 +432,12 @@ func TestServersListAndFavorites(t *testing.T) {
 	dis := netip.MustParseAddr("198.51.100.5")
 	h.st.CreateServer(ctx, store.ServerInput{ID: "us-nyc-1", CountryCode: "US", Country: "US", City: "NYC",
 		Endpoint: "x:1", PublicKey: pubKey(t), ExitIPv4: &dis, AdminStatus: "disabled"}, nil)
+	cph, _ := h.st.ServerByID(ctx, "dk-cph-1")
+	if _, err := h.st.UpdateServer(ctx, store.ServerInput{ID: cph.ID, CountryCode: cph.CountryCode, Country: cph.Country,
+		City: cph.City, Endpoint: cph.Endpoint, PublicKey: cph.PublicKey, ExitIPv4: cph.ExitIPv4, DNS: cph.DNS,
+		AdminStatus: cph.AdminStatus, Location: &store.Location{Latitude: 55.6761, Longitude: 12.5683}}); err != nil {
+		t.Fatal(err)
+	}
 
 	h.want(h.do("PUT", "/v1/servers/dk-cph-1/favorite", tok, nil), 204, "")
 	h.want(h.do("PUT", "/v1/servers/dk-cph-1/favorite", tok, nil), 204, "")
@@ -456,6 +462,13 @@ func TestServersListAndFavorites(t *testing.T) {
 	}
 	if got["dk-cph-1"]["favorite"] != true || got["dk-cph-2"]["favorite"] != false {
 		t.Fatal("favorites:", r.raw)
+	}
+	// Location as entered; null (not 0,0) when not entered.
+	if got["dk-cph-1"]["latitude"] != 55.6761 || got["dk-cph-1"]["longitude"] != 12.5683 {
+		t.Fatal("location:", got["dk-cph-1"])
+	}
+	if v, ok := got["dk-cph-2"]["latitude"]; !ok || v != nil || got["dk-cph-2"]["longitude"] != nil {
+		t.Fatal("missing location must be null:", got["dk-cph-2"])
 	}
 	h.want(h.do("DELETE", "/v1/servers/dk-cph-1/favorite", tok, nil), 204, "")
 	if r := h.do("GET", "/v1/servers", tok, nil); strings.Contains(r.raw, `"favorite":true`) {

@@ -134,13 +134,18 @@ In the admin dashboard (**Servers → Add server**) or on the API host:
 ```sh
 nover-api server add -id dk-cph-1 -country-code DK -country Denmark -city Copenhagen \
     -endpoint vpn-dk-cph-1.example.com:51443 -public-key NODE_PUBLIC_KEY \
-    -exit-ipv4 203.0.113.10 [-exit-ipv6 2001:db8::10] [-dns 10.64.0.1]
+    -exit-ipv4 203.0.113.10 [-exit-ipv6 2001:db8::10] [-dns 10.64.0.1] \
+    [-latitude 55.6761 -longitude 12.5683]
 ```
 
 * `-exit-ipv4` / `-exit-ipv6` must be the address the node's traffic leaves
   from (its public address with `nat = "masquerade"`, or `snat_ipv4` with
   SNAT). The connection check recognises NOVER traffic by this address;
   if it is wrong, every connection ends in `verification_failed`.
+* `-latitude` / `-longitude` (decimal degrees, both or neither) place the
+  server on the world map in the apps. Use the location of the data centre
+  the node actually runs in. A server without them is listed normally but
+  does not appear on the map; nothing is derived from the IP address.
 * The command prints the **node token** once. Store it on the node:
 
 ```sh

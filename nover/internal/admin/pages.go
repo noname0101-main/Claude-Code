@@ -2,6 +2,7 @@ package admin
 
 import (
 	"errors"
+	"math"
 	"net/http"
 	"net/netip"
 	"regexp"
@@ -329,7 +330,28 @@ func ServerInputFromForm(get func(string) string, allowPrivate bool) (store.Serv
 		}
 		in.CapacityMbps = &n
 	}
+	loc, err := locationFromForm(get("latitude"), get("longitude"))
+	if err != nil {
+		return in, err
+	}
+	in.Location = loc
 	return in, nil
+}
+
+// locationFromForm parses the optional map position: both fields or
+// neither, in decimal degrees.
+func locationFromForm(latS, lonS string) (*store.Location, error) {
+	latS, lonS = strings.TrimSpace(latS), strings.TrimSpace(lonS)
+	if latS == "" && lonS == "" {
+		return nil, nil
+	}
+	bad := errors.New("location: latitude -90 to 90 and longitude -180 to 180 in decimal degrees (e.g. 55.68 and 12.57), or both empty")
+	lat, err1 := strconv.ParseFloat(latS, 64)
+	lon, err2 := strconv.ParseFloat(lonS, 64)
+	if err1 != nil || err2 != nil || math.IsNaN(lat) || math.IsNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+		return nil, bad
+	}
+	return &store.Location{Latitude: lat, Longitude: lon}, nil
 }
 
 func (h *Handler) allowPrivate() bool { return h.cfg.Environment != "production" }
@@ -377,7 +399,7 @@ func (h *Handler) serverCreate(w http.ResponseWriter, r *http.Request, a *actx) 
 func formServer(in store.ServerInput, r *http.Request) store.Server {
 	return store.Server{ID: in.ID, CountryCode: in.CountryCode, Country: in.Country, City: in.City,
 		Endpoint: in.Endpoint, PublicKey: in.PublicKey, ExitIPv4: in.ExitIPv4, ExitIPv6: in.ExitIPv6,
-		DNS: in.DNS, CapacityMbps: in.CapacityMbps, AdminStatus: in.AdminStatus}
+		DNS: in.DNS, CapacityMbps: in.CapacityMbps, AdminStatus: in.AdminStatus, Location: in.Location}
 }
 
 func (h *Handler) serverUpdate(w http.ResponseWriter, r *http.Request, a *actx) {

@@ -163,17 +163,19 @@ type Account struct {
 
 // Server is the API's Server object plus the measured latency.
 type Server struct {
-	ID          string `json:"id"`
-	CountryCode string `json:"country_code"`
-	Country     string `json:"country"`
-	City        string `json:"city"`
-	Status      string `json:"status"`
-	Load        *int   `json:"load"`
-	Recommended bool   `json:"recommended"`
-	Favorite    bool   `json:"favorite"`
-	Endpoint    string `json:"endpoint"`
-	PublicKey   string `json:"public_key"`
-	LatencyMS   *int   `json:"latency_ms"`
+	ID          string   `json:"id"`
+	CountryCode string   `json:"country_code"`
+	Country     string   `json:"country"`
+	City        string   `json:"city"`
+	Status      string   `json:"status"`
+	Load        *int     `json:"load"`
+	Recommended bool     `json:"recommended"`
+	Favorite    bool     `json:"favorite"`
+	Endpoint    string   `json:"endpoint"`
+	PublicKey   string   `json:"public_key"`
+	Latitude    *float64 `json:"latitude"`
+	Longitude   *float64 `json:"longitude"`
+	LatencyMS   *int     `json:"latency_ms"`
 }
 
 // TunnelConfig is the API's TunnelConfig object.

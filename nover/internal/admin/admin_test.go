@@ -176,6 +176,16 @@ func TestAdminServers(t *testing.T) {
 	if code, body := c.post("/admin/servers", bad, ""); code != 400 || !strings.Contains(body, "exit_ipv4") {
 		t.Fatal("private exit address accepted:", code)
 	}
+	bad.Set("exit_ipv4", "203.0.113.10")
+	for _, ll := range [][2]string{{"55.68", ""}, {"", "12.57"}, {"95", "12.57"}, {"55.68", "-181"}, {"NaN", "1"}, {"north", "east"}} {
+		bad.Set("latitude", ll[0])
+		bad.Set("longitude", ll[1])
+		if code, body := c.post("/admin/servers", bad, ""); code != 400 || !strings.Contains(body, "location:") {
+			t.Fatal("bad location accepted:", ll, code)
+		}
+	}
+	form.Set("latitude", "55.6761")
+	form.Set("longitude", " 12.5683 ")
 	code, body := c.post("/admin/servers", form, "")
 	if code != 200 {
 		t.Fatal(code, body)
@@ -188,15 +198,20 @@ func TestAdminServers(t *testing.T) {
 	if err != nil || srv.ID != "dk-cph-1" || srv.CountryCode != "DK" {
 		t.Fatal(err, srv)
 	}
+	if srv.Location == nil || srv.Location.Latitude != 55.6761 || srv.Location.Longitude != 12.5683 {
+		t.Fatal("location:", srv.Location)
+	}
 	if code, _ := c.post("/admin/servers", form, ""); code != 409 {
 		t.Fatal("duplicate:", code)
 	}
 	form.Set("admin_status", "maintenance")
 	form.Set("city", "København")
+	form.Set("latitude", "")
+	form.Set("longitude", "")
 	if code, _ := c.post("/admin/servers/dk-cph-1", form, ""); code != 200 {
 		t.Fatal(code)
 	}
-	if s, _ := st.ServerByID(context.Background(), "dk-cph-1"); s.AdminStatus != "maintenance" || s.City != "København" {
+	if s, _ := st.ServerByID(context.Background(), "dk-cph-1"); s.AdminStatus != "maintenance" || s.City != "København" || s.Location != nil {
 		t.Fatal(s)
 	}
 	_, body = c.post("/admin/servers/dk-cph-1/token", url.Values{"csrf": {csrf}}, "")
