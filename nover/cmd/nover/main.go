@@ -28,6 +28,7 @@ Usage:
   nover status [-json]            show tunnel status
   nover server [-c FILE]          run the server (Linux)
   nover cleanup [-server]         remove leftover firewall/route/DNS state
+  nover bench [-download URL]     measure what this machine can carry as a node
   nover version                   print the version
 
 Run "nover COMMAND -h" for the options of a command.
@@ -64,6 +65,8 @@ func main() {
 		err = cmdServerWorker(args)
 	case "cleanup":
 		err = cmdCleanup(args)
+	case "bench":
+		err = cmdBench(args)
 	case "version", "-version", "--version":
 		fmt.Println("nover", version)
 	case "help", "-h", "-help", "--help":

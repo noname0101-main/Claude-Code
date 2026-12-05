@@ -619,6 +619,19 @@ install -m 0755 dist/nover-linux-amd64 /usr/local/bin/nover && systemctl restart
   gemmer, står i [SECURITY.md](../SECURITY.md).
 - **Flere byer:** Gentag trin 3 og 5 med en ny VPS-3 og et nyt `-id`. Hver
   server får sin egen prik på kortet.
+- **Hvor meget kan VPN-serveren klare?** Kør på VPN-serveren:
+
+  ```sh
+  nover bench -download URL-TIL-EN-STOR-FIL
+  ```
+
+  Den måler, hvor meget krypteret trafik CPU'en kan nå, hvor mange nye
+  forbindelser den kan tage i sekundet, hvor meget hukommelse hver enhed
+  bruger og (med `-download`) hvor hurtigt serveren henter fra internettet.
+  Til sidst står et skøn over, hvor mange brugere der kan være på samtidig.
+  Den ændrer intet, men bruger alle CPU-kerner i ca. 20 sekunder, så kør den
+  helst, når få er forbundet. Uden `-download` mangler den vigtigste grænse:
+  den hastighed, OVH giver VPS'en.
 
 ---
 

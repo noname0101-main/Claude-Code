@@ -343,6 +343,12 @@ sudo bash setup-web.sh example.com api.example.com contact@example.com
   (`NOVER_AUTO_MIGRATE`). Update nodes one at a time; clients reconnect.
 * **Monitoring:** `GET /v1/health` on the API; the dashboard shows each
   node's status and last heartbeat, and warns when no node is online.
+* **Capacity:** `nover bench -download URL` on a node measures the tunnel
+  throughput its CPU reaches (client and server both run locally, so the
+  figure is conservative), server-side handshakes per second, memory per
+  device and, with `-download`, the node's download speed over 4 parallel
+  connections. It ends with an estimate of concurrent users. It changes
+  nothing but loads every core for about 20 seconds.
 * **Data kept:** see [SECURITY.md](../SECURITY.md#what-the-nover-service-stores).
   Do not advertise a "no-logs" policy unless your hosting, reverse proxy,
   firewall and operational practices also keep no logs, and an independent
