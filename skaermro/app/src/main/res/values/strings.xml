@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Skærmro</string>
+    <string name="vagt_kort">Holder skærmtiden og spærrer apps, som dine forældre har valgt.</string>
+    <string name="vagt_beskrivelse">Skærmro ser kun, hvilken app der bliver åbnet, så den kan spærre apps ved sengetid, pause, eller når tiden er brugt. Skærmro læser ikke, hvad der står på skærmen, og ikke hvad du skriver.</string>
+</resources>

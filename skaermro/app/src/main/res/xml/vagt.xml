@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Skærmro læser kun, hvilken app der er åben. Den læser ikke indholdet på skærmen. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/vagt_beskrivelse"
+    android:isAccessibilityTool="false"
+    android:notificationTimeout="200"
+    android:summary="@string/vagt_kort" />

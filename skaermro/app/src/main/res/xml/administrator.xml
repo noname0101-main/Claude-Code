@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Skærmro bruger ingen af administratorens rettigheder. Den er kun administrator,
+     så appen ikke kan afinstalleres, uden at beskyttelsen først slås fra (og forældrene får besked). -->
+<device-admin>
+    <uses-policies />
+</device-admin>
