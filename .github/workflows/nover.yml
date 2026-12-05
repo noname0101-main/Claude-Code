@@ -142,8 +142,12 @@ jobs:
           distribution: temurin
           java-version: "21"
       # Caches Gradle dependencies, so runs do not hit Maven Central each time
-      # (it answers 429 to busy runners).
+      # (it answers 429 to busy runners). By default the cache is only written
+      # on the default branch, which does not run this workflow, so every run
+      # downloaded everything again: write it from this workflow's runs too.
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Android NDK and gomobile
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" >/dev/null
