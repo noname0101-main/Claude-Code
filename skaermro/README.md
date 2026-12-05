@@ -60,6 +60,8 @@ Version 1.1 har nye sikkerhedsregler, så logoerne kan sendes. Kopiér reglerne 
 
 Det er den samme app til forældre og børn. Hent `Skaermro.apk` over på telefonen, åbn filen, og tillad installation fra den app, du åbnede den med. Kræver Android 8.0 eller nyere med Google Play-tjenester.
 
+> **"Appen er blokeret for at beskytte din enhed" (Google Play Protect):** Google blokerer apps uden for Play Butik, der kan bruge tilgængelighed, og det skal Skærmro bruge for at spærre apps. Slå scanningen fra et øjeblik: **Play Butik → dit profilbillede → Play Protect → tandhjulet → slå "Scan apps med Play Protect" fra**. Installér Skærmro, og slå scanningen til igen bagefter.
+
 ### 2. Opret jeres Firebase-projekt (én gang, på en computer)
 
 1. Gå til **[console.firebase.google.com](https://console.firebase.google.com)**, og log ind med din Google-konto.
