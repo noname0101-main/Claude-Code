@@ -473,6 +473,15 @@ så sæt `NOVER_TRIAL_DAYS=7` i `/etc/nover/api.env` og kør
 Apps skal bygges med din API-adresse. Ellers er de udviklingsudgaver og
 viser "Udviklingstilstand".
 
+**Uden at bygge selv:** Skriv din adresse i `NOVER_RELEASE_API_BASE` øverst i
+`.github/workflows/nover.yml`. Så bygger GitHub et Windows-installationsprogram
+(`nover-windows-installer`) og en Android-test-APK (`nover-android-test-apk`),
+som du henter under **Actions** → kørslen → **Artifacts**.
+- Installationsprogrammet er ikke kodesigneret, så Windows viser en advarsel
+  ("Windows beskyttede din pc" → **Flere oplysninger** → **Kør alligevel**).
+- APK'en er en testudgave. Afinstallér den gamle, før du installerer en nyere.
+  Til kunder skal Android-appen signeres med din egen nøgle (se nedenfor).
+
 **Windows** (på en Windows-pc med .NET 8 SDK, Go og Inno Setup 6):
 
 ```powershell

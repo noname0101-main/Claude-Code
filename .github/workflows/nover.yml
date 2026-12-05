@@ -20,6 +20,12 @@ defaults:
   run:
     working-directory: nover
 
+env:
+  # The API that the downloadable app builds are made for: the Windows
+  # installer (artifact nover-windows-installer) and the Android test APK
+  # (artifact nover-android-test-apk). Empty: those builds are skipped.
+  NOVER_RELEASE_API_BASE: https://api.novervpn.dk
+
 jobs:
   go:
     name: Go (lint, unit and integration tests)
@@ -157,6 +163,23 @@ jobs:
           name: nover-android-debug
           path: nover/apps/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      # A debug-signed APK for NOVER_RELEASE_API_BASE, to install for testing.
+      # A release APK needs the publisher's own signing key, which CI does not
+      # have. The runner's debug key differs per run, so a newer test APK only
+      # installs after the older one is removed.
+      - name: Test APK for the production API
+        if: env.NOVER_RELEASE_API_BASE != ''
+        working-directory: nover/apps/android
+        run: |
+          ./gradlew assembleDebug -Pnover.apiBaseUrl="$NOVER_RELEASE_API_BASE"
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/NOVER-test.apk"
+      - if: env.NOVER_RELEASE_API_BASE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: nover-android-test-apk
+          path: ${{ runner.temp }}/apk/NOVER-test.apk
+          if-no-files-found: error
 
   windows:
     name: Windows (Go tests, noverd, app build and tests)
@@ -237,3 +260,43 @@ jobs:
           name: nover-windows-screenshots
           path: nover/apps/windows/screenshots-out/
           if-no-files-found: warn
+      # The installer for NOVER_RELEASE_API_BASE. wintun.dll comes from the
+      # official Wintun release: the zip's SHA256 is pinned, and the DLL must
+      # carry a valid Authenticode signature from WireGuard LLC.
+      - name: Wintun (official release, verified)
+        if: env.NOVER_RELEASE_API_BASE != ''
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'wintun-0.14.1.zip'
+          Invoke-WebRequest -Uri 'https://www.wintun.net/builds/wintun-0.14.1.zip' -OutFile $zip
+          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          $dir = Join-Path $env:RUNNER_TEMP 'wintun'
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+          $dll = Join-Path $dir 'wintun\bin\amd64\wintun.dll'
+          $sig = Get-AuthenticodeSignature -FilePath $dll
+          Write-Host "wintun-0.14.1.zip SHA256 $hash"
+          Write-Host "wintun.dll signature: $($sig.Status), $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=WireGuard LLC') {
+            throw 'wintun.dll does not carry a valid signature from WireGuard LLC.'
+          }
+          if ($hash -ne '07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51') {
+            throw "wintun-0.14.1.zip has an unexpected SHA256 ($hash)."
+          }
+          New-Item -ItemType Directory -Force -Path apps/windows/out/service | Out-Null
+          Copy-Item -Path $dll -Destination apps/windows/out/service/wintun.dll -Force
+      - name: Installer for the production API
+        if: env.NOVER_RELEASE_API_BASE != ''
+        shell: pwsh
+        run: |
+          $candidates = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not ($candidates | Where-Object { Test-Path $_ })) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not be installed.' }
+          }
+          ./apps/windows/build.ps1 -BuildService -Installer -SkipTests -ApiBase $env:NOVER_RELEASE_API_BASE
+      - if: env.NOVER_RELEASE_API_BASE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: nover-windows-installer
+          path: nover/apps/windows/out/installer/*.exe
+          if-no-files-found: error

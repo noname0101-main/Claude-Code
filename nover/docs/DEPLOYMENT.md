@@ -235,6 +235,14 @@ empty peer list and existing tunnels end).
 
 ## 3. Clients
 
+CI (`.github/workflows/nover.yml`) also builds the Windows installer and an
+Android test APK for the API named in `NOVER_RELEASE_API_BASE` at the top of
+that workflow. They are the run's artifacts `nover-windows-installer` and
+`nover-android-test-apk`. The installer is not code-signed, so Windows
+SmartScreen warns before it runs. The APK is debug-signed with the runner's
+key. Use it for testing only: remove the old one before installing a newer
+one, and sign real releases with your own key (below).
+
 ### Windows
 
 The installer in `apps/windows/installer` packages the app, `noverd.exe`
