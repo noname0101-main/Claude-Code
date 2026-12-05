@@ -44,8 +44,11 @@
         <details>
           <summary>Hvad koster NOVER?</summary>
           <div class="answer">
+            <p data-access="sale" hidden>Se priserne på <a href="/#priser">forsiden</a>. Du kan betale for en måned eller et år ad gangen med kort, og abonnementet fornyes automatisk, indtil du opsiger det. Alle abonnementer giver adgang til alle servere.</p>
+            <p data-access="sale-free" hidden>Lige nu kan alle med en konto forbinde gratis. Vil du have et abonnement, der fortsætter, når den gratis adgang slutter, så se priserne på <a href="/#priser">forsiden</a>.</p>
+            <p data-access="unknown">Se priserne på <a href="/#priser">forsiden</a> eller på <a href="{{API}}/konto/">din konto</a>.</p>
             <p data-access="free" hidden>Ingenting lige nu. Mens NOVER er under udvikling, kan alle med en konto forbinde gratis. Der kan ikke købes abonnement endnu. Når betaling åbner, står priserne på forsiden.</p>
-            <p data-access="closed">NOVER er under udvikling, og der kan ikke købes abonnement endnu. Når betaling åbner, står priserne på forsiden.<!--if contact--> Vil du bruge NOVER indtil da, så skriv til <a href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">{{CONTACT}}</a>, så giver vi dig adgang.<!--end contact--></p>
+            <p data-access="closed" hidden>NOVER er under udvikling, og der kan ikke købes abonnement endnu. Når betaling åbner, står priserne på forsiden.<!--if contact--> Vil du bruge NOVER indtil da, så skriv til <a href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">{{CONTACT}}</a>, så giver vi dig adgang.<!--end contact--></p>
           </div>
         </details>
 
@@ -122,7 +125,7 @@
         <details>
           <summary>Hvordan sletter jeg min konto?</summary>
           <div class="answer">
-            <p>I Android-appen under <strong>Konto</strong> → <strong>Slet konto</strong>. Kontoen, dine enheder og dit abonnement slettes med det samme.<!--if contact--> Bruger du kun Windows, så skriv til <a href="mailto:{{CONTACT}}">{{CONTACT}}</a> fra den e-mail, kontoen er oprettet med.<!--end contact--></p>
+            <p>På <a href="{{API}}/konto/indstillinger">din konto</a> under <strong>Indstillinger</strong> → <strong>Slet konto</strong>, eller i Android-appen under <strong>Konto</strong> → <strong>Slet konto</strong>. Kontoen, dine enheder og dit abonnement slettes med det samme. Betaler du med kort, stoppes abonnementet hos Stripe først, så der ikke bliver trukket flere penge.</p>
           </div>
         </details>
 

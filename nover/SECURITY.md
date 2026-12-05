@@ -111,11 +111,22 @@ apps, `noverd`, admin dashboard) follows below.
 * Passwords are 10 to 128 characters and stored as argon2id hashes
   (19 MiB, 2 passes, per-password salt; verification is constant-time).
   Hashes with older parameters are upgraded at the next sign-in.
-* Session (`nvs_`), admin (`nva_`) and node (`nvn_`) tokens carry 256
-  random bits. The database stores only their SHA-256 hashes, so a database
-  leak does not hand out working tokens. App sessions expire after a year,
-  or after 90 days unused; admin sessions after 12 hours, or 1 hour unused.
-  Changing the password signs out every other session.
+* Session (`nvs_`), customer panel (`nvw_`), admin (`nva_`) and node
+  (`nvn_`) tokens carry 256 random bits. The database stores only their
+  SHA-256 hashes, so a database leak does not hand out working tokens. App
+  sessions expire after a year, or after 90 days unused; customer panel
+  sessions after 30 days, or 7 days unused; admin sessions after 12 hours,
+  or 1 hour unused. Changing the password signs out every other session.
+* Administrators can have two-step sign-in (TOTP, RFC 6238, 160-bit key,
+  6 digits, 30 s, one step of clock tolerance). A code is accepted once: the
+  last used time step is stored and older or equal steps are refused. Wrong
+  codes are rate-limited per account, and an attempt ends after five. The key
+  is set up only from a shell on the server (`nover-api admin-2fa`), never
+  through the web. It is stored unencrypted in the database, like the
+  password hashes, so a database leak needs a key rotation.
+* Redeem codes have 16 characters from a 31-character alphabet (about 79
+  bits); only their hash and last four characters are stored, and redeeming
+  is rate-limited per account and address.
 * E-mail verification and password reset codes are random, stored hashed,
   valid for 30 minutes, and void after 5 wrong attempts.
 * Sign-in, sign-up, code requests and device creation are rate-limited per
@@ -133,7 +144,11 @@ apps, `noverd`, admin dashboard) follows below.
 | E-mail, password hash, role, verification and disabled timestamps | API database | The account. |
 | Session token hashes, a client label such as "NOVER for Windows", creation, last use, expiry | API database | Signed-in sessions; shown in the account's session list. |
 | Device name, platform, **public** key, tunnel address index | API database | Which keys may connect, and their tunnel addresses. |
-| Subscription status, plan, end date, administrator note | API database | Access control. |
+| Subscription status, plan, end date, administrator note; for card subscriptions also the Stripe subscription id, its status and whether it is cancelled | API database | Access control and renewal. |
+| Stripe customer id; paid invoices (Stripe invoice id, plan, amount, currency, date) | API database | Linking payments to accounts, and the dashboard's payment list. After account deletion the payments stay, without the account (bookkeeping). |
+| Redeemed codes (hash, last four characters, who and when) | API database | A code works once. |
+| Handled Stripe event ids and types | API database, 30 days | Each event is acted on once. |
+| Dashboard settings (free access, sales open, seller details) | API database | Operator settings. |
 | Favourite servers | API database | User preference. |
 | Per server: aggregate peer counts, total bytes, CPU load, uptime, version | API database | Server status (latest heartbeat only, overwritten each time). |
 | Administrator actions | API database (`audit_log`) | Accountability for admin changes. |
@@ -238,8 +253,10 @@ map coordinates: never its endpoint, public key, load or traffic. The
 response is cached for 15 seconds, so repeated requests do not reach the
 database.
 
-`GET /v1/public/info` is public in the same way and returns only two
-settings: whether sign-up is open and whether free access is on.
+`GET /v1/public/info` is public in the same way and returns only three
+settings: whether sign-up is open, whether free access is on, and whether
+sales are open. `GET /v1/public/plans` returns the plans for sale with their
+prices.
 
 With `NOVER_FREE_ACCESS=true`, anyone who signs up can use the VPN servers
 without a subscription. That is the operator's choice; account limits,
@@ -253,11 +270,39 @@ the API. Its Caddy site writes no access log.
 ### Admin dashboard
 
 The dashboard listens on `127.0.0.1` by default and is meant to be reached
-through SSH. It uses separate admin sessions, `Secure`, `HttpOnly`,
-`SameSite=Strict` cookies, a CSRF token on every form, an `Origin` /
-`Sec-Fetch-Site` check, a Content-Security-Policy without scripts, and
-`X-Frame-Options: DENY`. Destructive actions need the target typed out, and
-every change is written to the audit log.
+through SSH. With `NOVER_ADMIN_PUBLIC=true` it is also served at `/admin/`
+on the API's public address; there every administrator must use two-step
+sign-in, an account without it is refused even with the right password, and
+the sign-in rate limits key on the client address from the trusted proxy.
+It uses separate admin sessions, `Secure`, `HttpOnly`, `SameSite=Strict`
+cookies, a CSRF token on every form, an `Origin` / `Sec-Fetch-Site` check, a
+Content-Security-Policy without scripts, and `X-Frame-Options: DENY`.
+Destructive actions need the target typed out, and every change is written
+to the audit log. Codes are shown once, when they are made.
+
+### Payments
+
+Card payments run through Stripe Checkout and the Stripe customer portal:
+card data goes to Stripe only, and NOVER handles no card numbers. The
+Stripe secret key, the webhook signing secret and the portal configuration
+id live in files only the service user can read (`NOVER_STRIPE_DIR`,
+mode 0600; the API refuses to start if they are readable by others); they
+are typed in hidden by `nover-api stripe-setup` and never pass through the
+web. Webhook events must carry a valid signature no older than five
+minutes, are handled once per event id, and are not trusted for state:
+NOVER reads each subscription and invoice back from Stripe's API, checks
+that the subscription belongs to the account's Stripe customer and names a
+NOVER plan, and only then changes access. Events from the other mode (live
+vs test) are ignored. The customer panel's Stripe return pages read the
+Checkout session from Stripe and check that it belongs to the signed-in
+customer.
+
+The customer panel (`/konto/`) uses the same password and rate limit rules
+as the apps, `HttpOnly` `SameSite=Lax` cookies (Lax, so the return from
+Stripe keeps the session; every state change is a POST with a CSRF token and
+an `Origin` check), a Content-Security-Policy without scripts that allows
+forms to post only to itself and Stripe, and needs the password again to
+delete the account.
 
 ### Service limits
 
@@ -266,7 +311,8 @@ every change is written to the audit log.
   (15 s by default). Until then, an existing tunnel keeps working.
 * Rate limits live in the memory of each API instance. Several instances
   behind a load balancer multiply the limits.
-* Payments are not integrated; subscriptions are granted by administrators.
+* Prices are charged as entered; Stripe Tax is not used, so VAT is the
+  operator's responsibility. The terms of sale are a template.
 * The Android app has connected and verified on one tablet; its newer
   features (listed above) have not yet been tried on a device. The Windows
   app has not yet been run on a Windows desktop.

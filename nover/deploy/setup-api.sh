@@ -10,9 +10,16 @@
 # restarts the service, and leaves existing settings and data alone.
 #
 # NOVER_FREE_ACCESS=true or false in the environment sets that setting in
-# /etc/nover/api.env (the only setting the script changes in an existing
-# file): with true, every account without a subscription can connect, free.
+# /etc/nover/api.env: with true, every account without a subscription can
+# connect, free (an administrator can override it in the dashboard).
 #   sudo NOVER_FREE_ACCESS=true bash setup-api.sh api.example.com you@example.com
+# NOVER_WEBSITE_URL sets the website's address (default: the API domain
+# without "api.", e.g. https://example.com). In an existing api.env the
+# script changes nothing else, but adds settings that newer versions need.
+#
+# The admin dashboard is served at https://API_DOMAIN/admin/ and needs
+# two-step sign-in (sudo napi admin-2fa -email ...). Card payments are set
+# up afterwards with: sudo nover-api stripe-setup
 #
 # The API must run on its own host, never on a VPN node (see
 # docs/DEPLOYMENT.md). Messages are in Danish, like docs/OVH-VPS.da.md.
@@ -42,6 +49,7 @@ EOF
 API_DOMAIN=${1:-}
 ADMIN_EMAIL=${2:-}
 FREE_ACCESS=${NOVER_FREE_ACCESS:-}
+WEBSITE_URL=${NOVER_WEBSITE_URL:-}
 [ $# -eq 2 ] || usage
 case $FREE_ACCESS in
 '' | true | false) ;;
@@ -51,6 +59,11 @@ esac
 	die "\"$API_DOMAIN\" er ikke et domænenavn (fx api.eksempel.dk)."
 [[ $ADMIN_EMAIL =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] ||
 	die "\"$ADMIN_EMAIL\" er ikke en e-mailadresse."
+if [ -z "$WEBSITE_URL" ] && [[ $API_DOMAIN == api.* ]]; then
+	WEBSITE_URL="https://${API_DOMAIN#api.}"
+fi
+[ -z "$WEBSITE_URL" ] || [[ $WEBSITE_URL =~ ^https://[A-Za-z0-9.-]+$ ]] ||
+	die "NOVER_WEBSITE_URL skal være https://domæne (ikke \"$WEBSITE_URL\")."
 [ "$(id -u)" -eq 0 ] || die "Kør scriptet med sudo: sudo bash $0 $*"
 
 # ------------------------------------------------------------------ helpers
@@ -167,6 +180,10 @@ NOVER_PUBLIC_URL=https://$API_DOMAIN
 NOVER_LISTEN=127.0.0.1:8080
 NOVER_TRUSTED_PROXIES=127.0.0.1,::1
 NOVER_ADMIN_LISTEN=127.0.0.1:8081
+# The admin dashboard also at https://$API_DOMAIN/admin/, with two-step
+# sign-in required (sudo napi admin-2fa -email ...).
+NOVER_ADMIN_PUBLIC=true
+NOVER_WEBSITE_URL=$WEBSITE_URL
 NOVER_DATABASE_URL_FILE=/etc/nover/database-url
 NOVER_DNS=10.64.0.1
 NOVER_ALLOW_REGISTRATION=true
@@ -191,7 +208,16 @@ EOF
 else
 	grep -qxF "NOVER_PUBLIC_URL=https://$API_DOMAIN" /etc/nover/api.env ||
 		warn "/etc/nover/api.env findes allerede med en anden NOVER_PUBLIC_URL; den er ikke ændret."
-	ok "findes allerede; ikke ændret"
+	ok "findes allerede"
+	# Settings that newer versions need, added once.
+	if ! grep -q '^NOVER_ADMIN_PUBLIC=' /etc/nover/api.env; then
+		printf '\n# The admin dashboard also at %s/admin/, with two-step sign-in required.\nNOVER_ADMIN_PUBLIC=true\n' "https://$API_DOMAIN" >>/etc/nover/api.env
+		ok "tilføjet: NOVER_ADMIN_PUBLIC=true (dashboardet på https://$API_DOMAIN/admin/)"
+	fi
+	if [ -n "$WEBSITE_URL" ] && ! grep -q '^NOVER_WEBSITE_URL=' /etc/nover/api.env; then
+		printf '\n# The public website (links from the customer panel and Stripe).\nNOVER_WEBSITE_URL=%s\n' "$WEBSITE_URL" >>/etc/nover/api.env
+		ok "tilføjet: NOVER_WEBSITE_URL=$WEBSITE_URL"
+	fi
 fi
 if [ -n "$FREE_ACCESS" ]; then
 	if grep -q '^NOVER_FREE_ACCESS=' /etc/nover/api.env; then
@@ -276,12 +302,23 @@ else
 fi
 
 say "Færdig"
+if grep -qx 'NOVER_ADMIN_PUBLIC=true' /etc/nover/api.env; then
+	DASH="https://$API_DOMAIN/admin/  (kræver totrinslogin: sudo napi admin-2fa -email $ADMIN_EMAIL)"
+else
+	DASH="kør på din pc: ssh -L 8081:127.0.0.1:8081 ${SUDO_USER:-ubuntu}@${MYIP:-API_IP} og åbn http://localhost:8081/admin/"
+fi
+if [ -d /etc/nover/stripe ] && grep -q '^NOVER_STRIPE_DIR=' /etc/nover/api.env; then
+	PAY="sat op (kør sudo nover-api stripe-setup igen for at skifte nøgle, fx fra test til live)"
+else
+	PAY="ikke sat op endnu: sudo nover-api stripe-setup"
+fi
 cat <<EOF
 API'en:        https://$API_DOMAIN
+Kundepanel:    https://$API_DOMAIN/konto/
+Dashboard:     $DASH
+Kortbetaling:  $PAY
 Kommandoer:    sudo napi server list
                sudo napi grant -email bruger@eksempel.dk -days 30
-Dashboard:     kør på din pc:  ssh -L 8081:127.0.0.1:8081 ${SUDO_USER:-ubuntu}@${MYIP:-API_IP}
-               og åbn http://localhost:8081/admin/
-Gratis adgang: sudo NOVER_FREE_ACCESS=true bash setup-api.sh $API_DOMAIN $ADMIN_EMAIL  (false slår fra)
+Gratis adgang: slås til og fra i dashboardet under Settings
 Næste skridt:  kør setup-node.sh på VPN-serveren (se docs/OVH-VPS.da.md).
 EOF

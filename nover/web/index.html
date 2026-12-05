@@ -25,7 +25,7 @@
   <main id="indhold">
     <section class="hero">
       <div class="wrap">
-        <span class="eyebrow"><span class="dot dot-warning"></span>Under udvikling<span data-access="free" hidden>· Gratis lige nu</span></span>
+        <span class="eyebrow"><span class="dot dot-warning"></span>Under udvikling<span data-access="free sale-free" hidden>· Gratis lige nu</span></span>
         <h1>VPN, der kun siger »Beskyttet«, når det er sandt.</h1>
         <p class="lead">NOVER krypterer al din trafik og tjekker, at den faktisk forlader internettet gennem den server, du har valgt. Først derefter viser appen, at du er beskyttet.</p>
         <div class="actions">
@@ -122,14 +122,28 @@
           <li><h3>Opret en konto</h3><p>Direkte i appen, med din e-mail og en adgangskode.</p></li>
           <li><h3>Tryk Forbind</h3><p>Vælg en server på listen eller kortet. Appen siger »Beskyttet«, når forbindelsen er tjekket.</p></li>
         </ol>
-        <p class="steps-note" data-access="free" hidden>Lige nu kan du forbinde, så snart du har oprettet kontoen. Det er gratis, mens NOVER er under udvikling.</p>
-<!--if contact-->        <p class="steps-note" data-access="closed">Indtil betaling åbner, giver vi adgang på forespørgsel: skriv til <a href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">{{CONTACT}}</a> fra den e-mail, du opretter kontoen med.</p>
+        <p class="steps-note" data-access="free sale-free" hidden>Lige nu kan du forbinde, så snart du har oprettet kontoen. Det er gratis, mens NOVER er under udvikling.</p>
+        <p class="steps-note" data-access="sale" hidden>For at forbinde skal du have et abonnement. Du køber det på <a href="{{API}}/konto/">din konto</a> med samme e-mail og adgangskode som i appen.</p>
+<!--if contact-->        <p class="steps-note" data-access="closed" hidden>Indtil betaling åbner, giver vi adgang på forespørgsel: skriv til <a href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">{{CONTACT}}</a> fra den e-mail, du opretter kontoen med.</p>
 <!--end contact-->
       </div>
     </section>
 
     <section class="section" id="priser">
       <div class="wrap">
+        <div data-access="sale sale-free" hidden>
+          <div class="section-head">
+            <span class="overline">Priser</span>
+            <h2>Ét abonnement. Alle servere.</h2>
+            <p class="lead">Betal for en måned eller et år ad gangen. Abonnementet fornyes automatisk, og du kan opsige det når som helst; så løber det perioden ud.</p>
+          </div>
+          <p class="notice-line" data-testmode hidden><span class="dot dot-warning"></span>Betalingen kører i testtilstand: rigtige kort bliver afvist, og der bliver ikke trukket penge.</p>
+          <div class="plans" data-plans>
+            <p class="servers-message">Priserne kunne ikke hentes. Se dem på <a href="{{API}}/konto/">din konto</a>.</p>
+          </div>
+          <p class="small plans-note">Priserne er de samlede priser i danske kroner. Du betaler med kort hos Stripe; NOVER ser aldrig dit kortnummer. Har du fået en kode, indløser du den på <a href="{{API}}/konto/">din konto</a>. Læs <a href="{{API}}/konto/vilkaar">handelsbetingelserne</a>.</p>
+          <p class="small plans-note" data-access="sale-free" hidden>Lige nu kan alle med en konto også forbinde gratis.</p>
+        </div>
         <div data-access="free" hidden>
           <div class="section-head">
             <span class="overline">Priser</span>
@@ -144,7 +158,7 @@
             <a class="btn btn-primary" href="/download">Hent NOVER</a>
           </div>
         </div>
-        <div data-access="closed">
+        <div data-access="closed" hidden>
           <div class="section-head">
             <span class="overline">Priser</span>
             <h2>Priserne kommer snart.</h2>
@@ -157,6 +171,20 @@
             </div>
 <!--if contact-->            <a class="btn btn-ghost" href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">Skriv til os</a>
 <!--end contact-->          </div>
+        </div>
+        <div data-access="unknown">
+          <div class="section-head">
+            <span class="overline">Priser</span>
+            <h2>Priser og abonnement</h2>
+          </div>
+          <div class="notice">
+            <span class="eyebrow"><span class="dot dot-warning"></span>Under udvikling</span>
+            <div>
+              <h3>Se priserne på din konto.</h3>
+              <p>Priserne hentes fra NOVER's server, og det lykkedes ikke lige nu. På din konto kan du se, om der kan købes abonnement, og hvad det koster.</p>
+            </div>
+            <a class="btn btn-ghost" href="{{API}}/konto/">Min konto</a>
+          </div>
         </div>
       </div>
     </section>

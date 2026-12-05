@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -243,7 +244,12 @@ func TestKontoDevicesAndDelete(t *testing.T) {
 	b.want(b.get("/konto/enheder"), 200, "Laptop", "Windows", "1 af 5")
 	b.want(b.post("/konto/enheder/"+devID+"/navn", url.Values{"name": {"Arbejds-pc"}}), http.StatusSeeOther)
 	b.want(b.get("/konto/enheder"), 200, "Arbejds-pc")
-	b.want(b.post("/konto/enheder/00000000-0000-0000-0000-000000000000/slet", nil), http.StatusNotFound)
+	b.want(b.post("/konto/enheder/00000000-0000-0000-0000-000000000000/slet", nil), http.StatusNotFound,
+		"Enheden findes ikke", `href="/konto/"`)
+	b.want(b.post("/konto/enheder/"+devID+"/navn", url.Values{"name": {""}}), http.StatusBadRequest, "1 til 64 tegn")
+	b.want(b.get("/konto/koeb/findes-ikke"), http.StatusNotFound, "Abonnementet findes ikke", "<nav")
+	b.want(b.post("/konto/enheder/"+devID+"/slet", url.Values{"csrf": {"forkert"}}), http.StatusForbidden, "Formularen er udløbet")
+	b.get("/konto/enheder")
 	b.want(b.post("/konto/enheder/"+devID+"/slet", nil), http.StatusSeeOther)
 	b.want(b.get("/konto/enheder"), 200, "ingen enheder")
 
@@ -510,6 +516,23 @@ func TestKronerAndDato(t *testing.T) {
 		"/konto/log-ind": "/konto/", "/admin/": "/konto/", "/konto/\\evil": "/konto/"} {
 		if got := safeNext(in); got != want {
 			t.Errorf("safeNext(%q) = %q", in, got)
+		}
+	}
+}
+
+// The panel's CSP allows no inline styles or scripts.
+func TestKontoTemplatesHaveNoInlineStyles(t *testing.T) {
+	names, err := fs.Glob(webTemplateFS, "web/templates/*.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range names {
+		b, err := fs.ReadFile(webTemplateFS, n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "style=") || strings.Contains(string(b), "<style") || strings.Contains(string(b), "<script") {
+			t.Errorf("%s has inline style or script, which the CSP blocks", n)
 		}
 	}
 }

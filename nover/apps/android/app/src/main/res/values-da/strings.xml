@@ -255,6 +255,8 @@
     <string name="account_devices_used">Enheder</string>
     <string name="account_devices_of">%1$d af %2$d</string>
     <string name="account_subscription_needed">Du skal have et aktivt abonnement for at forbinde.</string>
+    <string name="account_manage_billing">Abonnement og betaling</string>
+    <string name="account_manage_billing_detail">Køb, indløs en kode eller skift kort på din konto i browseren.</string>
     <string name="account_security">Sikkerhed</string>
     <string name="subscription_active">Aktivt</string>
     <string name="subscription_expired">Udløbet</string>

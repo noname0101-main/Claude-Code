@@ -319,6 +319,15 @@
   <data name="Account_Renews" xml:space="preserve">
     <value>Renews</value>
   </data>
+  <data name="Account_Billing" xml:space="preserve">
+    <value>Subscription and payment</value>
+  </data>
+  <data name="Account_BillingDesc" xml:space="preserve">
+    <value>Buy a subscription, redeem a code or change your card on your account page in the browser. Sign in with the same e-mail and password as here.</value>
+  </data>
+  <data name="Account_BillingOpen" xml:space="preserve">
+    <value>Open my account</value>
+  </data>
   <data name="Account_Ends" xml:space="preserve">
     <value>Ends</value>
   </data>

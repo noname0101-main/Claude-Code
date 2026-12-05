@@ -23,15 +23,16 @@ contains no WireGuard code.
 |---|---|---|
 | VPN protocol and engine | `internal/core`, `internal/tunnel`, `internal/udp`, `internal/netcfg` | Implemented; unit, fuzz and end-to-end tested on Linux. |
 | VPN node (`nover server`) | `cmd/nover` | Implemented; managed mode syncs peers from the API. |
-| API (`nover-api`) | `cmd/nover-api`, `internal/api`, `internal/store` | Implemented: accounts (argon2id), sessions, e-mail verification, password reset, devices, servers, favourites, subscriptions (granted manually), node API, connection check. |
-| Admin dashboard | `internal/admin` | Implemented: users, devices, servers, subscriptions, audit log. |
+| API (`nover-api`) | `cmd/nover-api`, `internal/api`, `internal/store` | Implemented: accounts (argon2id), sessions, e-mail verification, password reset, devices, servers, favourites, subscriptions, node API, connection check. |
+| Admin dashboard | `internal/admin` | Implemented: users, devices, servers, subscriptions, plans and prices, codes, payments, settings, audit log. On the API's address (`/admin/`) with mandatory two-step sign-in (TOTP). |
+| Customer panel and payments | `internal/api` (`/konto/`), `internal/billing` | Implemented: Danish web panel to sign up, buy a subscription by card (Stripe Checkout, automatic renewal, customer portal), redeem codes, manage devices, export data and delete the account; terms of sale. Tested against a fake Stripe; not yet run against Stripe itself. |
 | Client service (`noverd`) | `cmd/noverd`, `internal/daemon` | Implemented for Windows and Linux; end-to-end tested on Linux. |
 | Windows app (WinUI 3) | `apps/windows` | Implemented; core unit tested, built in CI on Windows; not yet run on a Windows desktop. |
 | Android app (Compose) | `apps/android` | Built and unit tested; connects and verifies on a real tablet. Also: security check, app lock, hide content (no screenshots / recents preview), split tunnelling, local connection history, help page, Quick Settings tile and home screen widget — unit and screenshot tested, not yet tried on a device. |
 | Self-hosted CLI | `cmd/nover` | `nover up` / `nover server` without accounts ([docs/SELF-HOSTED.md](docs/SELF-HOSTED.md)). |
-| Website | `web` | Static Danish site: features, live server list and map (from `GET /v1/public/servers`), download buttons for the newest app builds, FAQ, privacy policy. Price and sign-up text follow the API's settings (`GET /v1/public/info`). No cookies or third-party requests. Deployed with `deploy/setup-web.sh`. |
+| Website | `web` | Static Danish site: features, live server list and map (from `GET /v1/public/servers`), download buttons for the newest app builds, FAQ, privacy policy. Prices (`GET /v1/public/plans`) and sign-up text follow the API's settings (`GET /v1/public/info`), with links to buy in the customer panel. No cookies or third-party requests. Deployed with `deploy/setup-web.sh`. |
 
-Payments are not integrated: administrators grant subscriptions.
+Customers buy subscriptions by card in the customer panel once the operator has connected a Stripe account (`nover-api stripe-setup`) and opened sales; administrators can also grant subscriptions and make redeem codes.
 
 ## How a connection works
 

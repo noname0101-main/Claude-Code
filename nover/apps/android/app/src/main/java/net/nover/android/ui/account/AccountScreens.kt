@@ -1,5 +1,6 @@
 package net.nover.android.ui.account
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import net.nover.android.AppContainer
@@ -33,9 +35,11 @@ import net.nover.android.ui.components.ChevronRow
 import net.nover.android.ui.components.ConfirmDialog
 import net.nover.android.ui.components.Gap
 import net.nover.android.ui.components.InfoRow
+import net.nover.android.ui.components.ListRow
 import net.nover.android.ui.components.LoadingBox
 import net.nover.android.ui.components.MessageBanner
 import net.nover.android.ui.components.NoverCard
+import net.nover.android.ui.components.NoverIcon
 import net.nover.android.ui.components.NoverTextField
 import net.nover.android.ui.components.PrimaryButton
 import net.nover.android.ui.components.SecondaryButton
@@ -43,6 +47,7 @@ import net.nover.android.ui.components.SectionLabel
 import net.nover.android.ui.components.Tone
 import net.nover.android.ui.settings.BodyText
 import net.nover.android.ui.settings.SettingsPage
+import net.nover.android.ui.settings.openSafely
 import net.nover.android.ui.text.errorMessage
 import net.nover.android.ui.text.formatDate
 import net.nover.android.ui.text.formatTimestamp
@@ -86,6 +91,7 @@ fun AccountScreen(
     val vm = viewModel { AccountViewModel(c) }
     val state by vm.state.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     SettingsPage(stringResource(R.string.account_title), onBack) {
         LoadState(state, vm::load, vm::dismissError)
@@ -139,6 +145,20 @@ fun AccountScreen(
             if (!sub.isActive) {
                 Gap(NoverDimens.xs)
                 BodyText(stringResource(R.string.account_subscription_needed))
+            }
+            // Buying, codes and card changes happen on the account page in
+            // the browser (the customer panel on the API's own address).
+            val panel = c.apiConfig.root()?.newBuilder()?.addPathSegment("konto")?.addPathSegment("")?.build()
+            if (panel != null) {
+                Gap(NoverDimens.sm)
+                NoverCard {
+                    ListRow(
+                        title = stringResource(R.string.account_manage_billing),
+                        subtitle = stringResource(R.string.account_manage_billing_detail),
+                        onClick = { context.openSafely(Intent(Intent.ACTION_VIEW, panel.toString().toUri())) },
+                        trailing = { NoverIcon(R.drawable.ic_open_in_new, null, tint = NoverColors.TextSecondary) },
+                    )
+                }
             }
         }
         Gap(NoverDimens.lg)

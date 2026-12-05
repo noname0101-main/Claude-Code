@@ -336,7 +336,7 @@ func (u *webUI) buyData(plan store.Plan, own *store.Subscription, r *http.Reques
 func (u *webUI) buyPage(w http.ResponseWriter, r *http.Request, a *wctx) {
 	plan, own, block, err := u.buyContext(r, a)
 	if errors.Is(err, store.ErrNotFound) {
-		http.Error(w, "Dette abonnement findes ikke.", http.StatusNotFound)
+		u.message(w, r, a, http.StatusNotFound, "Abonnementet findes ikke", "Det abonnement, linket peger på, findes ikke eller sælges ikke længere. Se de abonnementer, der kan købes, på Min konto.")
 		return
 	}
 	if err != nil {
@@ -350,7 +350,7 @@ func (u *webUI) buySubmit(w http.ResponseWriter, r *http.Request, a *wctx) {
 	ctx := r.Context()
 	plan, own, block, err := u.buyContext(r, a)
 	if errors.Is(err, store.ErrNotFound) {
-		http.Error(w, "Dette abonnement findes ikke.", http.StatusNotFound)
+		u.message(w, r, a, http.StatusNotFound, "Abonnementet findes ikke", "Det abonnement, linket peger på, findes ikke eller sælges ikke længere. Se de abonnementer, der kan købes, på Min konto.")
 		return
 	}
 	if err != nil {
@@ -433,13 +433,13 @@ func (u *webUI) portal(w http.ResponseWriter, r *http.Request, a *wctx) {
 		return
 	}
 	if customer == "" || u.s.cfg.Stripe == nil {
-		http.Error(w, "Du har ingen betalinger hos os.", http.StatusNotFound)
+		u.message(w, r, a, http.StatusNotFound, "Ingen betalinger", "Du har ikke betalt med kort hos os, så der er ingen betalinger eller kort at administrere.")
 		return
 	}
 	link, err := u.s.cfg.Stripe.PortalSession(ctx, customer, u.s.cfg.PublicURL+"/konto/", u.s.cfg.StripePortalConfig)
 	if err != nil {
 		u.s.log.Error("stripe: portal session", "err", err)
-		http.Error(w, "Vi kunne ikke åbne betalingssiden. Prøv igen om lidt.", http.StatusBadGateway)
+		u.message(w, r, a, http.StatusBadGateway, "Betalingssiden kunne ikke åbnes", "Vi kunne ikke få forbindelse til betalingsudbyderen. Prøv igen om lidt.")
 		return
 	}
 	http.Redirect(w, r, link, http.StatusSeeOther)
@@ -500,12 +500,12 @@ func (u *webUI) devices(w http.ResponseWriter, r *http.Request, a *wctx) {
 func (u *webUI) renameDevice(w http.ResponseWriter, r *http.Request, a *wctx) {
 	name, ok := validDeviceName(r.PostFormValue("name"))
 	if !ok {
-		http.Error(w, "Navnet skal være 1 til 64 tegn.", http.StatusBadRequest)
+		u.message(w, r, a, http.StatusBadRequest, "Navnet blev ikke gemt", "Et enhedsnavn skal være 1 til 64 tegn. Gå tilbage og prøv igen.")
 		return
 	}
 	_, err := u.s.st.RenameDevice(r.Context(), a.user.ID, r.PathValue("id"), name)
 	if errors.Is(err, store.ErrNotFound) {
-		http.Error(w, "Enheden findes ikke.", http.StatusNotFound)
+		u.message(w, r, a, http.StatusNotFound, "Enheden findes ikke", "Enheden er måske allerede slettet, fra appen eller i en anden fane.")
 		return
 	}
 	if err != nil {
@@ -518,7 +518,7 @@ func (u *webUI) renameDevice(w http.ResponseWriter, r *http.Request, a *wctx) {
 func (u *webUI) deleteDevice(w http.ResponseWriter, r *http.Request, a *wctx) {
 	err := u.s.st.DeleteDevice(r.Context(), a.user.ID, r.PathValue("id"))
 	if errors.Is(err, store.ErrNotFound) {
-		http.Error(w, "Enheden findes ikke.", http.StatusNotFound)
+		u.message(w, r, a, http.StatusNotFound, "Enheden findes ikke", "Enheden er måske allerede slettet, fra appen eller i en anden fane.")
 		return
 	}
 	if err != nil {

@@ -17,7 +17,7 @@
     <label>Order (lowest first)<input name="sort" value="{{$p.Sort}}" inputmode="numeric"></label>
     <label class="check wide"><input type="checkbox" name="for_sale" {{if $p.ForSale}}checked{{end}}> For sale: shown on the website and in the customer panel</label>
   </div>
-  <div class="actions" style="margin-top:16px"><button class="btn primary">Save</button></div>
+  <div class="actions form-end"><button class="btn primary">Save</button></div>
 </form>
 {{if not .Data.New}}
 <section class="card danger-zone">

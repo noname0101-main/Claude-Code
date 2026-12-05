@@ -109,6 +109,9 @@ public static class S
     public const string Account_SubscriptionCanceled = nameof(Account_SubscriptionCanceled);
     public const string Account_SubscriptionNone = nameof(Account_SubscriptionNone);
     public const string Account_Renews = nameof(Account_Renews);
+    public const string Account_Billing = nameof(Account_Billing);
+    public const string Account_BillingDesc = nameof(Account_BillingDesc);
+    public const string Account_BillingOpen = nameof(Account_BillingOpen);
     public const string Account_Ends = nameof(Account_Ends);
     public const string Account_Ended = nameof(Account_Ended);
     public const string Account_Devices = nameof(Account_Devices);

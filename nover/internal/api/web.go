@@ -158,7 +158,7 @@ func (u *webUI) public(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		webHeaders(w)
 		if r.Method == http.MethodPost && !sameOrigin(r) {
-			http.Error(w, "Forespørgslen kom fra en anden side og blev afvist.", http.StatusForbidden)
+			u.message(w, r, nil, http.StatusForbidden, "Forespørgslen blev afvist", "Formularen blev sendt fra en anden side end vores, så vi har ikke gjort noget.")
 			return
 		}
 		next(w, r)
@@ -186,7 +186,7 @@ func (u *webUI) authed(next func(http.ResponseWriter, *http.Request, *wctx)) htt
 		a := &wctx{user: usr, session: sess, csrf: webCSRF(c.Value)}
 		if r.Method == http.MethodPost {
 			if !sameOrigin(r) || !hmac.Equal([]byte(r.PostFormValue("csrf")), []byte(a.csrf)) {
-				http.Error(w, "Formularen er udløbet. Gå tilbage, genindlæs siden og prøv igen.", http.StatusForbidden)
+				u.message(w, r, a, http.StatusForbidden, "Formularen er udløbet", "Gå tilbage, genindlæs siden og prøv igen. Der er ikke ændret noget.")
 				return
 			}
 		}
@@ -258,7 +258,7 @@ var webFlashes = map[string]string{
 var webTitles = map[string]string{
 	"login": "Log ind", "signup": "Opret konto", "forgot": "Glemt adgangskode", "reset": "Ny adgangskode",
 	"overview": "Min konto", "buy": "Køb abonnement", "devices": "Enheder", "settings": "Indstillinger",
-	"terms": "Handelsbetingelser",
+	"terms": "Handelsbetingelser", "message": "NOVER",
 }
 
 func (u *webUI) render(w http.ResponseWriter, r *http.Request, status int, name string, a *wctx, errMsg string, data map[string]any) {
@@ -277,6 +277,16 @@ func (u *webUI) render(w http.ResponseWriter, r *http.Request, status int, name 
 	if err := u.pages[name].ExecuteTemplate(w, "layout.html", p); err != nil {
 		u.s.log.Error("konto render", "page", name, "err", err)
 	}
+}
+
+// message renders a short page with one sentence and a way back, for the
+// errors a person can reach by following an old link or a stale form.
+func (u *webUI) message(w http.ResponseWriter, r *http.Request, a *wctx, status int, heading, text string) {
+	back, label := "/konto/", "Til Min konto"
+	if a == nil {
+		back, label = "/konto/log-ind", "Til log ind"
+	}
+	u.render(w, r, status, "message", a, "", map[string]any{"Heading": heading, "Text": text, "Back": back, "BackLabel": label})
 }
 
 func (u *webUI) fail(w http.ResponseWriter, r *http.Request, err error) {

@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -247,5 +248,23 @@ func TestAdminHeaders(t *testing.T) {
 	}
 	if code, body := c.get("/admin/static/admin.css"); code != 200 || !strings.Contains(body, "--bg: #080808") {
 		t.Fatal("css", code)
+	}
+}
+
+// The CSP allows no inline styles, so a style="" attribute would be
+// silently ignored by the browser.
+func TestTemplatesHaveNoInlineStyles(t *testing.T) {
+	names, err := fs.Glob(templateFS, "templates/*.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range names {
+		b, err := fs.ReadFile(templateFS, n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "style=") || strings.Contains(string(b), "<style") || strings.Contains(string(b), "<script") {
+			t.Errorf("%s has inline style or script, which the CSP blocks", n)
+		}
 	}
 }

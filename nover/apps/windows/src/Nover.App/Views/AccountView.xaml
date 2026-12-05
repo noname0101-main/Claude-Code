@@ -103,6 +103,29 @@
                     </Grid>
                 </Border>
 
+                <!-- Buying, codes and cards: the account page in the browser -->
+                <Border Style="{StaticResource NoverCardStyle}" Visibility="{x:Bind ViewModel.HasAccountPage, Mode=OneWay}">
+                    <Grid ColumnSpacing="24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="6">
+                            <TextBlock Style="{StaticResource NoverSubtitleTextStyle}" Text="{l:Loc Key=Account_Billing}" />
+                            <TextBlock
+                                Style="{StaticResource NoverSecondaryTextStyle}"
+                                Text="{l:Loc Key=Account_BillingDesc}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <HyperlinkButton
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Content="{l:Loc Key=Account_BillingOpen}"
+                            NavigateUri="{x:Bind ViewModel.AccountPageUri, Mode=OneWay}"
+                            Style="{StaticResource NoverLinkButtonStyle}" />
+                    </Grid>
+                </Border>
+
                 <!-- Devices -->
                 <Border Style="{StaticResource NoverCardStyle}">
                     <StackPanel Spacing="14">

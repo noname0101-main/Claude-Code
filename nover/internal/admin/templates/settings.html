@@ -27,7 +27,7 @@
     <label class="check"><input type="checkbox" name="sales_open" {{if $s.SalesOpen}}checked{{end}}> Sales open: customers can buy in the customer panel</label>
     <div><button class="btn primary small">Save</button></div>
   </form>
-  {{if and $s.SalesOpen $s.FreeAccess}}<p class="banner warn" style="margin-top:16px">Free access is on, so customers are told they do not need to buy. Turn free access off when you start selling.</p>{{end}}
+  {{if and $s.SalesOpen $s.FreeAccess}}<p class="banner warn after-form">Free access is on, so customers are told they do not need to buy. Turn free access off when you start selling.</p>{{end}}
 </section>
 
 <section class="card">
@@ -41,8 +41,8 @@
       <label class="wide">Address<input name="address" value="{{$set.SellerAddress}}" maxlength="300" placeholder="Street 1, 1000 City"></label>
       <label>E-mail for customers<input type="email" name="email" value="{{$set.SellerEmail}}" maxlength="254"></label>
     </div>
-    <div class="actions" style="margin-top:16px"><button class="btn primary small">Save</button></div>
+    <div class="actions form-end"><button class="btn primary small">Save</button></div>
   </form>
-  <p class="muted small">The terms (Handelsbetingelser) at /konto/vilkaar are a template that matches how NOVER works. Have them checked before you sell.</p>
+  <p class="muted small after-form">The terms (Handelsbetingelser) at /konto/vilkaar are a template that matches how NOVER works. Have them checked before you sell.</p>
 </section>
 {{end}}

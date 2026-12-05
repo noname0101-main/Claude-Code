@@ -319,6 +319,15 @@
   <data name="Account_Renews" xml:space="preserve">
     <value>Fornyes</value>
   </data>
+  <data name="Account_Billing" xml:space="preserve">
+    <value>Abonnement og betaling</value>
+  </data>
+  <data name="Account_BillingDesc" xml:space="preserve">
+    <value>Køb et abonnement, indløs en kode eller skift kort på din konto i browseren. Log ind med samme e-mail og adgangskode som her.</value>
+  </data>
+  <data name="Account_BillingOpen" xml:space="preserve">
+    <value>Åbn min konto</value>
+  </data>
   <data name="Account_Ends" xml:space="preserve">
     <value>Udløber</value>
   </data>

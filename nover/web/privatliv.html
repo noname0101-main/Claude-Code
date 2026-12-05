@@ -27,9 +27,9 @@
       <div class="wrap prose">
         <h2>Kort fortalt</h2>
         <ul>
-          <li>Vi gemmer din konto, dine enheders <strong>offentlige</strong> nøgler og dit abonnement.</li>
+          <li>Vi gemmer din konto, dine enheders <strong>offentlige</strong> nøgler og dit abonnement. Betaler du, gemmer vi betalingen; dit kort håndterer kun Stripe.</li>
           <li>Vi gemmer <strong>ikke</strong>, hvilke sider du besøger, dine DNS-opslag, hvornår eller hvor længe du er forbundet, hvor meget data du bruger, eller din IP-adresse.</li>
-          <li>Hjemmesiden bruger ingen cookies, ingen sporing og intet indhold fra andre.</li>
+          <li>Hjemmesiden bruger ingen cookies, ingen sporing og intet indhold fra andre. Din konto i browseren bruger én nødvendig login-cookie.</li>
         </ul>
 
         <h2>Hvem er ansvarlig?</h2>
@@ -41,9 +41,11 @@
             <thead><tr><th>Oplysning</th><th>Hvorfor</th></tr></thead>
             <tbody>
               <tr><td>E-mail, adgangskode som argon2id-hash (aldrig selve adgangskoden), rolle, om e-mailen er bekræftet, og om kontoen er spærret</td><td>Din konto og dit login.</td></tr>
-              <tr><td>Dine logins: en betegnelse som »NOVER til Windows«, hvornår de blev oprettet og sidst brugt, og hvornår de udløber. Selve login-nøglen gemmes kun som hash.</td><td>Så du kan se og afslutte dine logins.</td></tr>
+              <tr><td>Dine logins i apps og på din konto i browseren: en betegnelse som »NOVER til Windows«, hvornår de blev oprettet og sidst brugt, og hvornår de udløber. Selve login-nøglen gemmes kun som hash.</td><td>Så du kan se og afslutte dine logins.</td></tr>
               <tr><td>Dine enheder: navn, platform, den <strong>offentlige</strong> nøgle og enhedens adresse inde i tunnelen</td><td>Hvilke enheder der må forbinde.</td></tr>
-              <tr><td>Abonnement: status, plan, slutdato og en eventuel note fra en administrator</td><td>Hvem der har adgang.</td></tr>
+              <tr><td>Abonnement: status, plan, slutdato og en eventuel note fra en administrator. Betaler du med kort, også Stripes nummer for abonnementet, dets status, og om det er opsagt</td><td>Hvem der har adgang, og hvornår abonnementet fornyes.</td></tr>
+              <tr><td>Betalinger: plan, beløb, valuta, betalingsdato og Stripes fakturanummer, samt dit kundenummer hos Stripe. Vi ser og gemmer aldrig dit kortnummer.</td><td>Bogføring, og så vi kan hjælpe, hvis der er noget galt med en betaling.</td></tr>
+              <tr><td>Koder, du har indløst: de sidste fire tegn, hvilken plan og hvornår. Selve koden gemmes kun som hash.</td><td>Så en kode kun kan bruges én gang.</td></tr>
               <tr><td>Dine favoritservere</td><td>Din egen indstilling i appen.</td></tr>
               <tr><td>Ændringer, en administrator laver, fx at give et abonnement</td><td>Så vi kan se, hvem der ændrede hvad.</td></tr>
             </tbody>
@@ -69,7 +71,11 @@
 
         <h2>Hjemmesiden</h2>
         <p>Hjemmesiden bruger ingen cookies, ingen statistik- eller sporingsværktøjer og henter intet fra andre firmaer. Webserveren fører ingen besøgslog.</p>
-        <p>Serverlisten på forsiden hentes fra NOVER's API ({{API}}). Den forespørgsel behandles som beskrevet under »Din IP-adresse«.</p>
+        <p>Serverlisten og priserne på forsiden hentes fra NOVER's API ({{API}}). De forespørgsler behandles som beskrevet under »Din IP-adresse«.</p>
+
+        <h2>Din konto i browseren</h2>
+        <p>Din konto på <a href="{{API}}/konto/">{{API}}/konto/</a> bruger én cookie, der holder dig logget ind. Den er nødvendig for, at login virker, og indeholder kun en tilfældig login-nøgle. Den udløber efter 30 dage, eller efter 7 dage uden brug, og slettes, når du logger ud. Kontosiden bruger ingen andre cookies og ingen sporing.</p>
+        <p>Køber du et abonnement, sendes du videre til Stripes betalingsside, og når du ændrer kort eller opsiger, til Stripes kundeportal. Her gælder Stripes egne regler for cookies og privatliv.</p>
 
         <h2>Hvorfor vi ikke skriver »no-logs«</h2>
         <p>NOVER's egne programmer gemmer ikke det, der står ovenfor. Men hostingudbydere, netværk og styresystemer kan føre deres egne logs, og ingen uafhængig part har endnu gennemgået hele opsætningen. Derfor lover vi ikke mere, end vi kan dokumentere.</p>
@@ -78,13 +84,15 @@
         <ul>
           <li><strong>OVHcloud</strong> lejer os de servere, som NOVER's API, database og VPN-servere kører på. Serverne står i EU.</li>
           <li><strong>one.com</strong> står for domænet og dets DNS<!--if contact--> og modtager e-mail sendt til {{CONTACT}}<!--end contact-->.</li>
+          <li><strong>Stripe</strong> håndterer kortbetalinger og fornyelse af abonnementer. Stripe får din e-mail, dit NOVER-kontonummer og dine kortoplysninger og behandler betalingen efter sin egen <a href="https://stripe.com/privacy" rel="noopener">privatlivspolitik</a>. Stripe kan behandle oplysninger uden for EU, med de garantier, EU-reglerne kræver.</li>
         </ul>
 
         <h2>Hvor længe?</h2>
-        <p>Dine oplysninger gemmes, så længe du har en konto. Et login udløber efter et år, eller efter 90 dage uden brug. Sletter du kontoen, slettes dine logins, enheder, abonnement og favoritter med det samme. Ændringer, en administrator har lavet på din konto, bliver stående i ændringsloggen.</p>
+        <p>Dine oplysninger gemmes, så længe du har en konto. Et login i en app udløber efter et år, eller efter 90 dage uden brug; et login i browseren efter 30 dage, eller efter 7 dage uden brug. Sletter du kontoen, stoppes et kortabonnement hos Stripe, og dine logins, enheder, abonnement og favoritter slettes med det samme. Ændringer, en administrator har lavet på din konto, bliver stående i ændringsloggen.</p>
+        <p>Betalinger skal gemmes i fem år efter regnskabsårets udgang, som bogføringsloven kræver. Sletter du kontoen, bliver betalingerne derfor stående hos os uden kobling til din konto, og hos Stripe med de oplysninger, Stripe har om betalingen.</p>
 
         <h2>Dine rettigheder</h2>
-        <p>Du har ret til at få indsigt i de oplysninger, vi har om dig, få dem rettet eller slettet, og få dem udleveret. Du kan slette din konto i Android-appen under <strong>Konto</strong> → <strong>Slet konto</strong>.<!--if contact--> Alt andet, også sletning, hvis du kun bruger Windows, klarer du ved at skrive til <a href="mailto:{{CONTACT}}">{{CONTACT}}</a> fra den e-mail, kontoen er oprettet med.<!--end contact--></p>
+        <p>Du har ret til at få indsigt i de oplysninger, vi har om dig, få dem rettet eller slettet, og få dem udleveret. På <a href="{{API}}/konto/indstillinger">din konto</a> kan du hente dine oplysninger som en fil og slette kontoen; kontoen kan også slettes i Android-appen under <strong>Konto</strong> → <strong>Slet konto</strong>.<!--if contact--> Alt andet klarer du ved at skrive til <a href="mailto:{{CONTACT}}">{{CONTACT}}</a> fra den e-mail, kontoen er oprettet med.<!--end contact--></p>
         <p>Er du utilfreds med, hvordan vi behandler dine oplysninger, kan du klage til <a href="https://www.datatilsynet.dk" rel="noopener">Datatilsynet</a>.</p>
       </div>
     </section>

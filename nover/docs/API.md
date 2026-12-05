@@ -33,7 +33,9 @@ the user typed in explicitly in a developer setting).
 | `POST /v1/auth/password-reset/request` | `{"email"}` | `202` always (no account enumeration). Sends a code by e-mail if the account exists. |
 | `POST /v1/auth/password-reset/confirm` | `{"email","code","new_password"}` | `204`. Signs out every session of the account. |
 | `GET /v1/connection/check` | | `200 {"ip":"203.0.113.9","nover":true,"server_id":"dk-cph-1"}`: the address the request came from and whether it is a NOVER exit address. No authentication, nothing stored. |
-| `GET /v1/public/info` | | `200 {"registration","free_access"}`: whether sign-up is open, and whether accounts without a subscription can connect for free (`NOVER_FREE_ACCESS`; always `false` while sign-up is closed). The website shows its price and sign-up text from this. Any origin may read it; cached for 60 s. |
+| `GET /v1/public/info` | | `200 {"registration","free_access","sales_open"}`: whether sign-up is open, whether accounts without a subscription can connect for free (the dashboard setting, default `NOVER_FREE_ACCESS`; always `false` while sign-up is closed), and whether customers can buy a subscription now. The website shows its price and sign-up text from this. Any origin may read it; cached for 60 s. |
+| `GET /v1/public/plans` | | `200 {"plans":[{"id","name","price_minor","currency","interval","max_devices","monthly_minor"}],"sales_open","test_mode","buy_url"}`: the plans for sale, in order. `price_minor` is the total price in the currency's smallest unit (øre), `interval` is `month` or `year`, `monthly_minor` the price per month rounded down. `test_mode` is true while Stripe runs with a test key. Any origin may read it; cached for 60 s. |
+| `POST /v1/stripe/webhook` | Stripe event | For Stripe only: checked against the signing secret (`Stripe-Signature`, 5 minutes tolerance), handled once per event id. `204` when handled or ignored, `400` for a bad signature, `500` when Stripe should send it again. `404` when payments are not configured. |
 | `GET /v1/public/servers` | | `200 {"servers":[{"id","country_code","country","city","status","latitude","longitude"}],"updated_at"}`: the servers that are not disabled, for a website. `status` is `online`, `offline` or `maintenance`; `latitude`/`longitude` are `null` when not entered. No endpoint, key or load. Any origin may read it (`Access-Control-Allow-Origin: *`); the answer is rebuilt at most every 15 s. |
 
 `client_name` is a short label such as `"Windows app"` or `"Pixel 8"`
@@ -131,3 +133,17 @@ routed into the tunnel (`::/0`), so a missing IPv6 exit never leaks.
 A server counts as `online` while its last heartbeat is under 90 s old and
 an administrator has not put it into maintenance. The node reports only
 aggregate numbers, never per-device data.
+
+## Web pages on the API's address
+
+These are HTML pages for browsers, not part of the JSON API:
+
+* `/konto/`: the customer panel (Danish). Sign-up, sign-in, password reset,
+  buying a subscription (Stripe Checkout), the Stripe customer portal,
+  redeeming codes, devices, account settings, data export
+  (`/konto/data`, JSON) and account deletion. Terms of sale at
+  `/konto/vilkaar`. Sessions are `nvw_` tokens in an `HttpOnly`,
+  `SameSite=Lax` cookie (`__Host-nover_konto` over HTTPS); every form
+  carries a CSRF token and is checked for a same-origin `Origin`.
+* `/admin/`: the admin dashboard, when `NOVER_ADMIN_PUBLIC=true`. Every
+  administrator must sign in with a password and a TOTP code there.

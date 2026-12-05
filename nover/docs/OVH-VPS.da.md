@@ -321,7 +321,12 @@ read -rsp 'Ny adgangskode: ' PW; echo
 printf '%s\n' "$PW" | napi set-password -email din@mail.dk; unset PW
 ```
 
-Dashboardet kan kun nås gennem SSH, ikke fra internettet. På din pc:
+Dashboardet ligger på **https://api.eksempel.dk/admin/**, når
+`NOVER_ADMIN_PUBLIC=true` står i `/etc/nover/api.env` (det sætter
+`setup-api.sh`). Der kræver det **totrinslogin**: din adgangskode og en kode
+fra en godkendelsesapp på telefonen. Se afsnit 12.
+
+Det kan også nås gennem SSH, uden totrinslogin. På din pc:
 
 ```powershell
 ssh -L 8081:127.0.0.1:8081 ubuntu@API_IP
@@ -467,9 +472,11 @@ genkender VPN-serverens adresse, og appens forbindelsestjek vil virke.
 
 ## 6. Brugere og abonnement
 
-Brugere opretter selv en konto i appen. De kan først forbinde, når de har
-et aktivt abonnement. Betaling er ikke bygget ind endnu, så du giver
-abonnementer på **API-serveren**:
+Brugere opretter selv en konto i appen eller på **https://api.eksempel.dk/konto/**.
+De kan først forbinde, når de har et aktivt abonnement. Det køber de selv
+med kort på kontosiden, når du har sat betaling op (afsnit 12), eller de
+indløser en kode, du har lavet i dashboardet. Du kan også give abonnementer
+på **API-serveren**:
 
 ```sh
 napi grant -email bruger@mail.dk -days 30     # 30 dage
@@ -482,16 +489,10 @@ så sæt `NOVER_TRIAL_DAYS=7` i `/etc/nover/api.env` og kør
 `systemctl restart nover-api`.
 
 **Gratis adgang for alle**, fx mens NOVER er under udvikling: Så kan alle,
-der opretter en konto i appen, forbinde med det samme, uden abonnement. Kør
-på API-serveren:
-
-```sh
-sudo NOVER_FREE_ACCESS=true bash setup-api.sh api.eksempel.dk din@mail.dk
-```
-
-Med `false` i stedet for `true` slår du det fra igen. Så mister konti uden
-abonnement adgangen inden for 15 sekunder, mens dem, du har givet et
-abonnement, beholder den. Hjemmesiden spørger API'en og skriver selv, om
+der opretter en konto, forbinde med det samme, uden abonnement. Slå det til
+og fra i dashboardet under **Settings → Free access**. Slår du det fra,
+mister konti uden abonnement adgangen inden for et minut, mens dem med et
+betalt abonnement, en kode eller et abonnement fra dig beholder den. Hjemmesiden spørger API'en og skriver selv, om
 NOVER er gratis lige nu. Husk, at alle med appen så kan bruge din
 VPN-server, og at trafikken kommer fra din servers IP-adresse.
 
@@ -692,3 +693,87 @@ sudo NOVER_WEB_OWNER="Dit Navn" bash setup-web.sh eksempel.dk api.eksempel.dk ko
 ```
 
 Når du har et CVR-nummer, skal firmanavn, adresse og CVR også stå på siden.
+
+---
+
+## 12. Salg: priser, betaling og dashboard
+
+NOVER kan sælge abonnementer selv: kunderne betaler med kort på
+**https://api.eksempel.dk/konto/**, og abonnementet fornyes automatisk, indtil
+de opsiger det. Betalingen går gennem **Stripe**; NOVER ser aldrig kortnumre.
+Fra start er der to planer: 49 kr. om måneden og 449 kr. om året, begge med
+5 enheder og alle servere. Priserne ændrer du i dashboardet.
+
+Gør det i denne rækkefølge. Intet bliver solgt, før du selv åbner for salget
+i trin 5.
+
+1. **Opdatér API-serveren**, som i afsnit 11, trin 1. Scriptet tilføjer
+   `NOVER_ADMIN_PUBLIC=true` og `NOVER_WEBSITE_URL` i `/etc/nover/api.env`.
+   Opdatér også hjemmesiden med `setup-web.sh`, så den viser priserne.
+
+2. **Totrinslogin til dashboardet.** Installér en godkendelsesapp på
+   telefonen (fx Google Authenticator, Microsoft Authenticator, 1Password,
+   Bitwarden eller Aegis). Kør på API-serveren:
+
+   ```sh
+   sudo napi admin-2fa -email din@mail.dk
+   ```
+
+   Scan QR-koden i terminalen med appen (eller skriv nøglen under den ind),
+   og skriv den 6-cifrede kode, appen viser. Nu kan du logge ind på
+   **https://api.eksempel.dk/admin/** med adgangskode og kode. Mister du
+   telefonen, så kør kommandoen igen (ny nøgle), eller med `-off`.
+
+3. **Stripe-konto.** Opret en konto på stripe.com. Du kan teste med det
+   samme; før du kan tage imod rigtige penge, skal Stripe have dine
+   oplysninger (CPR eller CVR og bankkonto). Find den **hemmelige nøgle** i
+   Stripes dashboard under *Developers → API keys*. Start med
+   **testnøglen** (`sk_test_...`).
+
+   Kør på API-serveren:
+
+   ```sh
+   sudo nover-api stripe-setup
+   ```
+
+   Sæt nøglen ind, når den spørger. Den vises ikke, mens du skriver, og den
+   skal **aldrig** sendes i en mail eller chat. Kommandoen opretter selv
+   webhooken og kundeportalen i Stripe, gemmer nøglerne, så kun API'en kan
+   læse dem, og genstarter API'en.
+
+4. **I dashboardet** (**https://api.eksempel.dk/admin/**):
+   - **Settings → Seller:** dit navn (eller firmanavn), adresse og e-mail, og
+     CVR-nummer, hvis du har et. Det står i handelsbetingelserne, som
+     kunderne skal acceptere.
+   - **Plans & prices:** tjek priserne. En prisændring gælder nye køb;
+     dem, der allerede betaler, beholder deres pris.
+   - Læs **handelsbetingelserne** på https://api.eksempel.dk/konto/vilkaar.
+     De passer til, hvordan NOVER virker, men er en skabelon: få dem
+     gennemlæst af en, der kender reglerne, før du sælger.
+
+5. **Åbn for salget** under **Settings → Sales**. Prøv et køb på
+   kontosiden med testkortet **4242 4242 4242 4242** (en vilkårlig fremtidig
+   udløbsdato og CVC). Abonnementet dukker op under **Payments** i
+   dashboardet og i appen. Prøv også at opsige under **Betaling** på
+   kontosiden.
+
+6. **Slå gratis adgang fra** under **Settings → Free access**, når du vil
+   have, at man skal betale.
+
+7. **Gå live:** kør `sudo nover-api stripe-setup` igen med den rigtige nøgle
+   (`sk_live_...`) og skriv `LIVE`, når den spørger. Hjemmesiden og
+   kontosiden holder op med at skrive "testtilstand".
+
+**Koder:** Under **Codes** i dashboardet laver du koder, der giver et antal
+dage på en plan, fx til konkurrencer eller venner. Koderne vises kun én gang,
+når du laver dem; kopiér dem straks. Kunderne indløser dem på kontosiden.
+Har en kunde både en kode og køber et abonnement, starter betalingen først,
+når kodens dage er brugt.
+
+**Moms:** Priserne er de samlede priser, kunderne betaler. NOVER lægger ikke
+moms til. Skal din virksomhed opkræve moms, skal den være med i prisen; spørg
+en revisor, hvis du er i tvivl. Stripe sender kvitteringer på mail, hvis du
+slår det til i Stripes dashboard under *Settings → Customer emails*.
+
+**Bogføring:** Betalingerne står i Stripe og under **Payments** i
+dashboardet. De skal gemmes i fem år.

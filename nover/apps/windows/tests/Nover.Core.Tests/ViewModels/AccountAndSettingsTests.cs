@@ -28,6 +28,21 @@ public sealed class AccountViewModelTests
     }
 
     [Theory]
+    [InlineData("https://api.example.com", "https://api.example.com/konto/")]
+    [InlineData("https://api.example.com/", "https://api.example.com/konto/")]
+    [InlineData(" https://api.example.com:8443 ", "https://api.example.com:8443/konto/")]
+    [InlineData("http://api.example.com", null)]
+    [InlineData("https://user@api.example.com", null)]
+    [InlineData("https://api.example.com/?x=1", null)]
+    [InlineData("not a url", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Account_page_is_on_the_api_address_over_https(string? apiBase, string? expected)
+    {
+        Assert.Equal(expected, AccountViewModel.AccountPageFor(apiBase)?.AbsoluteUri);
+    }
+
+    [Theory]
     [InlineData("expired", "Expired", ColorToken.Danger)]
     [InlineData("canceled", "Cancelled", ColorToken.Warning)]
     [InlineData("none", "No subscription", ColorToken.TextSecondary)]

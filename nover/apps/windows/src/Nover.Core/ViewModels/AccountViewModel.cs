@@ -85,6 +85,8 @@ public sealed partial class AccountViewModel : ObservableObject
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private bool _devicesLoaded;
     [ObservableProperty] private string? _errorMessage;
+    [ObservableProperty] private Uri? _accountPageUri;
+    [ObservableProperty] private bool _hasAccountPage;
 
     public AccountViewModel(NoverSession session, ILocalizer loc, IDialogService dialogs, IAppLog? log = null)
     {
@@ -192,7 +194,7 @@ public sealed partial class AccountViewModel : ObservableObject
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(NoverSession.Account))
+        if (e.PropertyName is nameof(NoverSession.Account) or nameof(NoverSession.Hello))
         {
             UpdateAccount();
         }
@@ -219,8 +221,28 @@ public sealed partial class AccountViewModel : ObservableObject
         DevicesLoaded = true;
     }
 
+    /// <summary>
+    /// The account page in the browser (the customer panel on the API's
+    /// address), where subscriptions are bought, codes redeemed and cards
+    /// changed; null without a usable API address.
+    /// </summary>
+    public static Uri? AccountPageFor(string? apiBase)
+    {
+        if (string.IsNullOrWhiteSpace(apiBase)
+            || !Uri.TryCreate(apiBase.Trim().TrimEnd('/') + "/konto/", UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps
+            || !string.IsNullOrEmpty(uri.Query)
+            || !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return null;
+        }
+        return uri;
+    }
+
     private void UpdateAccount()
     {
+        AccountPageUri = AccountPageFor(_session.Hello?.ApiBase);
+        HasAccountPage = AccountPageUri is not null;
         var account = _session.Account;
         if (account is null)
         {

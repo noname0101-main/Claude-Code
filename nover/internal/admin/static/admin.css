@@ -97,6 +97,10 @@ label { display: block; color: var(--text-2); font-size: 12px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 16px; }
 .form-grid .wide { grid-column: 1 / -1; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The CSP has no 'unsafe-inline', so spacing lives here, never in style="". */
+.form-end { margin-top: 16px; }
+.after-form { margin: 16px 0 0; }
+.tiles.inner + .kv { margin-top: 20px; }
 .search { display: flex; gap: 8px; max-width: 520px; }
 .search input { margin-top: 0; }
 .pager { display: flex; align-items: center; gap: 12px; }

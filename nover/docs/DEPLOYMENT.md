@@ -78,13 +78,16 @@ systemd unit):
 | `NOVER_TRUSTED_PROXIES` | | Addresses/prefixes of reverse proxies whose `X-Forwarded-For` is trusted. **Required behind a proxy**, or every connection check sees the proxy's address and fails. |
 | `NOVER_ADMIN_LISTEN` | `127.0.0.1:8081` | Admin dashboard address, or `off`. Keep it on loopback. |
 | `NOVER_ADMIN_SECURE_COOKIE` | `true` in production | `Secure` admin cookie. |
+| `NOVER_ADMIN_PUBLIC` | `false` | `true`: also serve the dashboard at `NOVER_PUBLIC_URL/admin/`, where every administrator must use two-step sign-in (`nover-api admin-2fa`). |
+| `NOVER_WEBSITE_URL` | | The public website, e.g. `https://example.com`. The customer panel links to it, and Stripe's customer portal to its privacy page. |
+| `NOVER_STRIPE_DIR` | | Card payments: the folder `nover-api stripe-setup` fills (`secret-key`, `webhook-secret`, optional `portal-config`; each `0600`, owned by the service user). Unset: no card payments. |
 | `NOVER_DATABASE_URL` / `NOVER_DATABASE_URL_FILE` | | PostgreSQL URL, or a `0600` file containing it (preferred). |
 | `NOVER_AUTO_MIGRATE` | `true` | Apply database migrations at start. |
 | `NOVER_DNS` | `10.64.0.1` | DNS servers for nodes that have none of their own. |
 | `NOVER_ALLOW_REGISTRATION` | `true` | `false`: only administrators create accounts. |
 | `NOVER_REQUIRE_VERIFIED_EMAIL` | `false` | Require a verified e-mail before a device can connect. |
 | `NOVER_TRIAL_DAYS` | `0` | New accounts get a subscription for this many days. |
-| `NOVER_FREE_ACCESS` | `false` | `true`: every enabled account without an active subscription may connect, on the plan "NOVER Gratis" (no end date, `NOVER_DEFAULT_MAX_DEVICES` devices). Nothing is written to the database: set it back to `false` and restart, and nodes drop those devices within one sync. The admin overview shows when it is on, and `GET /v1/public/info` tells the website. `deploy/setup-api.sh` sets it from `NOVER_FREE_ACCESS` in its environment. |
+| `NOVER_FREE_ACCESS` | `false` | `true`: every enabled account without an active subscription may connect, on the plan "NOVER Gratis" (no end date, `NOVER_DEFAULT_MAX_DEVICES` devices). It is the default of the dashboard's free access setting, which overrides it once set; turning access off takes it away within one node sync. The admin overview shows when it is on, and `GET /v1/public/info` tells the website. |
 | `NOVER_DEFAULT_MAX_DEVICES` | `5` | Device limit for accounts without an active subscription. |
 | `NOVER_SMTP_HOST`, `_PORT` (587), `_USER`, `_PASSWORD_FILE`, `_FROM` | | Mail transport: STARTTLS (required) on 587, implicit TLS on 465, certificates verified. Without it, verification and reset codes cannot be sent; the log and the admin dashboard say so. |
 | `NOVER_MAIL_DIR` | | Development only: write mails as files into this directory. |
@@ -129,18 +132,89 @@ unset PW
 
 ### Admin dashboard
 
-The dashboard listens only on `127.0.0.1:8081`. Reach it through SSH:
+The dashboard shows users, devices, servers (with live heartbeat data),
+subscriptions, plans and prices, codes, payments, settings and the audit log
+of administrator actions. It is served in two places:
+
+* On `127.0.0.1:8081` (`NOVER_ADMIN_LISTEN`), reached through SSH:
+
+  ```sh
+  ssh -L 8081:127.0.0.1:8081 api-host
+  # open http://localhost:8081/admin/ in Firefox or a Chromium-based browser
+  ```
+
+  These browsers treat `localhost` as a secure origin, so the `Secure`
+  session cookie works over the tunnel.
+
+* With `NOVER_ADMIN_PUBLIC=true`, also at `https://api.example.com/admin/`.
+  There every administrator must have two-step sign-in (TOTP, an
+  authenticator app); accounts without it are refused, also with the right
+  password. Set it up from a shell on the server:
+
+  ```sh
+  systemd-run --pipe --wait -p User=nover-api -p EnvironmentFile=/etc/nover/api.env \
+      /usr/local/bin/nover-api admin-2fa -email you@example.com
+  ```
+
+  The command draws a QR code in the terminal (and prints the key for typing
+  in), and saves the key only after a code from the app matches. Running it
+  again replaces the key (a new phone); `-off` removes it. Either way the
+  account's dashboard sessions end. Codes are checked with one step of clock
+  tolerance and each code works once. Sign-in has a rate limit per address
+  and per account, and five wrong codes end the attempt.
+
+The dashboard's settings page overrides `NOVER_FREE_ACCESS` (free access on,
+off, or the server default) and opens and closes sales.
+
+### Card payments (Stripe) and the customer panel
+
+`/konto/` on the API's address is a customer panel in Danish: sign up and
+sign in, buy a subscription by card, redeem codes, rename and remove
+devices, change password, download one's data and delete the account. The
+terms of sale are at `/konto/vilkaar` (a template that matches how NOVER
+works; have it checked before selling).
+
+Payments go through Stripe Checkout and the Stripe customer portal; NOVER
+never sees card numbers. To connect a Stripe account, run as root on the
+API host:
 
 ```sh
-ssh -L 8081:127.0.0.1:8081 api-host
-# open http://localhost:8081/admin/ in Firefox or a Chromium-based browser
+sudo nover-api stripe-setup
 ```
 
-These browsers treat `localhost` as a secure origin, so the `Secure` session
-cookie works over the tunnel. The dashboard shows users, devices, servers
-(with live heartbeat data), subscriptions and the audit log of administrator
-actions. Payments are not integrated: you grant subscriptions there or with
-`nover-api grant`.
+It reads `NOVER_PUBLIC_URL` and `NOVER_WEBSITE_URL` from
+`/etc/nover/api.env`, asks for the secret key without showing it, shows the
+account and mode (test or live; live must be confirmed by typing `LIVE`),
+creates the webhook endpoint `https://api.example.com/v1/stripe/webhook`
+(replacing one it made before) and a customer portal configuration, saves
+`secret-key`, `webhook-secret` and `portal-config` in `/etc/nover/stripe`
+(owner `nover-api`, mode 0600), adds `NOVER_STRIPE_DIR` to the env file and
+restarts the API. Start with the test key: Checkout then takes the test card
+4242 4242 4242 4242 and no money moves. Run the command again with the live
+key to go live. A restricted key (`rk_...`) works if it may read the account
+and write customers, Checkout sessions, subscriptions, billing portal
+sessions and configurations and webhook endpoints, and read invoices.
+
+Customers can buy once Stripe is set up, the seller details (name, address,
+e-mail; CVR if there is one) are filled in, a plan is for sale, and sales are
+opened in the dashboard's settings. Prices are total prices in kroner; Stripe
+Tax is not used, so if the business must charge VAT, the prices must include
+it. How it works:
+
+* Checkout runs in subscription mode with the plan's price inline, so a
+  price change in the dashboard applies to new purchases only.
+* Stripe's events are verified with the signing secret and handled once;
+  for every event NOVER reads the subscription back from Stripe, so late or
+  repeated events cannot leave an old state. Access runs to the end of the
+  paid period plus three days, so a renewal Stripe retries does not cut
+  anyone off at once.
+* A customer with active code time who buys has the first charge put off to
+  the end of the code time.
+* Cancelling (in the customer portal) stops renewal; access runs out at the
+  end of the period. Deleting an account cancels its Stripe subscription
+  first, from the app, the panel and the dashboard alike.
+* An event from the other mode (live events at a test key, or the reverse)
+  is ignored.
 
 ## 2. VPN node
 
@@ -305,9 +379,11 @@ not back (no "no-logs", no audit, no invented servers or speeds).
 The server list comes from `GET /v1/public/servers` (country, city,
 location and status only), so the API must be a version that has it. The
 price section, the FAQ answer on prices and the sign-up hints follow
-`GET /v1/public/info`: while `NOVER_FREE_ACCESS` is on they say NOVER is free
-during development; otherwise, or if the API cannot be reached, they say
-there is no subscription to buy yet and access is given on request.
+`GET /v1/public/info`: while sales are open they show the plans and prices
+from `GET /v1/public/plans` with links to buy in the customer panel (and say
+so when Stripe is in test mode); while free access is on they say NOVER is
+free during development; with neither they say there is no subscription to
+buy yet. If the API cannot be reached, they point to the customer panel.
 `deploy/setup-web.sh` renders the pages with `web/render.py` and serves
 them with Caddy and HTTPS:
 
@@ -323,7 +399,8 @@ sudo bash setup-web.sh example.com api.example.com contact@example.com
   Content-Security-Policy that allows scripts and styles from the site only,
   and requests only to the API.
 * `NOVER_WEB_OWNER="Name"` names the data controller in the privacy policy.
-  Add it (and company details once there are any) before selling anything.
+  Add it before selling anything; the seller details in the dashboard are
+  what the terms of sale show.
 * The download page offers the newest `NOVER-Setup-*.exe` and `*.apk` in
   `/opt/nover/downloads`, with size and SHA-256; without them it says test
   builds are given on request. The script fills that folder itself. Once all
@@ -337,7 +414,8 @@ sudo bash setup-web.sh example.com api.example.com contact@example.com
 
 ## 5. Operations
 
-* **Backups:** back up the PostgreSQL database. Node private keys live only
+* **Backups:** back up the PostgreSQL database (with sales, it holds the
+  payment records; Stripe keeps its own). Node private keys live only
   on the nodes; a lost node key means adding the node again with a new key.
 * **Updates:** `nover-api` applies migrations at start
   (`NOVER_AUTO_MIGRATE`). Update nodes one at a time; clients reconnect.
