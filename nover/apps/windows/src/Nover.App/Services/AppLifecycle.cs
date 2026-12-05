@@ -64,6 +64,6 @@ internal sealed class AppLifecycle : IAppLifecycle
         }
 
         var version = assembly.GetName().Version;
-        return version is null ? "1.0.0" : $"{version.Major}.{version.Minor}.{version.Build}";
+        return version is null ? "0.1.0" : $"{version.Major}.{version.Minor}.{version.Build}";
     }
 }

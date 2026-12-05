@@ -36,7 +36,7 @@ cannot be reached), `tunnel_failed`, `verification_failed`.
 
 | Method | Params | Result |
 |---|---|---|
-| `hello` | `{"client":"windows-app","version":"1.0.0"}` | `{"daemon_version","api_base","environment":"production"|"development"}` |
+| `hello` | `{"client":"windows-app","version":"0.1.0"}` | `{"daemon_version","api_base","environment":"production"|"development"}` |
 | `subscribe` | | `{}`; the connection then receives `state`, `servers`, `account` and `settings` events |
 | `status` | | `State` |
 | `register` | `{"email","password"}` | `Account` |
