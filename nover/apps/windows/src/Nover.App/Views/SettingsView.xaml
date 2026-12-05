@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Nover.App.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Nover.App.Helpers"
+    xmlns:l="using:Nover.App.Helpers"
+    xmlns:vm="using:Nover.Core.ViewModels">
+
+    <!-- Only settings that exist: noverd's (docs/IPC.md "Settings") and the app's own four. -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+        <h:CenteredColumn ColumnMaxWidth="760">
+            <StackPanel
+                Padding="40,24,40,40"
+                Spacing="12">
+
+                <TextBlock Style="{StaticResource NoverTitleTextStyle}" Text="{l:Loc Key=Settings_Title}" />
+                <TextBlock
+                    Style="{StaticResource NoverErrorTextStyle}"
+                    Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+
+                <!-- Connection (stored by noverd) -->
+                <StackPanel Margin="0,12,0,0" Spacing="4">
+                    <TextBlock Style="{StaticResource NoverSubtitleTextStyle}" Text="{l:Loc Key=Settings_ConnectionHeader}" />
+                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_ServiceNote}" />
+                </StackPanel>
+                <Border Style="{StaticResource NoverSectionStyle}">
+                    <StackPanel>
+                        <Grid Padding="20,16" ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="AutoConnectLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_AutoConnect}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_AutoConnectDesc}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                Grid.Column="1"
+                                MinWidth="0"
+                                AutomationProperties.LabeledBy="{x:Bind AutoConnectLabel}"
+                                IsEnabled="{x:Bind ViewModel.HasDaemonSettings, Mode=OneWay}"
+                                IsOn="{x:Bind ViewModel.AutoConnect, Mode=TwoWay}"
+                                OffContent="{l:Loc Key=Common_Off}"
+                                OnContent="{l:Loc Key=Common_On}" />
+                        </Grid>
+                        <Rectangle Style="{StaticResource NoverDividerStyle}" />
+                        <Grid Padding="20,16" ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="KillSwitchLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_KillSwitch}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_KillSwitchDesc}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                Grid.Column="1"
+                                MinWidth="0"
+                                AutomationProperties.LabeledBy="{x:Bind KillSwitchLabel}"
+                                IsEnabled="{x:Bind ViewModel.HasDaemonSettings, Mode=OneWay}"
+                                IsOn="{x:Bind ViewModel.KillSwitch, Mode=TwoWay}"
+                                OffContent="{l:Loc Key=Common_Off}"
+                                OnContent="{l:Loc Key=Common_On}" />
+                        </Grid>
+                        <Rectangle Style="{StaticResource NoverDividerStyle}" />
+                        <Grid Padding="20,16" ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="AllowLanLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_AllowLan}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_AllowLanDesc}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                Grid.Column="1"
+                                MinWidth="0"
+                                AutomationProperties.LabeledBy="{x:Bind AllowLanLabel}"
+                                IsEnabled="{x:Bind ViewModel.HasDaemonSettings, Mode=OneWay}"
+                                IsOn="{x:Bind ViewModel.AllowLan, Mode=TwoWay}"
+                                OffContent="{l:Loc Key=Common_Off}"
+                                OnContent="{l:Loc Key=Common_On}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- DNS (stored by noverd) -->
+                <TextBlock
+                    Margin="0,20,0,0"
+                    Style="{StaticResource NoverSubtitleTextStyle}"
+                    Text="{l:Loc Key=Settings_DnsHeader}" />
+                <Border Style="{StaticResource NoverSectionStyle}">
+                    <StackPanel Padding="20,16" Spacing="14">
+                        <RadioButton
+                            AutomationProperties.LabeledBy="{x:Bind DnsNoverLabel}"
+                            Checked="OnNoverDnsChecked"
+                            GroupName="NoverDns"
+                            IsChecked="{x:Bind h:Ui.Check(ViewModel.UseNoverDns), Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.HasDaemonSettings, Mode=OneWay}">
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="DnsNoverLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_DnsNover}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_DnsNoverDesc}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton
+                            AutomationProperties.LabeledBy="{x:Bind DnsCustomLabel}"
+                            Checked="OnCustomDnsChecked"
+                            GroupName="NoverDns"
+                            IsChecked="{x:Bind h:Ui.Check(ViewModel.UseCustomDns), Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.HasDaemonSettings, Mode=OneWay}">
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="DnsCustomLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_DnsCustom}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_DnsCustomDesc}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <StackPanel
+                            Margin="28,0,0,0"
+                            Spacing="8"
+                            Visibility="{x:Bind ViewModel.UseCustomDns, Mode=OneWay}">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox
+                                    AutomationProperties.LabeledBy="{x:Bind DnsCustomLabel}"
+                                    IsSpellCheckEnabled="False"
+                                    PlaceholderText="{l:Loc Key=Settings_DnsPlaceholder}"
+                                    Text="{x:Bind ViewModel.CustomDnsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button
+                                    Grid.Column="1"
+                                    Command="{x:Bind ViewModel.SaveDnsCommand}"
+                                    Content="{l:Loc Key=Common_Save}"
+                                    Style="{StaticResource NoverSecondaryButtonStyle}" />
+                            </Grid>
+                            <TextBlock
+                                Style="{StaticResource NoverFieldErrorTextStyle}"
+                                Text="{x:Bind ViewModel.DnsError, Mode=OneWay}"
+                                Visibility="{x:Bind h:Ui.VisibleIfText(ViewModel.DnsError), Mode=OneWay}" />
+                            <TextBlock
+                                Foreground="{StaticResource NoverWarningBrush}"
+                                Style="{StaticResource NoverCaptionTextStyle}"
+                                Text="{l:Loc Key=Settings_DnsUnsaved}"
+                                Visibility="{x:Bind h:Ui.Collapsed(ViewModel.IsDnsSaved), Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- App (stored by the app) -->
+                <TextBlock
+                    Margin="0,20,0,0"
+                    Style="{StaticResource NoverSubtitleTextStyle}"
+                    Text="{l:Loc Key=Settings_AppHeader}" />
+                <Border Style="{StaticResource NoverSectionStyle}">
+                    <StackPanel>
+                        <Grid Padding="20,16" ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="StartWithWindowsLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_StartWithWindows}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_StartWithWindowsDesc}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                Grid.Column="1"
+                                MinWidth="0"
+                                AutomationProperties.LabeledBy="{x:Bind StartWithWindowsLabel}"
+                                IsOn="{x:Bind ViewModel.StartWithWindows, Mode=TwoWay}"
+                                OffContent="{l:Loc Key=Common_Off}"
+                                OnContent="{l:Loc Key=Common_On}" />
+                        </Grid>
+                        <Rectangle Style="{StaticResource NoverDividerStyle}" />
+                        <Grid Padding="20,16" ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="StartMinimizedLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_StartMinimized}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_StartMinimizedDesc}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                Grid.Column="1"
+                                MinWidth="0"
+                                AutomationProperties.LabeledBy="{x:Bind StartMinimizedLabel}"
+                                IsOn="{x:Bind ViewModel.StartMinimized, Mode=TwoWay}"
+                                OffContent="{l:Loc Key=Common_Off}"
+                                OnContent="{l:Loc Key=Common_On}" />
+                        </Grid>
+                        <Rectangle Style="{StaticResource NoverDividerStyle}" />
+                        <Grid Padding="20,16" ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="NotificationsLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_Notifications}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_NotificationsDesc}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                Grid.Column="1"
+                                MinWidth="0"
+                                AutomationProperties.LabeledBy="{x:Bind NotificationsLabel}"
+                                IsOn="{x:Bind ViewModel.Notifications, Mode=TwoWay}"
+                                OffContent="{l:Loc Key=Common_Off}"
+                                OnContent="{l:Loc Key=Common_On}" />
+                        </Grid>
+                        <Rectangle Style="{StaticResource NoverDividerStyle}" />
+                        <Grid Padding="20,16" ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="LanguageLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_Language}" />
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_LanguageDesc}" />
+                            </StackPanel>
+                            <ComboBox
+                                Grid.Column="1"
+                                MinWidth="180"
+                                VerticalAlignment="Center"
+                                AutomationProperties.LabeledBy="{x:Bind LanguageLabel}"
+                                ItemsSource="{x:Bind ViewModel.LanguageOptions}"
+                                SelectedItem="{x:Bind ViewModel.SelectedLanguage, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LanguageOption">
+                                        <TextBlock Text="{x:Bind Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <Grid
+                            Padding="20,0,20,16"
+                            ColumnSpacing="16"
+                            Visibility="{x:Bind ViewModel.IsRestartRequired, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{StaticResource NoverWarningBrush}"
+                                Style="{StaticResource NoverCaptionTextStyle}"
+                                Text="{l:Loc Key=Settings_RestartRequired}" />
+                            <Button
+                                Grid.Column="1"
+                                Command="{x:Bind ViewModel.RestartCommand}"
+                                Content="{l:Loc Key=Settings_RestartNow}"
+                                Style="{StaticResource NoverSecondaryButtonStyle}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Developer: only while noverd runs in development mode -->
+                <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsDevelopment, Mode=OneWay}">
+                    <TextBlock
+                        Margin="0,20,0,0"
+                        Style="{StaticResource NoverSubtitleTextStyle}"
+                        Text="{l:Loc Key=Settings_DeveloperHeader}" />
+                    <Border BorderBrush="{StaticResource NoverWarningBrush}" Style="{StaticResource NoverSectionStyle}">
+                        <StackPanel Padding="20,16" Spacing="8">
+                            <TextBlock x:Name="ApiBaseLabel" Style="{StaticResource NoverBodyTextStyle}" Text="{l:Loc Key=Settings_ApiBase}" />
+                            <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Settings_ApiBaseDesc}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox
+                                    AutomationProperties.LabeledBy="{x:Bind ApiBaseLabel}"
+                                    IsSpellCheckEnabled="False"
+                                    Text="{x:Bind ViewModel.ApiBaseText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button
+                                    Grid.Column="1"
+                                    Command="{x:Bind ViewModel.SaveApiBaseCommand}"
+                                    Content="{l:Loc Key=Common_Save}"
+                                    Style="{StaticResource NoverSecondaryButtonStyle}" />
+                            </Grid>
+                            <TextBlock
+                                Style="{StaticResource NoverFieldErrorTextStyle}"
+                                Text="{x:Bind ViewModel.ApiBaseError, Mode=OneWay}"
+                                Visibility="{x:Bind h:Ui.VisibleIfText(ViewModel.ApiBaseError), Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- About -->
+                <TextBlock
+                    Margin="0,20,0,0"
+                    Style="{StaticResource NoverSubtitleTextStyle}"
+                    Text="{l:Loc Key=Settings_AboutHeader}" />
+                <Border Style="{StaticResource NoverSectionStyle}">
+                    <Grid
+                        Padding="20,16"
+                        ColumnSpacing="24"
+                        RowSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource NoverSecondaryTextStyle}" Text="{l:Loc Key=Settings_AppVersion}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Style="{StaticResource NoverMonoTextStyle}"
+                            Text="{x:Bind ViewModel.AppVersion}" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Style="{StaticResource NoverSecondaryTextStyle}"
+                            Text="{l:Loc Key=Settings_ServiceVersion}" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Style="{StaticResource NoverMonoTextStyle}"
+                            Text="{x:Bind ViewModel.ServiceVersion, Mode=OneWay}" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Style="{StaticResource NoverSecondaryTextStyle}"
+                            Text="{l:Loc Key=Settings_Environment}" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            Style="{StaticResource NoverBodyTextStyle}"
+                            Text="{x:Bind ViewModel.EnvironmentText, Mode=OneWay}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </h:CenteredColumn>
+    </ScrollViewer>
+</UserControl>

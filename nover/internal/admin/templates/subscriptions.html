@@ -1,0 +1,19 @@
+{{define "content"}}
+<header class="head"><h1>Subscriptions</h1></header>
+<p class="muted">Payments are not integrated. Subscriptions come from the sign-up trial (source <span class="mono">trial</span>) or are granted by an administrator (<span class="mono">manual</span>).</p>
+<section class="card flush">
+<table>
+  <thead><tr><th>Account</th><th>Plan</th><th>Status</th><th>Ends</th><th>Source</th><th>Note</th><th>Changed</th></tr></thead>
+  <tbody>
+  {{range .Data.Subs}}
+  <tr><td><a href="/admin/users/{{.UserID}}">{{.Email}}</a></td><td>{{.Plan.Name}}</td><td><span class="pill {{.Status}}">{{.Status}}</span></td>
+    <td class="muted">{{if .CurrentPeriodEnd}}{{time .CurrentPeriodEnd}}{{else}}no end{{end}}</td><td>{{.Source}}</td><td class="muted small">{{.Note}}</td><td class="muted">{{time .UpdatedAt}}</td></tr>
+  {{else}}<tr><td colspan="7" class="muted">No subscriptions.</td></tr>{{end}}
+  </tbody>
+</table>
+</section>
+<nav class="pager">
+  {{if gt .Data.Page 1}}<a class="btn ghost small" href="?page={{.Data.Prev}}">Previous</a>{{end}}
+  {{if .Data.More}}<a class="btn ghost small" href="?page={{.Data.Next}}">Next</a>{{end}}
+</nav>
+{{end}}

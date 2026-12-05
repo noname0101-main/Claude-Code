@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">NOVER</string>
+
+    <!-- Connection states (dashboard, notification) -->
+    <string name="state_disconnected">Not protected</string>
+    <string name="state_connecting">Connecting</string>
+    <string name="state_connected">Protected</string>
+    <string name="state_reconnecting">Reconnecting</string>
+    <string name="state_disconnecting">Disconnecting</string>
+    <string name="state_error">Connection failed</string>
+
+    <!-- Actions -->
+    <string name="action_connect">Connect</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_back">Back</string>
+    <string name="action_show_password">Show password</string>
+    <string name="action_hide_password">Hide password</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_forgot_password">Forgot password?</string>
+    <string name="action_create_account">Create account</string>
+    <string name="action_send_code">Send code</string>
+    <string name="action_resend_code">Send a new code</string>
+    <string name="action_set_password">Set new password</string>
+    <string name="action_manage_devices">Manage devices</string>
+    <string name="action_register_device">Register device</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_change">Change</string>
+    <string name="action_use">Use</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="action_select_server">Choose server</string>
+    <string name="action_favorite">Add to favourites</string>
+    <string name="action_unfavorite">Remove from favourites</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_save">Save</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_revoke">Revoke</string>
+    <string name="action_change_password">Change password</string>
+    <string name="action_delete_account">Delete account</string>
+    <string name="action_verify">Verify</string>
+
+    <!-- API and network errors -->
+    <string name="error_network">Couldn\'t reach NOVER. Check your internet connection and try again.</string>
+    <string name="error_bad_response">NOVER sent a response the app couldn\'t read.</string>
+    <string name="error_not_configured">No NOVER API is configured in this build.</string>
+    <string name="error_not_signed_in">You\'re signed out. Sign in to continue.</string>
+    <string name="error_unexpected">Something went wrong. Try again.</string>
+    <string name="error_invalid_credentials">Email or password is incorrect.</string>
+    <string name="error_email_taken">An account with this email already exists.</string>
+    <string name="error_weak_password">Choose a different password.</string>
+    <string name="error_email_not_verified">Verify your email address first.</string>
+    <string name="error_device_limit">Your account has reached its device limit. Remove a device under Account → Devices, then try again.</string>
+    <string name="error_no_subscription">Your account has no active subscription.</string>
+    <string name="error_server_unavailable">This server isn\'t available right now. Choose another server.</string>
+    <string name="error_invalid_code">The code is wrong or has expired.</string>
+    <string name="error_unauthorized">Your session has ended. Sign in again.</string>
+    <string name="error_forbidden">You don\'t have access to this.</string>
+    <string name="error_not_found">Not found. It may already have been removed.</string>
+    <string name="error_conflict">This conflicts with a recent change. Refresh and try again.</string>
+    <string name="error_rate_limited">Too many attempts. Wait a moment and try again.</string>
+    <plurals name="error_rate_limited_seconds">
+        <item quantity="one">Too many attempts. Try again in %d second.</item>
+        <item quantity="other">Too many attempts. Try again in %d seconds.</item>
+    </plurals>
+    <string name="error_bad_request">The request was rejected.</string>
+    <string name="error_bad_request_detail">The request was rejected: %s</string>
+    <string name="error_server">NOVER had a problem handling the request. Try again later.</string>
+    <string name="error_code">The request failed (%s).</string>
+
+    <!-- VPN errors -->
+    <string name="vpn_error_resolve">Couldn\'t look up the server address.</string>
+    <string name="vpn_error_permission">Android didn\'t allow NOVER to set up the VPN.</string>
+    <string name="vpn_error_revoked">The VPN was turned off by Android or another VPN app.</string>
+    <string name="vpn_error_engine">The tunnel couldn\'t start (%s).</string>
+    <string name="vpn_error_handshake">The server didn\'t answer. No secure session was set up.</string>
+    <string name="vpn_error_verification">Tunnel established but traffic could not be verified.</string>
+    <string name="vpn_check_dns">Name lookup (DNS) through the tunnel failed.</string>
+    <string name="vpn_check_connect">No connection to NOVER could be made through the tunnel.</string>
+    <string name="vpn_check_tls">The connection through the tunnel stalled during encryption (TLS).</string>
+    <string name="vpn_check_response">NOVER did not answer through the tunnel.</string>
+    <string name="vpn_check_http">The check answered with HTTP error %1$d.</string>
+    <string name="vpn_check_not_nover_ip">The check saw the traffic come from %1$s, which is not a NOVER server.</string>
+    <string name="vpn_check_not_nover">The traffic did not leave through a NOVER server.</string>
+    <string name="vpn_check_wrong_server">The traffic left through another NOVER server than the one you chose.</string>
+    <string name="vpn_check_other">Error: %1$s.</string>
+    <string name="vpn_error_lost">The connection was lost and couldn\'t be restored.</string>
+    <string name="vpn_error_config">The server sent a tunnel configuration the app can\'t use.</string>
+    <string name="vpn_error_no_device">This device isn\'t registered with your account.</string>
+    <string name="vpn_error_no_server">No server is available.</string>
+    <string name="vpn_permission_denied">NOVER needs permission to set up a VPN before it can connect.</string>
+
+    <!-- Notifications -->
+    <string name="channel_status">VPN status</string>
+    <string name="channel_status_description">Shown while the NOVER VPN is active.</string>
+    <string name="channel_alerts">Connection alerts</string>
+    <string name="channel_alerts_description">Tells you when the VPN connects, drops or fails.</string>
+    <string name="alert_connected_title">VPN connected</string>
+    <string name="alert_restored_title">Connection restored</string>
+    <string name="alert_reconnecting_title">Reconnecting</string>
+    <string name="alert_reconnecting_text">The connection dropped. NOVER is trying to restore it.</string>
+    <string name="alert_failed_title">VPN connection failed</string>
+
+    <!-- Sign in, register, password reset -->
+    <string name="login_title">Sign in</string>
+    <string name="login_subtitle">Use your NOVER account.</string>
+    <string name="login_no_account">No account yet?</string>
+    <string name="signed_out_expired">Your session ended. Sign in again.</string>
+    <string name="signed_out_deleted">Your account has been deleted.</string>
+    <string name="signed_out_api_changed">The API server changed, so you were signed out.</string>
+    <string name="register_title">Create account</string>
+    <string name="register_subtitle">Sign up with your email address.</string>
+    <string name="reset_title">Reset password</string>
+    <string name="reset_subtitle">Enter the email address for your account. If the account exists, we\'ll email you a code.</string>
+    <string name="reset_confirm_title">Set a new password</string>
+    <string name="reset_confirm_subtitle">Enter the code sent to %s and choose a new password.</string>
+    <string name="reset_code_resent">A new code has been sent.</string>
+    <string name="reset_done">Password changed. Sign in with your new password.</string>
+
+    <!-- Form fields -->
+    <string name="field_email">Email</string>
+    <string name="field_password">Password</string>
+    <string name="field_password_confirm">Confirm password</string>
+    <plurals name="field_password_rule">
+        <item quantity="one">%1$d–%2$d character</item>
+        <item quantity="other">%1$d–%2$d characters</item>
+    </plurals>
+    <string name="field_new_password">New password</string>
+    <string name="field_current_password">Current password</string>
+    <string name="field_code">Code</string>
+    <string name="field_code_hint">The %d-character code from the email</string>
+    <string name="field_email_required">Enter your email address.</string>
+    <string name="field_email_invalid">Enter a valid email address.</string>
+    <string name="field_password_required">Enter a password.</string>
+    <string name="field_password_too_short">The password is too short.</string>
+    <string name="field_password_too_long">The password is too long.</string>
+    <string name="field_password_mismatch">The passwords don\'t match.</string>
+    <string name="field_code_required">Enter the code.</string>
+    <string name="field_code_invalid">Check the code. It has 10 letters or digits.</string>
+
+    <!-- Not configured / developer -->
+    <string name="not_configured_title">Development mode — no NOVER API configured</string>
+    <string name="not_configured_text">This build has no NOVER API address, so it can\'t sign in or connect.</string>
+    <string name="not_configured_debug">This is a debug build. You can enter an API address in the developer settings.</string>
+    <string name="developer_title">Developer settings</string>
+    <string name="developer_section">Developer</string>
+    <string name="developer_row_detail">API server for testing (debug builds only)</string>
+    <string name="developer_api_in_use">Developer API: %s</string>
+    <string name="developer_explain">Debug builds only. Point the app at another NOVER API, for example a local server. Changing the API signs you out and removes this device\'s key.</string>
+    <string name="developer_in_use">API in use</string>
+    <string name="developer_source">Source</string>
+    <string name="developer_source_build">Build configuration</string>
+    <string name="developer_source_developer">Developer setting</string>
+    <string name="developer_source_none">Not configured</string>
+    <string name="developer_build_url">Build API URL</string>
+    <string name="developer_url_field">API base URL</string>
+    <string name="developer_url_hint">https:// address. http:// is allowed only for localhost, 10.0.2.2 and private network addresses.</string>
+    <string name="developer_error_cleartext">Use https://. http:// is allowed only for localhost, 10.0.2.2 and private network addresses.</string>
+    <string name="developer_error_invalid">Enter a valid URL, for example https://api.example.com</string>
+    <string name="developer_clear">Clear developer URL</string>
+
+    <!-- Dashboard -->
+    <string name="device_setup_running">Registering this device…</string>
+    <string name="device_setup_failed">This device couldn\'t be registered. %s</string>
+    <string name="device_not_registered">This device isn\'t registered with your account yet.</string>
+    <string name="connection_duration_description">Connected for %s</string>
+    <string name="dashboard_server">Server</string>
+    <string name="dashboard_connection">Connection</string>
+    <string name="server_none_selected">No server selected</string>
+    <string name="server_selected">Selected</string>
+    <string name="server_selected_recommended">Selected · Recommended</string>
+    <string name="server_recommended">Recommended</string>
+    <string name="server_load">Load %d%%</string>
+    <string name="server_status_online">Online</string>
+    <string name="server_status_offline">Offline</string>
+    <string name="server_status_maintenance">Maintenance</string>
+    <string name="latency_ms">%d ms</string>
+    <string name="info_protection">Protection</string>
+    <string name="info_tunnel_ip">Tunnel IP</string>
+    <string name="info_tunnel_ipv6">Tunnel IPv6</string>
+    <string name="info_exit_ip">Exit IP</string>
+    <string name="info_data">Data</string>
+    <string name="info_data_value">%1$s received · %2$s sent</string>
+
+    <!-- Servers -->
+    <string name="servers_title">Servers</string>
+    <string name="servers_search">Search country or city</string>
+    <string name="servers_loading">Loading servers…</string>
+    <string name="servers_none_online">No servers are online right now.</string>
+    <string name="servers_empty">No servers are available.</string>
+    <string name="servers_no_match">No servers match your search.</string>
+    <string name="servers_favorites">Favourites</string>
+    <string name="servers_measuring">Measuring latency…</string>
+    <string name="servers_latency_vpn_on">Latency is measured only while the VPN is off.</string>
+    <plurals name="servers_count">
+        <item quantity="one">%d server</item>
+        <item quantity="other">%d servers</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_connection">Connection</string>
+    <string name="settings_auto_connect">Connect when NOVER opens</string>
+    <string name="settings_auto_connect_detail">Connects to your selected server when you open the app.</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_alerts">Connection alerts</string>
+    <string name="settings_alerts_detail">Notify me when the VPN connects, drops or fails.</string>
+    <string name="settings_notifications_blocked">Notifications for NOVER are turned off in Android settings.</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_detail">NOVER follows your system language. You can choose another language for this app in Android settings.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+
+    <string name="always_on_title">Always-on VPN &amp; kill switch</string>
+    <string name="always_on_row_detail">Set up in Android settings</string>
+    <string name="always_on_explain_1">Android can keep NOVER connected all the time and start it when your phone starts. To use this, turn on “Always-on VPN” for NOVER in Android\'s VPN settings.</string>
+    <string name="always_on_explain_2">To block internet traffic whenever NOVER isn\'t connected, also turn on “Block connections without VPN”. Android enforces this, not the NOVER app.</string>
+    <string name="always_on_explain_3">When Android starts NOVER this way, it connects to your last used server, or to the recommended server.</string>
+    <string name="always_on_status">Current status</string>
+    <string name="always_on_status_always_on">Always-on VPN</string>
+    <string name="always_on_status_lockdown">Block connections without VPN</string>
+    <string name="always_on_status_unknown">Status not available</string>
+    <string name="always_on_status_unknown_detail">Android reports this only while the NOVER VPN is running (Android 10 and later).</string>
+    <string name="always_on_open">Open VPN settings</string>
+    <string name="value_on">On</string>
+    <string name="value_off">Off</string>
+    <string name="value_yes">Yes</string>
+    <string name="value_no">No</string>
+
+    <string name="dns_title">DNS</string>
+    <string name="dns_explain">DNS queries go through the VPN tunnel. Changes apply the next time you connect.</string>
+    <string name="dns_nover">NOVER DNS</string>
+    <string name="dns_nover_detail">Use the DNS servers provided by the NOVER server.</string>
+    <string name="dns_custom">Custom DNS</string>
+    <string name="dns_custom_detail">Use your own DNS servers, reached through the tunnel.</string>
+    <string name="dns_custom_summary">Custom: %s</string>
+    <string name="dns_servers_field">DNS servers</string>
+    <string name="dns_servers_hint">IP addresses separated by commas, at most %d</string>
+    <string name="dns_saved">Saved.</string>
+    <string name="dns_saved_reconnect">Saved. Reconnect to use the new DNS setting.</string>
+    <string name="dns_error_empty">Enter at least one DNS server.</string>
+    <string name="dns_error_too_many">Too many DNS servers.</string>
+    <string name="dns_error_invalid">Enter IP addresses only, for example 9.9.9.9.</string>
+
+    <!-- Account -->
+    <string name="account_title">Account</string>
+    <string name="account_profile">Profile</string>
+    <string name="account_email_verified">Email verified</string>
+    <string name="account_subscription">Subscription</string>
+    <string name="account_subscription_status">Status</string>
+    <string name="account_plan">Plan</string>
+    <string name="account_period_end">Current period ends</string>
+    <string name="account_devices_used">Devices</string>
+    <string name="account_devices_of">%1$d of %2$d</string>
+    <string name="account_subscription_needed">An active subscription is needed to connect.</string>
+    <string name="account_security">Security</string>
+    <string name="subscription_active">Active</string>
+    <string name="subscription_expired">Expired</string>
+    <string name="subscription_canceled">Canceled</string>
+    <string name="subscription_none">None</string>
+
+    <string name="verify_title">Verify email</string>
+    <string name="verify_explain">We\'ll email you a code. Enter it here to verify your address.</string>
+    <string name="verify_sent">Code sent. Check your email.</string>
+
+    <string name="devices_title">Devices</string>
+    <string name="devices_empty">No devices are registered.</string>
+    <string name="devices_this">This device</string>
+    <string name="devices_added">Added %s</string>
+    <string name="devices_remove_title">Remove %s?</string>
+    <string name="devices_remove_this_text">The VPN disconnects and this device\'s key is deleted. You can register the device again from the home screen.</string>
+    <string name="devices_remove_text">The device can\'t connect until it\'s registered again.</string>
+
+    <string name="sessions_title">Sessions</string>
+    <string name="sessions_empty">No active sessions.</string>
+    <string name="sessions_unnamed">Unknown client</string>
+    <string name="sessions_this">This session</string>
+    <string name="sessions_last_used">Last used %s</string>
+    <string name="sessions_created">Signed in %s</string>
+    <string name="sessions_revoke_title">Revoke session?</string>
+    <string name="sessions_revoke_current_text">%s is the session you\'re using now. Revoking it signs you out on this device.</string>
+    <string name="sessions_revoke_text">%s will be signed out.</string>
+
+    <string name="password_title">Change password</string>
+    <string name="password_changed">Password changed.</string>
+    <string name="password_others_signed_out">Changing your password signs out your other sessions.</string>
+
+    <string name="delete_title">Delete account</string>
+    <string name="delete_explain">This permanently deletes your NOVER account with its devices and sessions. Enter your password to confirm.</string>
+    <string name="delete_confirm_title">Delete account?</string>
+    <string name="delete_confirm_text">This can\'t be undone.</string>
+
+    <string name="sign_out_confirm_title">Sign out?</string>
+    <string name="sign_out_confirm_text">The VPN disconnects, this device is removed from your account and its key is deleted.</string>
+    <string name="map_title">Server map</string>
+    <string name="map_hint">Tap a place to see its latency and load.</string>
+    <string name="map_no_locations">No server locations have been entered yet, so no server is shown on the map.</string>
+    <plurals name="map_unplaced">
+        <item quantity="one">%d server has no location entered and is not shown on the map.</item>
+        <item quantity="other">%d servers have no location entered and are not shown on the map.</item>
+    </plurals>
+    <string name="speed_down">↓ Download now</string>
+    <string name="speed_up">↑ Upload now</string>
+    <string name="speed_hint">Traffic through the tunnel right now, from the connection\'s byte counters. This is not a speed test.</string>
+
+    <!-- Security, split tunnelling, history, help, app lock, tile and widget -->
+    <string name="tile_label" translatable="false">NOVER</string>
+    <string name="tile_description" translatable="false">NOVER: %1$s</string>
+    <string name="dashboard_more">More</string>
+    <string name="info_bypass">Bypass the VPN</string>
+    <string name="action_turn_on">Turn on</string>
+    <string name="action_turn_off">Turn off</string>
+    <string name="action_reconnect">Reconnect now</string>
+    <string name="settings_security">Security and privacy</string>
+    <string name="settings_app_lock">App lock</string>
+    <string name="settings_app_lock_detail">Ask for fingerprint, face or screen lock to open NOVER, and after 30 seconds away.</string>
+    <string name="settings_app_lock_unavailable">Needs a screen lock on the phone.</string>
+    <string name="settings_secure_screen">Hide content</string>
+    <string name="settings_secure_screen_detail">Block screenshots and screen recording, and hide NOVER in recent apps.</string>
+    <string name="lock_prompt_title">Unlock NOVER</string>
+    <string name="lock_prompt_subtitle">Use your fingerprint, face or screen lock</string>
+    <string name="lock_enable_prompt_title">Turn on app lock</string>
+    <string name="lock_title">NOVER is locked</string>
+    <string name="lock_text">The VPN keeps running while the app is locked.</string>
+    <string name="lock_cancelled">Not unlocked. Try again.</string>
+    <string name="lock_no_screen_lock">The phone no longer has a screen lock, so there is nothing to check against. Turn off the app lock, or set a screen lock in Android\'s settings first.</string>
+    <string name="lock_turn_off">Turn off app lock</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_enable_failed">The app lock was not turned on, because unlocking did not succeed.</string>
+    <string name="widget_label">Connection</string>
+    <string name="widget_description">Connection state and a Connect button</string>
+    <string name="widget_no_server">No server chosen</string>
+    <string name="security_title">Security check</string>
+    <string name="security_row_detail">What protects you and what you can improve</string>
+    <string name="security_summary_ok">Everything the app can check looks good.</string>
+    <string name="security_explain">Read from this phone right now. NOVER checks its own settings and what Android tells apps; it cannot see everything.</string>
+    <string name="security_section_connection">Connection</string>
+    <string name="security_section_device">This phone</string>
+    <string name="security_level_good">OK</string>
+    <string name="security_level_warning">Can be improved</string>
+    <string name="security_level_bad">Problem</string>
+    <string name="security_level_info">Information</string>
+    <string name="security_tunnel_on">Your traffic goes through NOVER</string>
+    <string name="security_tunnel_on_detail_ip">The check through the tunnel passed. Websites see %1$s.</string>
+    <string name="security_tunnel_on_detail">The check through the tunnel passed.</string>
+    <string name="security_tunnel_busy">The connection is being set up</string>
+    <string name="security_tunnel_busy_detail">Not protected until the check through the tunnel has passed.</string>
+    <string name="security_tunnel_off">Not connected</string>
+    <string name="security_tunnel_off_detail">Your traffic does not go through NOVER right now. Tap Connect on the front page.</string>
+    <string name="security_always_on_full">Always-on VPN with blocking</string>
+    <string name="security_always_on_full_detail">Android blocks traffic outside the VPN, also while NOVER reconnects.</string>
+    <string name="security_always_on_no_lockdown">Always-on VPN without blocking</string>
+    <string name="security_always_on_no_lockdown_detail">Also turn on \"Block connections without VPN\", so nothing leaves the phone outside the VPN while NOVER reconnects.</string>
+    <string name="security_always_on_off">Always-on VPN is off</string>
+    <string name="security_always_on_off_detail">Without it, apps use your normal connection whenever NOVER is not connected.</string>
+    <string name="security_always_on_unknown_detail">Android only tells NOVER whether always-on is set while NOVER is connected.</string>
+    <string name="security_always_on_not_reported_detail">This Android version does not tell apps whether always-on is set. Check it in Android\'s VPN settings.</string>
+    <string name="security_ipv6">IPv6</string>
+    <string name="security_ipv6_on_detail">IPv6 traffic is sent into the tunnel too, so it cannot go around it.</string>
+    <string name="security_ipv6_off_detail">When connected, both IPv4 and IPv6 are sent into the tunnel.</string>
+    <string name="security_dns_private">Android\'s Private DNS is on</string>
+    <string name="security_dns_private_detail">Android sends name lookups encrypted to %1$s instead of to NOVER\'s DNS (through the tunnel while connected).</string>
+    <string name="security_dns_custom">Your own DNS servers</string>
+    <string name="security_dns_custom_detail">Name lookups go to %1$s, through the tunnel while connected.</string>
+    <string name="security_dns_nover">NOVER\'s DNS</string>
+    <string name="security_dns_nover_detail">While connected, name lookups go to NOVER\'s DNS inside the tunnel.</string>
+    <string name="security_split_none">All apps use the VPN</string>
+    <string name="security_split_none_detail">No apps are set to bypass the VPN.</string>
+    <string name="security_split_detail">Their traffic uses your normal connection and is not protected by NOVER.</string>
+    <string name="security_split_detail_pending">Your choice changed after you connected; it applies when you connect again.</string>
+    <string name="security_screen_lock_on">The phone has a screen lock</string>
+    <string name="security_screen_lock_on_detail">Someone who picks up the phone cannot simply open it.</string>
+    <string name="security_screen_lock_off">The phone has no screen lock</string>
+    <string name="security_screen_lock_off_detail">Anyone holding the phone can use it, NOVER included. Set a PIN, pattern or password.</string>
+    <string name="security_app_lock_on_detail">NOVER asks for fingerprint, face or screen lock when it is opened.</string>
+    <string name="security_app_lock_off_detail">Anyone using your unlocked phone can open NOVER and see your account.</string>
+    <string name="security_secure_screen_on_detail">No screenshots, and the app\'s content is hidden in recent apps.</string>
+    <string name="security_secure_screen_off_detail">Screenshots are allowed, and recent apps shows a preview of NOVER.</string>
+    <string name="split_title">Split tunnelling</string>
+    <string name="split_explain">Choose apps that should bypass the VPN, for example an app that will not work over a VPN. All other apps keep using NOVER.</string>
+    <string name="split_warning">Apps you choose here are not protected: their traffic uses your normal connection and shows your own IP address.</string>
+    <string name="split_lockdown_note">If \"Block connections without VPN\" is on in Android, the chosen apps may lose their connection. NOVER itself always uses the tunnel.</string>
+    <string name="split_reconnect_needed">Changes apply from the next connection.</string>
+    <string name="split_none_selected">No apps bypass the VPN</string>
+    <string name="split_clear_all">Use the VPN for all apps</string>
+    <string name="split_search">Search apps</string>
+    <string name="split_no_match">No apps match the search.</string>
+    <string name="split_app_bypasses">Bypasses the VPN</string>
+    <string name="split_row_none">All apps use the VPN</string>
+    <string name="history_title">Connection history</string>
+    <string name="history_explain">Kept only on this phone and never sent to NOVER. It holds times, servers, data amounts and errors – no IP addresses and no websites.</string>
+    <string name="history_keep">Keep history</string>
+    <string name="history_keep_detail">The newest 100 connections. Turning it off deletes the history.</string>
+    <string name="history_recent">Recent connections</string>
+    <string name="history_empty">No connections yet.</string>
+    <string name="history_off">The history is off.</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_title">Clear history?</string>
+    <string name="history_clear_text">All entries are deleted from this phone.</string>
+    <string name="history_off_title">Turn off history?</string>
+    <string name="history_off_text">The saved history is deleted, and new connections are not saved.</string>
+    <string name="history_protected_for">Protected %1$s</string>
+    <string name="history_cancelled">Stopped before it was protected</string>
+    <string name="history_failed_reason">Failed: %1$s</string>
+    <string name="history_failed">Failed</string>
+    <string name="history_no_server">No server</string>
+    <string name="history_row_on">Kept on this phone only</string>
+    <string name="history_row_off">Off</string>
+    <string name="history_row_detail">Your recent connections, on this phone only</string>
+    <string name="help_title">Help and contact</string>
+    <string name="help_row_detail">Questions and answers, contact</string>
+    <string name="help_faq">Questions and answers</string>
+    <string name="help_tools">Check</string>
+    <string name="help_contact">Contact</string>
+    <string name="help_write_support">Write to support</string>
+    <string name="help_website_faq">More answers on the website</string>
+    <string name="help_privacy">Privacy policy</string>
+    <string name="help_website">Website</string>
+    <string name="help_no_contact">This build has no contact details.</string>
+    <string name="help_never_password">Never send your password, not even to NOVER.</string>
+    <string name="help_expanded">Expanded</string>
+    <string name="help_collapsed">Collapsed</string>
+    <string name="help_mail_subject">NOVER for Android</string>
+    <string name="help_mail_body">\n\n---\nNOVER %1$s, Android %2$s\nState: %3$s, error: %4$s</string>
+    <string name="help_q_protected">When does NOVER say Protected?</string>
+    <string name="help_a_protected">Only when the encrypted tunnel to the server is up and a check sent through the tunnel came back from the NOVER server you chose. Until then it says Connecting, and if the check fails, it says so.</string>
+    <string name="help_q_not_verified">Why does it say the traffic could not be verified?</string>
+    <string name="help_a_not_verified">The tunnel was set up, but the check through it got no answer. The message says where it stopped: name lookup, connection, encryption or answer. Try again, try another network, or turn off Private DNS in Android\'s settings to see whether that helps.</string>
+    <string name="help_q_leaks">How do I make sure nothing goes around the VPN?</string>
+    <string name="help_a_leaks">In Android\'s VPN settings, turn on Always-on VPN and Block connections without VPN for NOVER. Android then lets no app reach the internet outside the VPN, also while NOVER reconnects. While connected, NOVER sends both IPv4 and IPv6 into the tunnel. The security check shows what is on.</string>
+    <string name="help_q_private_dns">Can I use Android\'s Private DNS?</string>
+    <string name="help_a_private_dns">With Private DNS on, Android sends name lookups encrypted to the server chosen there, through the tunnel, instead of to NOVER\'s DNS. If the connection check stops at the name lookup, try turning Private DNS off.</string>
+    <string name="help_q_split">What is split tunnelling?</string>
+    <string name="help_a_split">It lets apps you choose bypass the VPN, for example an app that will not work over a VPN. Their traffic is not protected by NOVER. Find it under Settings → Split tunnelling. Changes apply from the next connection.</string>
+    <string name="help_q_stored">What does the app store on the phone?</string>
+    <string name="help_a_stored">Your sign-in and the device\'s private key, encrypted with a key in Android\'s keystore; your settings; and, if it is on, the connection history. None of it is included in Android backups.</string>
+    <string name="help_q_quick">How do I add the quick button and the widget?</string>
+    <string name="help_a_quick">Quick button: swipe down from the top of the screen twice, tap the pencil and drag the NOVER tile into place. Widget: touch and hold an empty spot on the home screen, choose Widgets and find NOVER. The names vary a little between phones.</string>
+    <plurals name="security_summary_fix">
+        <item quantity="one">1 thing can be improved.</item>
+        <item quantity="other">%d things can be improved.</item>
+    </plurals>
+    <plurals name="split_bypass_count">
+        <item quantity="one">%d app bypasses the VPN</item>
+        <item quantity="other">%d apps bypass the VPN</item>
+    </plurals>
+    <plurals name="split_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+</resources>

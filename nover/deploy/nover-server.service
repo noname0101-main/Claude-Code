@@ -1,0 +1,44 @@
+[Unit]
+Description=NOVER VPN server
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/nover server -c /etc/nover/server.toml
+# Removes NAT/firewall rules if a previous run was killed hard.
+ExecStopPost=/usr/local/bin/nover cleanup -server
+Restart=on-failure
+RestartSec=3
+
+# The root parent only sets up the interface, sockets and NAT, then runs the
+# packet engine as an unprivileged user (see "user" in server.toml). The
+# sandbox below limits the parent too.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_SETUID CAP_SETGID
+AmbientCapabilities=
+NoNewPrivileges=yes
+RuntimeDirectory=nover
+RuntimeDirectoryMode=0700
+ProtectSystem=strict
+ReadWritePaths=/run/nover
+ProtectHome=yes
+PrivateTmp=yes
+DevicePolicy=closed
+DeviceAllow=/dev/net/tun rw
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0077
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

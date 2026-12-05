@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NOVER – VPN, der kun siger »Beskyttet«, når det er sandt</title>
+  <meta name="description" content="NOVER krypterer din trafik og tjekker, at den faktisk går gennem den valgte server, før appen viser »Beskyttet«. Til Windows og Android.">
+  <meta name="theme-color" content="#080808">
+  <meta property="og:title" content="NOVER – VPN til Windows og Android">
+  <meta property="og:description" content="Krypteret tunnel, kill switch og en forbindelse, der bliver tjekket, før appen siger »Beskyttet«.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://{{DOMAIN}}/">
+  <link rel="canonical" href="https://{{DOMAIN}}/">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/servers.js" defer></script>
+  <script src="/assets/site.js" defer></script>
+</head>
+<body data-page="home" data-api="{{API}}">
+  <a class="skip" href="#indhold">Gå til indhold</a>
+
+<!--include _header.html-->
+
+  <main id="indhold">
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow"><span class="dot dot-warning"></span>Under udvikling<span data-access="free" hidden>· Gratis lige nu</span></span>
+        <h1>VPN, der kun siger »Beskyttet«, når det er sandt.</h1>
+        <p class="lead">NOVER krypterer al din trafik og tjekker, at den faktisk forlader internettet gennem den server, du har valgt. Først derefter viser appen, at du er beskyttet.</p>
+        <div class="actions">
+<!--if download-->
+<!--if windows-->          <a class="btn btn-primary" href="{{WINDOWS_URL}}" download>Hent til Windows</a>
+<!--end windows-->
+<!--if android-->          <a class="btn btn-primary" href="{{ANDROID_URL}}" download>Hent til Android</a>
+<!--end android-->
+<!--else download-->
+          <a class="btn btn-primary" href="/download">Hent NOVER</a>
+<!--end download-->
+          <a class="btn btn-ghost" href="#servere">Se serverne</a>
+        </div>
+        <p class="small">Til Windows 10 og 11 (64-bit) samt Android 8.0 eller nyere.<!--if download--> <a href="/download">Hjælp til installation</a>.<!--end download--></p>
+      </div>
+    </section>
+
+    <div class="facts">
+      <ul class="wrap">
+        <li><strong>ChaCha20-Poly1305</strong><span>krypterer og godkender hver pakke</span></li>
+        <li><strong>Nye nøgler hvert 2. minut</strong><span>gammel trafik kan ikke åbnes med en stjålet nøgle</span></li>
+        <li><strong>Kill switch</strong><span>ingen trafik uden om tunnelen, hvis den falder</span></li>
+      </ul>
+    </div>
+
+    <section class="section" id="funktioner">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="overline">Funktioner</span>
+          <h2>Bygget til at holde, hvad den lover.</h2>
+          <p class="lead">Alt på denne side virker i appen i dag. Det, der ikke er færdigt endnu, står der ikke.</p>
+        </div>
+        <div class="grid grid-3">
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/></svg></div>
+            <h3>Forbindelsen bliver tjekket</h3>
+            <p>Appen viser først »Beskyttet«, når tunnelen er oppe, og en kontrol sendt gennem den er kommet frem fra den valgte server. Fejler kontrollen, lukker appen tunnelen og siger det.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2"/></svg></div>
+            <h3>Moderne kryptering</h3>
+            <p>Forbindelsen bygger på Noise-protokollen med X25519-nøgleudveksling og ChaCha20-Poly1305. Nøglerne skiftes hvert andet minut, så en stjålet nøgle ikke åbner tidligere trafik.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></div>
+            <h3>Kill switch</h3>
+            <p>Falder forbindelsen, blokerer Windows-appen al trafik uden om tunnelen. På Android hjælper appen dig med at slå systemets »Altid aktiv VPN« og »Bloker forbindelser uden VPN« til.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5Z"/></svg></div>
+            <h3>DNS i tunnelen</h3>
+            <p>Dine DNS-opslag går gennem tunnelen til NOVER's egen resolver på VPN-serveren, som er sat op uden logning af forespørgsler. Med kill switch slår DNS uden om tunnelen fejl i stedet for at lække.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5"/><path d="m16.5 6.5 2.5 2.5"/><path d="m14 9 2 2"/></svg></div>
+            <h3>Din nøgle bliver hos dig</h3>
+            <p>Hver enhed får sin egen nøgle, og den private del forlader aldrig enheden. NOVER gemmer kun den offentlige del, så en lækket database ikke giver adgang til din forbindelse.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h3.5l2.5-6 4 12 2.5-6H21"/></svg></div>
+            <h3>Kort og hastighed live</h3>
+            <p>Appen viser på et verdenskort, hvor serveren står, og hvor hurtigt data går op og ned, mens du er forbundet. Tallene er din egen forbindelses, ikke et løfte.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="servere">
+      <div class="wrap" data-servers data-api="{{API}}">
+        <div class="section-head">
+          <span class="overline">Servere</span>
+          <h2>Hvor serverne står.</h2>
+          <p class="lead">Kortet og listen kommer direkte fra NOVER's system, så du ser præcis de servere, der findes lige nu, og om de kører.</p>
+        </div>
+        <p class="servers-summary" data-summary aria-live="polite">Henter serverlisten …</p>
+        <div class="map-panel">
+          <div class="map" data-map role="img" aria-label="Verdenskort med NOVER's servere"></div>
+        </div>
+        <ul class="server-list" data-list aria-label="Servere"></ul>
+        <p class="servers-message" data-message hidden></p>
+        <noscript><p class="servers-message">Slå JavaScript til for at se serverlisten.</p></noscript>
+        <p class="small servers-note">Vi starter med få servere og udvider, når der er brug for det. Der står ingen hastigheder eller belastning her, kun hvor serverne er, og om de er online.</p>
+      </div>
+    </section>
+
+    <section class="section" id="kom-i-gang">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="overline">Kom i gang</span>
+          <h2>Tre trin.</h2>
+        </div>
+        <ol class="steps">
+          <li><h3>Hent appen</h3><p>Til Windows 10 og 11 eller Android 8.0 og nyere. <a href="/download">Se download</a>.</p></li>
+          <li><h3>Opret en konto</h3><p>Direkte i appen, med din e-mail og en adgangskode.</p></li>
+          <li><h3>Tryk Forbind</h3><p>Vælg en server på listen eller kortet. Appen siger »Beskyttet«, når forbindelsen er tjekket.</p></li>
+        </ol>
+        <p class="steps-note" data-access="free" hidden>Lige nu kan du forbinde, så snart du har oprettet kontoen. Det er gratis, mens NOVER er under udvikling.</p>
+<!--if contact-->        <p class="steps-note" data-access="closed">Indtil betaling åbner, giver vi adgang på forespørgsel: skriv til <a href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">{{CONTACT}}</a> fra den e-mail, du opretter kontoen med.</p>
+<!--end contact-->
+      </div>
+    </section>
+
+    <section class="section" id="priser">
+      <div class="wrap">
+        <div data-access="free" hidden>
+          <div class="section-head">
+            <span class="overline">Priser</span>
+            <h2>Gratis, mens vi bygger.</h2>
+          </div>
+          <div class="notice">
+            <span class="eyebrow"><span class="dot dot-success"></span>Under udvikling</span>
+            <div>
+              <h3>NOVER koster ingenting lige nu.</h3>
+              <p>Mens NOVER er under udvikling, kan alle med en konto forbinde uden at betale. Der kan ikke købes abonnement endnu. Når betaling åbner, står priserne her.</p>
+            </div>
+            <a class="btn btn-primary" href="/download">Hent NOVER</a>
+          </div>
+        </div>
+        <div data-access="closed">
+          <div class="section-head">
+            <span class="overline">Priser</span>
+            <h2>Priserne kommer snart.</h2>
+          </div>
+          <div class="notice">
+            <span class="eyebrow"><span class="dot dot-warning"></span>Under udvikling</span>
+            <div>
+              <h3>Vi tager ikke imod betaling endnu.</h3>
+              <p>NOVER er under udvikling, og der kan ikke købes abonnement i dag. Når betaling åbner, står priserne her.<!--if contact--> Vil du bruge NOVER indtil da, så skriv til os, så giver vi dig adgang.<!--end contact--></p>
+            </div>
+<!--if contact-->            <a class="btn btn-ghost" href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">Skriv til os</a>
+<!--end contact-->          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="aerlighed">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="overline">Ærligt talt</span>
+          <h2>Det lover vi ikke.</h2>
+          <p class="lead">Mange VPN'er lover mere, end de kan bevise. Her er, hvad vi med vilje ikke skriver.</p>
+        </div>
+        <ul class="honest">
+          <li><h3>Ingen »no-logs«-reklame</h3><p>I stedet står der præcist, hvad vi gemmer, og hvad vi ikke gemmer, i <a href="/privatliv">privatlivspolitikken</a>.</p></li>
+          <li><h3>Ingen påstand om revision</h3><p>NOVER er endnu ikke gennemgået af en uafhængig sikkerhedsrevision. Det skriver vi her, indtil det er sket.</p></li>
+          <li><h3>Ingen anonymitet</h3><p>En VPN skjuler din trafik for dit netværk og din internetudbyder. Hjemmesider kan stadig genkende dig på cookies og logins.</p></li>
+          <li><h3>Ingen opfundne tal</h3><p>Vi viser kun servere, der findes, og kun den hastighed, din egen forbindelse faktisk har.</p></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+<!--include _footer.html-->
+</body>
+</html>

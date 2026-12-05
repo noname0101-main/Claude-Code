@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Platform-neutral core of the NOVER Windows app: IPC client for noverd,
+    JSON models, view models, presentation logic and localisation.
+    No Windows dependencies, so everything here builds and is tested on any OS.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Nover.Core</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UI strings. Parsed at runtime by ReswLocalizer (see Localization/Localizer.cs). -->
+    <EmbeddedResource Include="Localization\Strings\en-US\Resources.resw" LogicalName="Nover.Strings.en-US.resw" />
+    <EmbeddedResource Include="Localization\Strings\da-DK\Resources.resw" LogicalName="Nover.Strings.da-DK.resw" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nover.Core.Tests" />
+  </ItemGroup>
+
+</Project>

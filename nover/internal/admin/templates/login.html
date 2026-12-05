@@ -1,0 +1,13 @@
+{{define "content"}}
+<div class="card login">
+  <img src="/admin/static/logo.svg" alt="NOVER" width="140" height="28">
+  <h1>Administration</h1>
+  <p class="muted">Sign in with an administrator account.</p>
+  {{with .Data.Error}}<div class="banner err" role="alert">{{.}}</div>{{end}}
+  <form method="post" action="/admin/login" class="stack">
+    <label>E-mail<input type="email" name="email" value="{{.Data.Email}}" autocomplete="username" required autofocus></label>
+    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn primary">Sign in</button>
+  </form>
+</div>
+{{end}}

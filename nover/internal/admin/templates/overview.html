@@ -1,0 +1,40 @@
+{{define "content"}}
+<header class="head"><h1>Overview</h1></header>
+{{$o := .Data.O}}
+<section class="tiles">
+  <div class="tile"><p class="overline">Users</p><p class="big">{{$o.Users}}</p><p class="muted small">{{$o.UsersLast7d}} new in 7 days</p></div>
+  <div class="tile"><p class="overline">Active subscriptions</p><p class="big">{{$o.ActiveSubscriptions}}</p></div>
+  <div class="tile"><p class="overline">Devices</p><p class="big">{{$o.Devices}}</p></div>
+  <div class="tile"><p class="overline">Servers online</p><p class="big">{{$o.ServersOnline}}<span class="muted"> / {{$o.Servers}}</span></p></div>
+  <div class="tile"><p class="overline">Connected devices</p><p class="big">{{$o.ConnectedPeers}}</p><p class="muted small">from node heartbeats</p></div>
+</section>
+{{if .Data.FreeAccess}}
+<div class="banner warn">Free access is on (<code>NOVER_FREE_ACCESS=true</code>): every enabled account without an active subscription can connect, on the plan "NOVER Gratis" with the default device limit. Such accounts show no subscription here. To stop it, set <code>NOVER_FREE_ACCESS=false</code> and restart the API; nodes drop those devices within one sync.</div>
+{{end}}
+{{if eq $o.ServersOnline 0}}
+<div class="banner warn">No server is online. Apps can sign in but cannot connect until a node with a valid node token sends heartbeats. See docs/DEPLOYMENT.md.</div>
+{{end}}
+<section class="card">
+  <div class="card-head"><h2>Servers</h2><a class="btn ghost small" href="/admin/servers">Manage</a></div>
+  {{if .Data.Servers}}
+  <table>
+    <thead><tr><th>ID</th><th>Location</th><th>Status</th><th class="num">Load</th><th class="num">Connected</th><th>Last heartbeat</th></tr></thead>
+    <tbody>
+    {{range .Data.Servers}}
+      <tr><td><a href="/admin/servers/{{.ID}}">{{.ID}}</a></td><td>{{.City}}, {{.Country}}</td>
+      <td><span class="pill {{status .}}">{{status .}}</span></td><td class="num">{{num .Load}}</td><td class="num">{{num .ConnectedPeers}}</td><td class="muted">{{ago .LastHeartbeat}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="muted">No servers yet. <a href="/admin/servers/new">Add the first server</a>.</p>{{end}}
+</section>
+<section class="card">
+  <div class="card-head"><h2>System</h2></div>
+  <dl class="kv">
+    <dt>Mail transport</dt><dd>{{.Data.Mail}}{{if eq .Data.Mail "none"}} <span class="pill warn">codes cannot be delivered</span>{{end}}</dd>
+    <dt>Database schema</dt><dd>version {{.Data.Schema}}</dd>
+    <dt>Free access</dt><dd>{{if .Data.FreeAccess}}<span class="pill warn">on</span> every account can connect{{else}}off{{end}}</dd>
+    <dt>Payments</dt><dd>Not integrated. Subscriptions are granted here or by the sign-up trial.</dd>
+  </dl>
+</section>
+{{end}}

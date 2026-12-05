@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spørgsmål og svar – NOVER</title>
+  <meta name="description" content="Svar på de oftest stillede spørgsmål om NOVER: kryptering, kill switch, servere, priser og hvad vi gemmer.">
+  <meta name="theme-color" content="#080808">
+  <link rel="canonical" href="https://{{DOMAIN}}/faq">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/site.js" defer></script>
+</head>
+<body data-page="faq" data-api="{{API}}">
+  <a class="skip" href="#indhold">Gå til indhold</a>
+<!--include _header.html-->
+
+  <main id="indhold">
+    <section class="page-head">
+      <div class="wrap">
+        <h1>Spørgsmål og svar.</h1>
+        <p class="lead">Kort og ærligt, også når svaret er »ikke endnu«.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap faq">
+        <details>
+          <summary>Hvad er NOVER?</summary>
+          <div class="answer">
+            <p>En VPN til Windows og Android. Den sender al din internettrafik krypteret til en NOVER-server, som sender den videre ud på internettet. Dit netværk og din internetudbyder kan se, at du bruger NOVER, men ikke hvad du laver.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Hvad betyder »Beskyttet« i appen?</summary>
+          <div class="answer">
+            <p>At to ting er sket: Tunnelen til den valgte server er oprettet, og en kontrol sendt gennem tunnelen er nået frem fra netop den server. Først da står der »Beskyttet«.</p>
+            <p>Fejler kontrollen tre gange, lukker appen tunnelen og viser en fejl. Kontrollen gentages efter hver genforbindelse.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Hvad koster NOVER?</summary>
+          <div class="answer">
+            <p data-access="free" hidden>Ingenting lige nu. Mens NOVER er under udvikling, kan alle med en konto forbinde gratis. Der kan ikke købes abonnement endnu. Når betaling åbner, står priserne på forsiden.</p>
+            <p data-access="closed">NOVER er under udvikling, og der kan ikke købes abonnement endnu. Når betaling åbner, står priserne på forsiden.<!--if contact--> Vil du bruge NOVER indtil da, så skriv til <a href="mailto:{{CONTACT}}?subject=Adgang%20til%20NOVER">{{CONTACT}}</a>, så giver vi dig adgang.<!--end contact--></p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Hvilke enheder virker NOVER på?</summary>
+          <div class="answer">
+            <p>Windows 10 (version 1809 eller nyere) og Windows 11, samt Android 8.0 eller nyere på telefoner og tablets. Der er ingen app til iPhone, iPad, Mac eller Linux endnu. Du kan bruge den samme konto på flere enheder.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Hvor står serverne?</summary>
+          <div class="answer">
+            <p>Se <a href="/#servere">serverlisten på forsiden</a>. Den kommer direkte fra NOVER's system og viser de servere, der findes lige nu, og om de er online. Vi viser aldrig servere, der ikke findes.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Gemmer I, hvad jeg laver på nettet?</summary>
+          <div class="answer">
+            <p>Nej. NOVER gemmer ikke, hvilke sider du besøger, dine DNS-opslag, hvornår eller hvor længe du er forbundet, hvor meget data du bruger, eller din IP-adresse.</p>
+            <p>Vi gemmer din konto, dine enheders offentlige nøgler og dit abonnement. Hele listen står i <a href="/privatliv">privatlivspolitikken</a>.</p>
+            <p>Vi skriver alligevel ikke »no-logs«. Det ville kræve, at en uafhængig part havde gennemgået hele opsætningen, inklusive hostingudbydere og styresystemer, og det er ikke sket endnu.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Er NOVER blevet sikkerhedsrevideret?</summary>
+          <div class="answer">
+            <p>Nej, ikke endnu. Byggestenene er velkendte og grundigt undersøgte, men selve programmet er nyt og er ikke gennemgået af en uafhængig revision. Vi skriver det her, når det er sket.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Bygger NOVER på WireGuard eller OpenVPN?</summary>
+          <div class="answer">
+            <p>Nej. NOVER bruger sin egen protokol, bygget på Noise-protokolrammen (mønstret IK) med X25519, ChaCha20-Poly1305 og BLAKE2s. Hver pakke er krypteret og godkendt, nøglerne skiftes hvert andet minut, og gamle nøgler slettes.</p>
+            <p>Serveren svarer ikke på noget fra afsendere, der ikke kender dens offentlige nøgle, og trafikken har ingen faste kendetegn.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Hvad er en kill switch, og har NOVER en?</summary>
+          <div class="answer">
+            <p>En kill switch stopper al trafik uden om VPN'en, hvis forbindelsen falder, så intet slipper ukrypteret ud.</p>
+            <ul>
+              <li><strong>Windows:</strong> Appen har en indbygget kill switch, der bruger Windows Firewall. Den slår også DNS uden om tunnelen fra.</li>
+              <li><strong>Android:</strong> Android selv håndhæver det. Appen viser dig, hvordan du slår »Altid aktiveret VPN« og »Bloker forbindelser uden VPN« til for NOVER.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>Hvor hurtig er NOVER?</summary>
+          <div class="answer">
+            <p>Det afhænger af din egen forbindelse, afstanden til serveren, og hvor travlt serveren har. Appen viser den faktiske hastighed, mens du er forbundet. Vi lover ingen bestemte tal.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Gør NOVER mig anonym?</summary>
+          <div class="answer">
+            <p>Nej. En VPN skjuler din trafik for dit netværk og din internetudbyder, og de sider, du besøger, ser NOVER-serverens adresse i stedet for din. Men sider kan stadig genkende dig på cookies, logins og din browsers kendetegn.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Virker NOVER i lande med censur?</summary>
+          <div class="answer">
+            <p>Det kan vi ikke love. NOVER's trafik har ingen faste kendetegn, men en censor, der blokerer ukendt UDP-trafik eller kender serverens nøgle, kan stadig blokere den.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Hvordan sletter jeg min konto?</summary>
+          <div class="answer">
+            <p>I Android-appen under <strong>Konto</strong> → <strong>Slet konto</strong>. Kontoen, dine enheder og dit abonnement slettes med det samme.<!--if contact--> Bruger du kun Windows, så skriv til <a href="mailto:{{CONTACT}}">{{CONTACT}}</a> fra den e-mail, kontoen er oprettet med.<!--end contact--></p>
+          </div>
+        </details>
+
+<!--if contact-->
+        <details>
+          <summary>Hvordan kontakter jeg jer?</summary>
+          <div class="answer">
+            <p>Skriv til <a href="mailto:{{CONTACT}}">{{CONTACT}}</a>. Send aldrig din adgangskode, heller ikke til os.</p>
+          </div>
+        </details>
+<!--end contact-->
+      </div>
+    </section>
+  </main>
+
+<!--include _footer.html-->
+</body>
+</html>

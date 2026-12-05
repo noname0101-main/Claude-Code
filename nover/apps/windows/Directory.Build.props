@@ -1,0 +1,14 @@
+<Project>
+  <!-- Shared settings for every NOVER Windows project. -->
+  <PropertyGroup>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <Version>0.1.0</Version>
+    <Company>NOVER</Company>
+    <Product>NOVER</Product>
+    <Copyright>NOVER</Copyright>
+    <NeutralLanguage>en-US</NeutralLanguage>
+  </PropertyGroup>
+</Project>

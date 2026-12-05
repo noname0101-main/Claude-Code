@@ -1,0 +1,17 @@
+{{define "content"}}
+<header class="head"><h1>Servers</h1><a class="btn primary small" href="/admin/servers/new">Add server</a></header>
+<section class="card flush">
+<table>
+  <thead><tr><th>ID</th><th>Location</th><th>Endpoint</th><th>Status</th><th class="num">Load</th><th class="num">Peers</th><th class="num">Connected</th><th class="num">Traffic rx / tx</th><th>Uptime</th><th>Version</th><th>Heartbeat</th></tr></thead>
+  <tbody>
+  {{range .Data.Servers}}
+  <tr><td><a href="/admin/servers/{{.ID}}">{{.ID}}</a></td><td>{{.City}}, {{.CountryCode}}</td><td class="mono small nowrap">{{.Endpoint}}</td>
+    <td>{{if eq .AdminStatus "disabled"}}<span class="pill err">disabled</span>{{else}}<span class="pill {{status .}}">{{status .}}</span>{{end}}</td>
+    <td class="num">{{num .Load}}</td><td class="num">{{num .Peers}}</td><td class="num">{{num .ConnectedPeers}}</td>
+    <td class="num small">{{bytes .RxBytes}} / {{bytes .TxBytes}}</td><td class="muted">{{uptime .UptimeS}}</td><td class="muted small">{{deref .NodeVersion}}</td><td class="muted">{{ago .LastHeartbeat}}</td></tr>
+  {{else}}<tr><td colspan="11" class="muted">No servers yet.</td></tr>{{end}}
+  </tbody>
+</table>
+</section>
+<p class="muted small">Numbers are aggregates reported by each node. Nodes never report per-device data.</p>
+{{end}}

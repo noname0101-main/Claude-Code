@@ -1,0 +1,371 @@
+name: NOVER
+
+on:
+  push:
+    branches: [main]
+    paths: ["nover/**", ".github/workflows/nover.yml"]
+  pull_request:
+    paths: ["nover/**", ".github/workflows/nover.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: nover-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: nover
+
+env:
+  # The API that the downloadable app builds are made for: the Windows
+  # installer (artifact nover-windows-installer) and the Android APK
+  # (artifact nover-android-test-apk). Empty: those builds are skipped.
+  NOVER_RELEASE_API_BASE: https://api.novervpn.dk
+  # Website linked from the Android app's Help page (privacy policy, FAQ).
+  NOVER_RELEASE_WEBSITE: https://novervpn.dk
+
+jobs:
+  go:
+    name: Go (lint, unit and integration tests)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nover
+          POSTGRES_PASSWORD: nover-dev
+          POSTGRES_DB: nover_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nover" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: go vet (linux, windows, darwin)
+        run: |
+          go vet ./...
+          GOOS=windows go vet ./...
+          GOOS=darwin go vet ./...
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - name: tests (race detector, real PostgreSQL)
+        env:
+          NOVER_TEST_DATABASE_URL: postgres://nover:nover-dev@127.0.0.1:5432/nover_test
+        run: go test -race -count=1 ./...
+
+  vulncheck:
+    name: Dependency audit (govulncheck)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  e2e:
+    name: End-to-end (network namespaces)
+    runs-on: ubuntu-24.04
+    needs: go
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nover
+          POSTGRES_PASSWORD: nover-dev
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nover" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - name: tools
+        run: sudo apt-get update && sudo apt-get install -y nftables iperf3 postgresql-client jq
+      - name: build once as the runner user
+        run: go build ./...
+      - name: tunnel, kill switch and cleanup (scripts/netns-test.sh)
+        run: sudo env "PATH=$PATH" "GOCACHE=$(go env GOCACHE)" "GOMODCACHE=$(go env GOMODCACHE)" ./scripts/netns-test.sh
+      - name: managed stack (scripts/e2e-managed.sh)
+        run: sudo env "PATH=$PATH" "GOCACHE=$(go env GOCACHE)" "GOMODCACHE=$(go env GOMODCACHE)" ./scripts/e2e-managed.sh
+
+  binaries:
+    name: Binaries
+    runs-on: ubuntu-24.04
+    needs: go
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - run: ./scripts/build.sh
+      - name: Website renders (web/render.py)
+        run: |
+          mkdir -p "$RUNNER_TEMP/dl"
+          head -c 1000 /dev/urandom >"$RUNNER_TEMP/dl/NOVER-Setup-0.0.0-x64.exe"
+          python3 -I web/render.py --out "$RUNNER_TEMP/site" --domain example.com \
+            --api https://api.example.com --contact kontakt@example.com --owner "Test Owner" \
+            --downloads "$RUNNER_TEMP/dl"
+          python3 -I web/render.py --out "$RUNNER_TEMP/site-min" --domain example.com --api https://api.example.com
+          bash -n deploy/setup-web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nover-binaries
+          path: nover/dist/
+          if-no-files-found: error
+
+  android:
+    name: Android app (engine, build, unit tests, lint)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      # Caches Gradle dependencies, so runs do not hit Maven Central each time
+      # (it answers 429 to busy runners). By default the cache is only written
+      # on the default branch, which does not run this workflow, so every run
+      # downloaded everything again: write it from this workflow's runs too.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Android NDK and gomobile
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+      - name: Go engine (gomobile AAR)
+        run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" apps/android/scripts/build-engine.sh
+      - name: Build, unit tests, lint
+        working-directory: nover/apps/android
+        # Maven Central sometimes answers 429 (Too Many Requests) to shared
+        # runners. Only that is retried, after a pause; any other failure
+        # fails the step at once.
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug testDebugUnitTest lintDebug 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+              exit 0
+            fi
+            if ! grep -q 'Received status code 429' "$RUNNER_TEMP/gradle.log" || [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            echo "::warning::Maven Central rate limit (429); retrying in $((attempt * 60)) s"
+            sleep $((attempt * 60))
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nover-android-debug
+          path: nover/apps/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      # A debug-signed APK for NOVER_RELEASE_API_BASE, offered on the website.
+      # A store release needs the publisher's own signing key, which CI does
+      # not have. The runner's debug key differs per run, so a newer APK only
+      # installs after the older one is removed.
+      - name: APK for the production API
+        if: env.NOVER_RELEASE_API_BASE != ''
+        working-directory: nover/apps/android
+        env:
+          # Optional repository variable; without it the Help page shows no e-mail.
+          NOVER_SUPPORT_EMAIL: ${{ vars.NOVER_SUPPORT_EMAIL }}
+        run: |
+          ./gradlew assembleDebug -Pnover.apiBaseUrl="$NOVER_RELEASE_API_BASE" -Pnover.websiteUrl="$NOVER_RELEASE_WEBSITE"
+          version=$(sed -n 's/^ *versionName = "\([0-9A-Za-z.-]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          test -n "$version"
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/NOVER-Android-$version.apk"
+      - if: env.NOVER_RELEASE_API_BASE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: nover-android-test-apk
+          path: ${{ runner.temp }}/apk/NOVER-Android-*.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows (Go tests, noverd, app build and tests)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: nover/go.mod
+          cache-dependency-path: nover/go.sum
+      # The runner image has PostgreSQL installed but stopped (user postgres,
+      # password "root"); with it the API, store and noverd tests run on
+      # Windows too, including noverd's state file and DPAPI sealing.
+      - name: PostgreSQL (preinstalled on the runner)
+        shell: pwsh
+        run: |
+          $svc = Get-Service -Name 'postgresql*' | Select-Object -First 1
+          Set-Service -Name $svc.Name -StartupType Manual
+          Start-Service -Name $svc.Name
+          & "$env:PGBIN\pg_isready.exe" -h 127.0.0.1 -p 5432 -t 30
+          "NOVER_TEST_DATABASE_URL=postgres://$($env:PGUSER):$($env:PGPASSWORD)@127.0.0.1:5432/postgres" >> $env:GITHUB_ENV
+      - name: Go tests on Windows
+        shell: pwsh
+        run: go test -count=1 ./...
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      # Restore, Release build, Nover.Core tests, self-contained publish of the
+      # WinUI app, and noverd.exe. The installer needs wintun.dll and Inno
+      # Setup, so it is not built here.
+      - name: Windows app (apps/windows/build.ps1)
+        shell: pwsh
+        run: ./apps/windows/build.ps1 -BuildService
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nover-windows-x64
+          path: nover/apps/windows/out/
+          if-no-files-found: error
+      # Pictures of the main screens for review: a separate screenshot build
+      # (-p:NoverScreenshots=true) runs the real window against an in-memory
+      # fake noverd with test data. It is not the shipped app.
+      - name: Screenshots of the Windows app (test data)
+        continue-on-error: true
+        shell: pwsh
+        working-directory: nover/apps/windows
+        run: |
+          # The runner's screen is 1024x768, too small for the wide-window
+          # pictures; the screenshot build skips them if this does not work.
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "display resolution unchanged: $_" }
+          $build = Join-Path $env:RUNNER_TEMP 'nover-screenshot-build'
+          dotnet build src/Nover.App/Nover.App.csproj -c Release -p:Platform=x64 -p:NoverScreenshots=true -o $build
+          if ($LASTEXITCODE -ne 0) { throw 'screenshot build failed' }
+          # Exit code 2: all screens saved, but the layout check found
+          # elements cut off at the window edge (listed in screenshots.log).
+          # The pictures are still published below; the step fails at the end.
+          $failures = @()
+          foreach ($lang in 'en', 'da') {
+            $dir = Join-Path (Get-Location) "screenshots-out/$lang"
+            $p = Start-Process -FilePath (Join-Path $build 'Nover.exe') -ArgumentList '--screenshots', $dir, '--screenshot-language', $lang -PassThru
+            $null = $p.Handle  # without this, ExitCode stays empty after the process ends
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); $failures += "timeout ($lang)" }
+            elseif ($p.ExitCode -ne 0) { $failures += "exit code $($p.ExitCode) ($lang)" }
+            Get-Content "$dir/screenshots.log" -ErrorAction SilentlyContinue
+          }
+          Get-ChildItem -Recurse screenshots-out
+          # Also in the log (base64 zip between markers), for reviewers whose
+          # network cannot reach the artifact storage.
+          $zip = Join-Path $env:RUNNER_TEMP 'nover-windows-screenshots.zip'
+          Compress-Archive -Path screenshots-out/* -DestinationPath $zip -Force
+          Write-Host '::group::Screenshots (base64 zip)'
+          Write-Host 'NOVER-SCREENSHOTS-BEGIN'
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes($zip), 'InsertLineBreaks') -split "`r?`n" | ForEach-Object { Write-Host $_ }
+          Write-Host 'NOVER-SCREENSHOTS-END'
+          Write-Host '::endgroup::'
+          if ($failures.Count -gt 0) { throw ($failures -join '; ') }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nover-windows-screenshots
+          path: nover/apps/windows/screenshots-out/
+          if-no-files-found: warn
+      # The installer for NOVER_RELEASE_API_BASE. wintun.dll comes from the
+      # official Wintun release: the zip's SHA256 is pinned, and the DLL must
+      # carry a valid Authenticode signature from WireGuard LLC.
+      - name: Wintun (official release, verified)
+        if: env.NOVER_RELEASE_API_BASE != ''
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'wintun-0.14.1.zip'
+          Invoke-WebRequest -Uri 'https://www.wintun.net/builds/wintun-0.14.1.zip' -OutFile $zip
+          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          $dir = Join-Path $env:RUNNER_TEMP 'wintun'
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+          $dll = Join-Path $dir 'wintun\bin\amd64\wintun.dll'
+          $sig = Get-AuthenticodeSignature -FilePath $dll
+          Write-Host "wintun-0.14.1.zip SHA256 $hash"
+          Write-Host "wintun.dll signature: $($sig.Status), $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=WireGuard LLC') {
+            throw 'wintun.dll does not carry a valid signature from WireGuard LLC.'
+          }
+          if ($hash -ne '07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51') {
+            throw "wintun-0.14.1.zip has an unexpected SHA256 ($hash)."
+          }
+          New-Item -ItemType Directory -Force -Path apps/windows/out/service | Out-Null
+          Copy-Item -Path $dll -Destination apps/windows/out/service/wintun.dll -Force
+      - name: Installer for the production API
+        if: env.NOVER_RELEASE_API_BASE != ''
+        shell: pwsh
+        run: |
+          $candidates = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not ($candidates | Where-Object { Test-Path $_ })) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not be installed.' }
+          }
+          ./apps/windows/build.ps1 -BuildService -Installer -SkipTests -ApiBase $env:NOVER_RELEASE_API_BASE
+      - if: env.NOVER_RELEASE_API_BASE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: nover-windows-installer
+          path: nover/apps/windows/out/installer/*.exe
+          if-no-files-found: error
+
+  # The newest app builds as files anyone can download: the pre-release
+  # "nover-nyeste", replaced on every run once all jobs have passed.
+  # deploy/setup-web.sh fetches them from there for the website's download
+  # page. Runs only for this repository's own branches, never for forks.
+  test-builds:
+    name: App builds (GitHub pre-release)
+    runs-on: ubuntu-24.04
+    needs: [go, vulncheck, e2e, binaries, android, windows]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: nover-nyeste
+      COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - if: env.NOVER_RELEASE_API_BASE != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: nover-windows-installer
+          path: ${{ runner.temp }}/builds
+      - if: env.NOVER_RELEASE_API_BASE != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: nover-android-test-apk
+          path: ${{ runner.temp }}/builds
+      - name: Replace the pre-release
+        if: env.NOVER_RELEASE_API_BASE != ''
+        working-directory: ${{ runner.temp }}/builds
+        run: |
+          set -euo pipefail
+          sha256sum -- NOVER-Setup-*.exe NOVER-Android-*.apk >SHA256SUMS
+          cat SHA256SUMS
+          cat >notes.md <<NOTES
+          De nyeste udgaver af NOVER-appsene, bygget af CI fra ${COMMIT:0:7}, når alle test er bestået. De erstattes ved hver ny build.
+
+          - **$(ls NOVER-Setup-*.exe)**: Windows 10 (1809 eller nyere) og Windows 11, 64-bit. Ikke kodesigneret, så Windows viser en advarsel.
+          - **$(ls NOVER-Android-*.apk)**: Android 8.0 eller nyere. Indtil appen kommer i Google Play, er hver udgave signeret med sin egen nøgle, så afinstallér en ældre udgave først.
+          - **SHA256SUMS**: filernes fingeraftryk.
+
+          Begge bruger $NOVER_RELEASE_API_BASE. NOVER er under udvikling og er ikke sikkerhedsrevideret.
+          NOTES
+          gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$TAG" 2>/dev/null || true
+          gh release create "$TAG" --prerelease --target "$COMMIT" --title "NOVER (under udvikling)" \
+            --notes-file notes.md -- NOVER-Setup-*.exe NOVER-Android-*.apk SHA256SUMS
+          echo "https://github.com/$GH_REPO/releases/tag/$TAG"

@@ -1,0 +1,11 @@
+{{define "content"}}
+<header class="head"><h1>Node token for {{.Data.ID}}</h1></header>
+<section class="card">
+  <p>{{if .Data.Rotated}}A new token was issued. The previous one no longer works.{{else}}The server was added.{{end}}
+  Copy the token now: it is shown only once and stored only as a hash.</p>
+  <pre class="token mono">{{.Data.Token}}</pre>
+  <p class="muted">On the node, put it in <span class="mono">/etc/nover/node-token</span> (mode 0600, owner root) and set
+  <span class="mono">api_url</span> and <span class="mono">node_token_file</span> in the server configuration. See docs/DEPLOYMENT.md.</p>
+  <a class="btn primary small" href="/admin/servers/{{.Data.ID}}">Done</a>
+</section>
+{{end}}
