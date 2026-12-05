@@ -27,7 +27,8 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request, a *actx) {
 		return
 	}
 	schema, _ := h.st.SchemaVersion(r.Context())
-	h.render(w, r, "overview", a, map[string]any{"O": o, "Servers": servers, "Mail": h.cfg.MailKind, "Schema": schema})
+	h.render(w, r, "overview", a, map[string]any{"O": o, "Servers": servers, "Mail": h.cfg.MailKind, "Schema": schema,
+		"FreeAccess": h.cfg.FreeAccess})
 }
 
 func (h *Handler) users(w http.ResponseWriter, r *http.Request, a *actx) {

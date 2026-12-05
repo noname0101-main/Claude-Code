@@ -33,6 +33,7 @@ the user typed in explicitly in a developer setting).
 | `POST /v1/auth/password-reset/request` | `{"email"}` | `202` always (no account enumeration). Sends a code by e-mail if the account exists. |
 | `POST /v1/auth/password-reset/confirm` | `{"email","code","new_password"}` | `204`. Signs out every session of the account. |
 | `GET /v1/connection/check` | | `200 {"ip":"203.0.113.9","nover":true,"server_id":"dk-cph-1"}`: the address the request came from and whether it is a NOVER exit address. No authentication, nothing stored. |
+| `GET /v1/public/info` | | `200 {"registration","free_access"}`: whether sign-up is open, and whether accounts without a subscription can connect for free (`NOVER_FREE_ACCESS`; always `false` while sign-up is closed). The website shows its price and sign-up text from this. Any origin may read it; cached for 60 s. |
 | `GET /v1/public/servers` | | `200 {"servers":[{"id","country_code","country","city","status","latitude","longitude"}],"updated_at"}`: the servers that are not disabled, for a website. `status` is `online`, `offline` or `maintenance`; `latitude`/`longitude` are `null` when not entered. No endpoint, key or load. Any origin may read it (`Access-Control-Allow-Origin: *`); the answer is rebuilt at most every 15 s. |
 
 `client_name` is a short label such as `"Windows app"` or `"Pixel 8"`

@@ -550,6 +550,69 @@ func TestRecommend(t *testing.T) {
 	}
 }
 
+func TestFreeAccess(t *testing.T) {
+	h := newHarness(t, func(c *Config) { c.FreeAccess, c.TrialDays = true, 0 })
+	ctx := context.Background()
+	nodeTok := addServer(t, h.st, "dk-cph-1", "DK", "198.51.100.1", true, 0)
+
+	r := h.do("GET", "/v1/public/info", "", nil)
+	h.want(r, 200, "")
+	if r.body["free_access"] != true || r.body["registration"] != true ||
+		r.header.Get("Access-Control-Allow-Origin") != "*" || r.header.Get("Cache-Control") != "public, max-age=60" {
+		t.Fatal(r.raw, r.header)
+	}
+
+	// A new account has the free plan and can connect at once.
+	uid, tok := h.register("kim@example.com", "kim password!")
+	acc := h.do("GET", "/v1/account", tok, nil)
+	sub := acc.body["subscription"].(map[string]any)
+	if sub["status"] != "active" || sub["plan"].(map[string]any)["id"] != FreePlanID ||
+		sub["plan"].(map[string]any)["name"] != FreePlanName || sub["current_period_end"] != nil ||
+		acc.body["limits"].(map[string]any)["max_devices"] != 5.0 {
+		t.Fatal(acc.raw)
+	}
+	if s, _ := h.st.SubscriptionFor(ctx, uid); s != nil {
+		t.Fatal("free access wrote a subscription:", s)
+	}
+	key := pubKey(t)
+	dev := h.do("POST", "/v1/devices", tok, map[string]string{"name": "K", "platform": "android", "public_key": key})
+	h.want(dev, 201, "")
+	devID := dev.body["id"].(string)
+	h.want(h.do("GET", "/v1/devices/"+devID+"/config?server_id=dk-cph-1", tok, nil), 200, "")
+	peers := h.do("GET", "/v1/node/peers", nodeTok, nil)
+	if n := len(peers.body["peers"].([]any)); n != 1 || !strings.Contains(peers.header.Get("ETag"), "-free") {
+		t.Fatal(n, peers.header.Get("ETag"))
+	}
+
+	// A canceled subscription falls back to the free plan; an active one wins.
+	h.st.SetSubscription(ctx, uid, "standard", "canceled", nil, "manual", "")
+	h.want(h.do("GET", "/v1/devices/"+devID+"/config?server_id=dk-cph-1", tok, nil), 200, "")
+	h.st.SetSubscription(ctx, uid, "standard", "active", nil, "manual", "")
+	if p := h.do("GET", "/v1/account", tok, nil).body["subscription"].(map[string]any)["plan"].(map[string]any); p["id"] != "standard" {
+		t.Fatal(p)
+	}
+	h.st.SetSubscription(ctx, uid, "standard", "canceled", nil, "manual", "")
+
+	// The same database with free access off: no access, and the node's
+	// ETag changes so it fetches the smaller set.
+	off := New(Config{Environment: "development", PublicURL: "https://api.nover.test/", AllowRegistration: true,
+		DefaultDNS: []string{"10.64.0.1"}}, h.st)
+	hs := httptest.NewServer(off.Handler())
+	t.Cleanup(func() {
+		hs.Close()
+		off.Close()
+	})
+	h2 := &harness{t, h.st, off, hs, h.mail}
+	h2.want(h2.do("GET", "/v1/devices/"+devID+"/config?server_id=dk-cph-1", tok, nil), 403, "no_subscription")
+	if r := h2.do("GET", "/v1/public/info", "", nil); r.body["free_access"] != false {
+		t.Fatal(r.raw)
+	}
+	r = h2.do("GET", "/v1/node/peers", nodeTok, nil, "If-None-Match", peers.header.Get("ETag"))
+	if r.status != 200 || len(r.body["peers"].([]any)) != 0 {
+		t.Fatal(r.status, r.raw)
+	}
+}
+
 func TestNodeAPI(t *testing.T) {
 	h := newHarness(t, nil)
 	nodeTok := addServer(t, h.st, "dk-cph-1", "DK", "198.51.100.1", false, 0)

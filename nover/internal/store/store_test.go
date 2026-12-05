@@ -148,15 +148,18 @@ func TestDevicesAndPeerSet(t *testing.T) {
 	if v1 == v0 {
 		t.Fatal("peer set version unchanged after adding devices")
 	}
-	// No subscription: no peers.
-	if _, peers, _ := st.PeerSet(ctx, false); len(peers) != 0 {
+	// No subscription: no peers, unless free access is on.
+	if _, peers, _ := st.PeerSet(ctx, false, false); len(peers) != 0 {
 		t.Fatalf("%d peers without subscription", len(peers))
+	}
+	if _, peers, _ := st.PeerSet(ctx, false, true); len(peers) != 3 {
+		t.Fatalf("%d peers with free access", len(peers))
 	}
 	end := time.Now().Add(time.Hour)
 	if err := st.SetSubscription(ctx, u.ID, "standard", "active", &end, "manual", ""); err != nil {
 		t.Fatal(err)
 	}
-	v2, peers, _ := st.PeerSet(ctx, false)
+	v2, peers, _ := st.PeerSet(ctx, false, false)
 	if len(peers) != 3 || v2 == v1 {
 		t.Fatalf("%d peers, version %s -> %s", len(peers), v1, v2)
 	}
@@ -167,7 +170,7 @@ func TestDevicesAndPeerSet(t *testing.T) {
 	// Expiry removes the peers and changes the version without any write.
 	past := time.Now().Add(-time.Second)
 	st.SetSubscription(ctx, u.ID, "standard", "active", &past, "manual", "")
-	v3, peers, _ := st.PeerSet(ctx, false)
+	v3, peers, _ := st.PeerSet(ctx, false, false)
 	if len(peers) != 0 || v3 == v2 {
 		t.Fatal("expired subscription still has peers")
 	}
@@ -175,10 +178,13 @@ func TestDevicesAndPeerSet(t *testing.T) {
 		t.Fatalf("status %q", sub.Status)
 	}
 	st.SetSubscription(ctx, u.ID, "standard", "active", nil, "manual", "")
-	// Disabled accounts lose their peers.
+	// Disabled accounts lose their peers, also with free access.
 	st.SetDisabled(ctx, u.ID, true)
-	if _, peers, _ := st.PeerSet(ctx, false); len(peers) != 0 {
+	if _, peers, _ := st.PeerSet(ctx, false, false); len(peers) != 0 {
 		t.Fatal("disabled account has peers")
+	}
+	if _, peers, _ := st.PeerSet(ctx, false, true); len(peers) != 0 {
+		t.Fatal("disabled account has peers with free access")
 	}
 	st.SetDisabled(ctx, u.ID, false)
 	if err := st.DeleteDevice(ctx, "00000000-0000-0000-0000-000000000000", devs[0].ID); !errors.Is(err, store.ErrNotFound) {
@@ -187,15 +193,18 @@ func TestDevicesAndPeerSet(t *testing.T) {
 	if err := st.DeleteDevice(ctx, u.ID, devs[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, peers, _ := st.PeerSet(ctx, false); len(peers) != 2 {
+	if _, peers, _ := st.PeerSet(ctx, false, false); len(peers) != 2 {
 		t.Fatalf("%d peers after delete", len(peers))
 	}
 	// With verification required, unverified accounts have no peers.
-	if _, peers, _ := st.PeerSet(ctx, true); len(peers) != 0 {
+	if _, peers, _ := st.PeerSet(ctx, true, false); len(peers) != 0 {
 		t.Fatal("unverified account has peers")
 	}
+	if _, peers, _ := st.PeerSet(ctx, true, true); len(peers) != 0 {
+		t.Fatal("unverified account has peers with free access")
+	}
 	st.SetEmailVerified(ctx, u.ID)
-	if _, peers, _ := st.PeerSet(ctx, true); len(peers) != 2 {
+	if _, peers, _ := st.PeerSet(ctx, true, false); len(peers) != 2 {
 		t.Fatal("verified account lost its peers")
 	}
 }

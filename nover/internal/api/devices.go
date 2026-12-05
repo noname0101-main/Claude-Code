@@ -88,7 +88,7 @@ func (s *Server) createDevice(w http.ResponseWriter, r *http.Request, a *authCtx
 		s.rateLimited(w, wait)
 		return
 	}
-	sub, err := s.st.SubscriptionFor(r.Context(), a.user.ID)
+	sub, err := s.subscriptionFor(r.Context(), a.user.ID)
 	if err != nil {
 		s.internal(w, r, err)
 		return
@@ -201,7 +201,7 @@ func (s *Server) deviceConfig(w http.ResponseWriter, r *http.Request, a *authCtx
 		s.internal(w, r, err)
 		return
 	}
-	sub, err := s.st.SubscriptionFor(r.Context(), a.user.ID)
+	sub, err := s.subscriptionFor(r.Context(), a.user.ID)
 	if err != nil {
 		s.internal(w, r, err)
 		return

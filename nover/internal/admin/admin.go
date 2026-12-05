@@ -46,6 +46,7 @@ type Config struct {
 	Environment  string
 	Version      string
 	MailKind     string // mail transport, shown on the overview
+	FreeAccess   bool   // NOVER_FREE_ACCESS, shown on the overview
 	Pools        store.AddressPools
 	Logger       *slog.Logger
 }

@@ -250,6 +250,9 @@ func serve() error {
 	if cfg.RequireVerifiedEmail, err = envBool("NOVER_REQUIRE_VERIFIED_EMAIL", false); err != nil {
 		return err
 	}
+	if cfg.FreeAccess, err = envBool("NOVER_FREE_ACCESS", false); err != nil {
+		return err
+	}
 	if cfg.TrialDays, err = envInt("NOVER_TRIAL_DAYS", 0); err != nil {
 		return err
 	}
@@ -291,7 +294,7 @@ func serve() error {
 		}}
 		if addr := env("NOVER_ADMIN_LISTEN", "127.0.0.1:8081"); addr != "off" {
 			ah, err := admin.New(admin.Config{SecureCookie: secureCookie, Environment: environment, Version: version,
-				MailKind: cfg.Mailer.Kind(), Pools: cfg.Pools, Logger: log}, st)
+				MailKind: cfg.Mailer.Kind(), FreeAccess: cfg.FreeAccess, Pools: cfg.Pools, Logger: log}, st)
 			if err != nil {
 				return err
 			}

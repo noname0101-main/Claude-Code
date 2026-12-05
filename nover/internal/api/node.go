@@ -46,6 +46,8 @@ func (s *Server) nodePeers(w http.ResponseWriter, r *http.Request, srv *store.Se
 	}
 	if srv.AdminStatus == "disabled" {
 		version = "disabled"
+	} else {
+		version = s.peerSetTag(version)
 	}
 	etag := `"` + version + `"`
 	if inm := r.Header.Get("If-None-Match"); inm != "" && inm == etag {
@@ -56,11 +58,12 @@ func (s *Server) nodePeers(w http.ResponseWriter, r *http.Request, srv *store.Se
 	peers := []nodePeer{}
 	if srv.AdminStatus != "disabled" {
 		var list []store.PeerEntry
-		version, list, err = s.st.PeerSet(r.Context(), s.cfg.RequireVerifiedEmail)
+		version, list, err = s.st.PeerSet(r.Context(), s.cfg.RequireVerifiedEmail, s.cfg.FreeAccess)
 		if err != nil {
 			s.internal(w, r, err)
 			return
 		}
+		version = s.peerSetTag(version)
 		for _, p := range list {
 			a4, a6 := s.cfg.Pools.Addrs(p.IPIndex)
 			peers = append(peers, nodePeer{p.PublicKey, []string{
@@ -69,6 +72,19 @@ func (s *Server) nodePeers(w http.ResponseWriter, r *http.Request, srv *store.Se
 	}
 	w.Header().Set("ETag", `"`+version+`"`)
 	writeJSON(w, http.StatusOK, map[string]any{"version": version, "peers": peers})
+}
+
+// peerSetTag adds the settings that decide who is in the peer set to its
+// version, so that nodes fetch the set again when the API restarts with
+// different settings.
+func (s *Server) peerSetTag(version string) string {
+	if s.cfg.FreeAccess {
+		version += "-free"
+	}
+	if s.cfg.RequireVerifiedEmail {
+		version += "-verified"
+	}
+	return version
 }
 
 func (s *Server) nodeHeartbeat(w http.ResponseWriter, r *http.Request, srv *store.Server) {

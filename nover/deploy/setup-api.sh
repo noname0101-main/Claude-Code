@@ -9,6 +9,11 @@
 # Run it again to update NOVER: it rebuilds from the latest source and
 # restarts the service, and leaves existing settings and data alone.
 #
+# NOVER_FREE_ACCESS=true or false in the environment sets that setting in
+# /etc/nover/api.env (the only setting the script changes in an existing
+# file): with true, every account without a subscription can connect, free.
+#   sudo NOVER_FREE_ACCESS=true bash setup-api.sh api.example.com you@example.com
+#
 # The API must run on its own host, never on a VPN node (see
 # docs/DEPLOYMENT.md). Messages are in Danish, like docs/OVH-VPS.da.md.
 set -euo pipefail
@@ -36,7 +41,12 @@ EOF
 
 API_DOMAIN=${1:-}
 ADMIN_EMAIL=${2:-}
+FREE_ACCESS=${NOVER_FREE_ACCESS:-}
 [ $# -eq 2 ] || usage
+case $FREE_ACCESS in
+'' | true | false) ;;
+*) die "NOVER_FREE_ACCESS skal være true eller false (ikke \"$FREE_ACCESS\")." ;;
+esac
 [[ $API_DOMAIN =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]] ||
 	die "\"$API_DOMAIN\" er ikke et domænenavn (fx api.eksempel.dk)."
 [[ $ADMIN_EMAIL =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] ||
@@ -163,6 +173,8 @@ NOVER_ALLOW_REGISTRATION=true
 # Set to true once mail (below) works.
 NOVER_REQUIRE_VERIFIED_EMAIL=false
 NOVER_TRIAL_DAYS=0
+# true: every account without a subscription can connect, free.
+NOVER_FREE_ACCESS=false
 NOVER_DEFAULT_MAX_DEVICES=5
 NOVER_LOG_LEVEL=info
 
@@ -180,6 +192,18 @@ else
 	grep -qxF "NOVER_PUBLIC_URL=https://$API_DOMAIN" /etc/nover/api.env ||
 		warn "/etc/nover/api.env findes allerede med en anden NOVER_PUBLIC_URL; den er ikke ændret."
 	ok "findes allerede; ikke ændret"
+fi
+if [ -n "$FREE_ACCESS" ]; then
+	if grep -q '^NOVER_FREE_ACCESS=' /etc/nover/api.env; then
+		sed -i "s/^NOVER_FREE_ACCESS=.*/NOVER_FREE_ACCESS=$FREE_ACCESS/" /etc/nover/api.env
+	else
+		printf '\n# true: every account without a subscription can connect, free.\nNOVER_FREE_ACCESS=%s\n' "$FREE_ACCESS" >>/etc/nover/api.env
+	fi
+fi
+if grep -qx 'NOVER_FREE_ACCESS=true' /etc/nover/api.env; then
+	ok "gratis adgang: slået til (alle konti kan forbinde uden abonnement)"
+else
+	ok "gratis adgang: slået fra (adgang kræver et abonnement, fx sudo napi grant)"
 fi
 
 say "API-tjeneste"
@@ -258,5 +282,6 @@ Kommandoer:    sudo napi server list
                sudo napi grant -email bruger@eksempel.dk -days 30
 Dashboard:     kør på din pc:  ssh -L 8081:127.0.0.1:8081 ${SUDO_USER:-ubuntu}@${MYIP:-API_IP}
                og åbn http://localhost:8081/admin/
+Gratis adgang: sudo NOVER_FREE_ACCESS=true bash setup-api.sh $API_DOMAIN $ADMIN_EMAIL  (false slår fra)
 Næste skridt:  kør setup-node.sh på VPN-serveren (se docs/OVH-VPS.da.md).
 EOF

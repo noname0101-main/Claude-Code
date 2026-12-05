@@ -178,3 +178,16 @@ func (s *Server) publicServers(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(c.body)
 }
+
+// publicInfo tells the website what a new user gets: whether sign-up is
+// open, and whether accounts without a subscription get the free plan. It
+// reads only the API's settings, so the site never says more than is true.
+func (s *Server) publicInfo(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Access-Control-Allow-Origin", "*")
+	h.Set("Cache-Control", "public, max-age=60")
+	writeJSON(w, http.StatusOK, map[string]bool{
+		"registration": s.cfg.AllowRegistration,
+		"free_access":  s.cfg.FreeAccess && s.cfg.AllowRegistration,
+	})
+}

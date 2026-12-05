@@ -8,6 +8,9 @@
   <div class="tile"><p class="overline">Servers online</p><p class="big">{{$o.ServersOnline}}<span class="muted"> / {{$o.Servers}}</span></p></div>
   <div class="tile"><p class="overline">Connected devices</p><p class="big">{{$o.ConnectedPeers}}</p><p class="muted small">from node heartbeats</p></div>
 </section>
+{{if .Data.FreeAccess}}
+<div class="banner warn">Free access is on (<code>NOVER_FREE_ACCESS=true</code>): every enabled account without an active subscription can connect, on the plan "NOVER Gratis" with the default device limit. Such accounts show no subscription here. To stop it, set <code>NOVER_FREE_ACCESS=false</code> and restart the API; nodes drop those devices within one sync.</div>
+{{end}}
 {{if eq $o.ServersOnline 0}}
 <div class="banner warn">No server is online. Apps can sign in but cannot connect until a node with a valid node token sends heartbeats. See docs/DEPLOYMENT.md.</div>
 {{end}}
@@ -30,6 +33,7 @@
   <dl class="kv">
     <dt>Mail transport</dt><dd>{{.Data.Mail}}{{if eq .Data.Mail "none"}} <span class="pill warn">codes cannot be delivered</span>{{end}}</dd>
     <dt>Database schema</dt><dd>version {{.Data.Schema}}</dd>
+    <dt>Free access</dt><dd>{{if .Data.FreeAccess}}<span class="pill warn">on</span> every account can connect{{else}}off{{end}}</dd>
     <dt>Payments</dt><dd>Not integrated. Subscriptions are granted here or by the sign-up trial.</dd>
   </dl>
 </section>

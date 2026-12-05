@@ -210,6 +210,13 @@ map coordinates: never its endpoint, public key, load or traffic. The
 response is cached for 15 seconds, so repeated requests do not reach the
 database.
 
+`GET /v1/public/info` is public in the same way and returns only two
+settings: whether sign-up is open and whether free access is on.
+
+With `NOVER_FREE_ACCESS=true`, anyone who signs up can use the VPN servers
+without a subscription. That is the operator's choice; account limits,
+rate limits and disabling an account still apply.
+
 The website (`web/`, served by `deploy/setup-web.sh`) is static. It sets no
 cookies, loads nothing from other origins, and its Content-Security-Policy
 allows scripts, styles and images only from itself and connections only to

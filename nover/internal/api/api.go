@@ -33,9 +33,13 @@ type Config struct {
 	AllowRegistration    bool // false: only administrators create accounts
 	RequireVerifiedEmail bool // e-mail must be verified before connecting
 	TrialDays            int  // >0: new accounts get a trial subscription
-	Version              string
-	Logger               *slog.Logger
-	Mailer               Mailer
+	// FreeAccess gives every enabled account without an active subscription
+	// the free plan (FreePlan), for as long as it is on. Turning it off takes
+	// that access away again within one node sync.
+	FreeAccess bool
+	Version    string
+	Logger     *slog.Logger
+	Mailer     Mailer
 }
 
 // Server is the API HTTP handler.
@@ -103,6 +107,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/health", s.health)
 	mux.HandleFunc("GET /v1/connection/check", s.connectionCheck)
 	mux.HandleFunc("GET /v1/public/servers", s.publicServers)
+	mux.HandleFunc("GET /v1/public/info", s.publicInfo)
 
 	mux.HandleFunc("POST /v1/auth/register", s.register)
 	mux.HandleFunc("POST /v1/auth/login", s.login)

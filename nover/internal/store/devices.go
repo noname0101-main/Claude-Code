@@ -167,9 +167,10 @@ type PeerEntry struct {
 }
 
 // PeerSet returns the version tag and the devices of every enabled account
-// with an active subscription (and, with requireVerified, a verified e-mail
-// address), read in one consistent snapshot.
-func (s *Store) PeerSet(ctx context.Context, requireVerified bool) (string, []PeerEntry, error) {
+// with an active subscription (with freeAccess, of every enabled account)
+// and, with requireVerified, a verified e-mail address, read in one
+// consistent snapshot.
+func (s *Store) PeerSet(ctx context.Context, requireVerified, freeAccess bool) (string, []PeerEntry, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return "", nil, err
@@ -182,9 +183,10 @@ func (s *Store) PeerSet(ctx context.Context, requireVerified bool) (string, []Pe
 	rows, err := tx.Query(ctx, `SELECT d.public_key, d.ip_index FROM devices d
 		JOIN users u ON u.id = d.user_id AND u.disabled_at IS NULL
 			AND (NOT $1::boolean OR u.email_verified_at IS NOT NULL)
-		JOIN subscriptions s ON s.user_id = d.user_id AND s.status = 'active'
-			AND (s.current_period_end IS NULL OR s.current_period_end > now())
-		ORDER BY d.ip_index`, requireVerified)
+		LEFT JOIN subscriptions s ON s.user_id = d.user_id
+		WHERE $2::boolean OR (s.status = 'active'
+			AND (s.current_period_end IS NULL OR s.current_period_end > now()))
+		ORDER BY d.ip_index`, requireVerified, freeAccess)
 	if err != nil {
 		return "", nil, err
 	}

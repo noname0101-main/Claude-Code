@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"time"
@@ -20,6 +21,29 @@ type subscriptionJSON struct {
 	CurrentPeriodEnd *time.Time `json:"current_period_end"`
 }
 
+// FreePlanID and FreePlanName describe the plan that Config.FreeAccess
+// gives. It has no row in the plans table and no end date.
+const (
+	FreePlanID   = "free"
+	FreePlanName = "NOVER Gratis"
+)
+
+// subscriptionFor returns the subscription that decides the user's access:
+// their own while it is active, otherwise the free plan while FreeAccess is
+// on, otherwise their own (inactive or nil).
+func (s *Server) subscriptionFor(ctx context.Context, userID string) (*store.Subscription, error) {
+	sub, err := s.st.SubscriptionFor(ctx, userID)
+	if err != nil || sub.Active() || !s.cfg.FreeAccess {
+		return sub, err
+	}
+	return &store.Subscription{
+		UserID: userID,
+		Plan:   store.Plan{ID: FreePlanID, Name: FreePlanName, MaxDevices: s.cfg.DefaultMaxDevices},
+		Status: "active",
+		Source: "free",
+	}, nil
+}
+
 func (s *Server) maxDevices(sub *store.Subscription) int {
 	if sub.Active() {
 		return sub.Plan.MaxDevices
@@ -36,7 +60,7 @@ func toSubscriptionJSON(sub *store.Subscription) subscriptionJSON {
 }
 
 func (s *Server) account(w http.ResponseWriter, r *http.Request, a *authCtx) {
-	sub, err := s.st.SubscriptionFor(r.Context(), a.user.ID)
+	sub, err := s.subscriptionFor(r.Context(), a.user.ID)
 	if err != nil {
 		s.internal(w, r, err)
 		return
