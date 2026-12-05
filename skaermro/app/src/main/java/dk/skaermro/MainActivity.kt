@@ -53,7 +53,11 @@ private fun Rod() {
     AnimatedContent(rolle, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "rolle") { r ->
         when (r) {
             null -> VelkomstSkaerm(onForaelder = { rolle = Rolle.FORAELDER }, onBarn = { rolle = Rolle.BARN })
-            Rolle.FORAELDER -> ForaelderApp(onTilbage = { rolle = null })
+            // Forælderen er ikke logget ind endnu: telefonen er ikke låst til at være forælderens.
+            Rolle.FORAELDER -> ForaelderApp(
+                onTilbage = { Lager(ctx).rolle = null; rolle = null },
+                onBarn = { Lager(ctx).rolle = null; rolle = Rolle.BARN },
+            )
             Rolle.BARN -> BarnApp(onTilbage = { rolle = null })
         }
     }

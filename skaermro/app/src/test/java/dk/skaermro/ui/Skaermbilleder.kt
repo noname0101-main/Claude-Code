@@ -271,8 +271,15 @@ class Skaermbilleder {
 
     @Test
     fun login() {
-        vis { LoginSkaerm("familien-jensen", false, null, null, null, LoginHandlinger(), onGlem = null) }
+        vis { LoginSkaerm("familien-jensen", false, null, null, null, LoginHandlinger(), onGlem = null, onTilbage = {}, onBarn = {}) }
         gem("14-login")
+    }
+
+    @Config(qualifiers = "w1280dp-h752dp-land-mdpi")
+    @Test
+    fun loginTablet() {
+        vis { LoginSkaerm("familien-jensen", false, null, null, null, LoginHandlinger(), onGlem = null, onTilbage = {}, onBarn = {}) }
+        gem("19-login-tablet")
     }
 
     @Test

@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.ChildCare
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Mail
@@ -96,12 +97,16 @@ fun LoginSkaerm(
     h: LoginHandlinger,
     onGlem: (() -> Unit)?,
     start: LoginSide = LoginSide.VALG,
+    /** Tilbage til valget mellem forælder og barn. */
+    onTilbage: (() -> Unit)? = null,
+    /** Telefonen er et barns, ikke en forælders. */
+    onBarn: (() -> Unit)? = null,
 ) {
     var side by rememberSaveable { mutableStateOf(start) }
     val vis = if (sms != null) LoginSide.TELEFON else side
     AnimatedContent(vis, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "login") { s ->
         when (s) {
-            LoginSide.VALG -> LoginValg(projekt, arbejder, fejl, besked, h, onGlem, onSide = { side = it; h.lukFejl() })
+            LoginSide.VALG -> LoginValg(projekt, arbejder, fejl, besked, h, onGlem, onTilbage, onBarn, onSide = { side = it; h.lukFejl() })
             LoginSide.EMAIL -> {
                 BackHandler { side = LoginSide.VALG; h.lukFejl() }
                 EmailSkaerm(arbejder, fejl, besked, h, onTilbage = { side = LoginSide.VALG; h.lukFejl() })
@@ -121,6 +126,7 @@ private fun Beskeder(fejl: String?, besked: String?, h: LoginHandlinger) {
     if (besked != null) Banner(besked, tone = Tone.GOD, ikon = Icons.Rounded.Mail, onLuk = h.lukBesked)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LoginValg(
     projekt: String,
@@ -129,16 +135,34 @@ private fun LoginValg(
     besked: String?,
     h: LoginHandlinger,
     onGlem: (() -> Unit)?,
+    onTilbage: (() -> Unit)?,
+    onBarn: (() -> Unit)?,
     onSide: (LoginSide) -> Unit,
 ) {
     var spoerg by rememberSaveable { mutableStateOf(false) }
     Scaffold(
+        topBar = {
+            if (onTilbage != null) {
+                TopAppBar(
+                    title = {},
+                    navigationIcon = { IconButton(onClick = onTilbage) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Tilbage") } },
+                    colors = topbjaelkeFarver(),
+                )
+            }
+        },
         bottomBar = {
             Bundknapper {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     StorKnap("Fortsæt med Google", h.google, arbejder = arbejder, ikon = Icons.Rounded.AccountCircle)
                     StorKnap("Fortsæt med e-mail", { onSide(LoginSide.EMAIL) }, enabled = !arbejder, ikon = Icons.Rounded.Mail, tonal = true)
                     StorKnap("Fortsæt med telefonnummer", { onSide(LoginSide.TELEFON) }, enabled = !arbejder, ikon = Icons.Rounded.Phone, tonal = true)
+                }
+                if (onBarn != null) {
+                    TextButton(onClick = onBarn, enabled = !arbejder) {
+                        Icon(Icons.Rounded.ChildCare, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text("Det er mit barns telefon")
+                    }
                 }
                 if (onGlem != null) TextButton(onClick = { spoerg = true }) { Text("Brug et andet Firebase-projekt") }
             }
@@ -148,7 +172,7 @@ private fun LoginValg(
             Modifier.fillMaxSize().padding(indre).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(if (onTilbage != null) 0.dp else 48.dp))
             HeroIkon(Icons.Rounded.Person)
             Overskrift(
                 "Log ind som forælder",

@@ -44,17 +44,17 @@ import kotlinx.coroutines.delay
 
 /** Forælderens app: opsætning → login → familie → børn. */
 @Composable
-fun ForaelderApp(onTilbage: () -> Unit, vm: ForaelderVM = viewModel()) {
+fun ForaelderApp(onTilbage: () -> Unit, onBarn: () -> Unit = onTilbage, vm: ForaelderVM = viewModel()) {
     val t by vm.tilstand.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     // Appernes logoer hentes fra familiens Firebase, når familien er kendt.
     val fid = t.familie?.id
     val ikoner = remember(fid) { fid?.let { FamiliensIkoner(ctx, it) } }
-    CompositionLocalProvider(LocalIkonKilde provides ikoner) { ForaelderIndhold(onTilbage, vm) }
+    CompositionLocalProvider(LocalIkonKilde provides ikoner) { ForaelderIndhold(onTilbage, onBarn, vm) }
 }
 
 @Composable
-private fun ForaelderIndhold(onTilbage: () -> Unit, vm: ForaelderVM) {
+private fun ForaelderIndhold(onTilbage: () -> Unit, onBarn: () -> Unit, vm: ForaelderVM) {
     val t by vm.tilstand.collectAsStateWithLifecycle()
     val parring by vm.parring.collectAsStateWithLifecycle()
     val haendelser by vm.haendelser.collectAsStateWithLifecycle()
@@ -115,6 +115,8 @@ private fun ForaelderIndhold(onTilbage: () -> Unit, vm: ForaelderVM) {
                 )
             },
             onGlem = onGlem,
+            onTilbage = onTilbage,
+            onBarn = onBarn,
         )
         return
     }
