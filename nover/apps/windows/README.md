@@ -64,8 +64,10 @@ forms.
 # Restore, build Release x64, run tests, publish to apps\windows\out\app
 powershell -ExecutionPolicy Bypass -File apps\windows\build.ps1
 
-# Also build noverd.exe (Go) into out\service, then the installer into out\installer
-powershell -ExecutionPolicy Bypass -File apps\windows\build.ps1 -BuildService -Installer
+# Also build noverd.exe (Go) into out\service, then the installer into out\installer.
+# -ApiBase (or $env:NOVER_API_BASE) makes noverd.exe a production build for that API;
+# without it the app shows "Development mode".
+powershell -ExecutionPolicy Bypass -File apps\windows\build.ps1 -BuildService -Installer -ApiBase https://api.example.com
 
 # ARM64 app (published to out\app-arm64; the installer is x64 only)
 powershell -ExecutionPolicy Bypass -File apps\windows\build.ps1 -Platform ARM64

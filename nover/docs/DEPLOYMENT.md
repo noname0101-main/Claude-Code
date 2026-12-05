@@ -13,6 +13,19 @@ What you need:
   optional), UDP port 51443 open, and its own DNS resolver (unbound).
 * An SMTP account for e-mail verification and password reset.
 
+**The API and a node must not share a public address.** The connection
+check works because a client's request reaches the API through the tunnel
+and leaves the node from its exit address. A request for the node's own
+address never does that: the node delivers it locally without NAT (so the
+API sees the client's tunnel address), and the Windows client routes the
+endpoint address outside the tunnel (so the API sees the client's real
+address). Either way the check fails and every connection ends in
+`verification_failed`. Run the API on a separate host, or at least on a
+separate public address.
+
+A step-by-step guide in Danish for OVHcloud (the API on a VPS-1, a node on
+a VPS-3) is in [OVH-VPS.da.md](OVH-VPS.da.md).
+
 Build the binaries first (see [DEVELOPMENT.md](../DEVELOPMENT.md)):
 
 ```sh
@@ -223,7 +236,15 @@ empty peer list and existing tunnels end).
 
 The installer in `apps/windows/installer` packages the app, `noverd.exe`
 and `wintun.dll` (amd64, from <https://www.wintun.net>; verify its signature
-and checksum) and registers the service:
+and checksum) and registers the service. Build `noverd.exe` with your API
+address, or the app runs as a development build:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps\windows\build.ps1 -BuildService -ApiBase https://api.example.com
+# put wintun.dll into apps\windows\out\service, then add -Installer
+```
+
+The installer runs:
 
 ```powershell
 noverd.exe install      # elevated; creates and starts "NoverService"

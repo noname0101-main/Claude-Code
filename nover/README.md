@@ -52,6 +52,8 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   is finished and what is not.
 * [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): running the API, nodes and
   client builds.
+* [docs/OVH-VPS.da.md](docs/OVH-VPS.da.md): step-by-step setup on two
+  OVHcloud VPSs (API on a VPS-1, node on a VPS-3), in Danish.
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, data model and
   flows.
 * [SECURITY.md](SECURITY.md): threat model, what is stored, limits.

@@ -15,10 +15,16 @@
 
     Optional:
       -BuildService  also builds noverd.exe with Go into out\service (wintun.dll must be put there by hand)
+                     With -ApiBase (or $env:NOVER_API_BASE) that noverd.exe is a production build for
+                     that API; without it, it is a development build and the app says so.
       -Installer     also compiles installer\nover.iss with Inno Setup 6 (ISCC.exe) into out\installer
 
 .PARAMETER Platform
     x64 (default) or ARM64. The installer is x64 only.
+
+.PARAMETER ApiBase
+    The NOVER API address compiled into noverd.exe, e.g. https://api.example.com
+    (default: $env:NOVER_API_BASE). Only used with -BuildService.
 #>
 [CmdletBinding()]
 param(
@@ -27,7 +33,8 @@ param(
     [string]$Configuration = 'Release',
     [switch]$SkipTests,
     [switch]$BuildService,
-    [switch]$Installer
+    [switch]$Installer,
+    [string]$ApiBase = $env:NOVER_API_BASE
 )
 
 Set-StrictMode -Version Latest
@@ -92,6 +99,18 @@ if ($BuildService) {
     }
     $repoRoot = (Resolve-Path (Join-Path $root '..\..')).Path
     $goArch = if ($Platform -eq 'ARM64') { 'arm64' } else { 'amd64' }
+    if ($ApiBase -and $ApiBase -notmatch '^https://') {
+        throw "-ApiBase must be an https:// URL (got '$ApiBase')."
+    }
+    # Same flag as scripts/build.sh: noverd only talks to this API, and the
+    # app shows no "Development mode" badge.
+    $goFlags = @('-trimpath')
+    if ($ApiBase) {
+        $goFlags += @('-ldflags', "-X main.apiBase=$ApiBase")
+    }
+    else {
+        Write-Warning 'No -ApiBase or NOVER_API_BASE: noverd.exe is a development build.'
+    }
     New-Item -ItemType Directory -Force -Path $serviceOut | Out-Null
     Invoke-Step "Build noverd ($goArch)" {
         Push-Location $repoRoot
@@ -99,7 +118,7 @@ if ($BuildService) {
             $env:GOOS = 'windows'
             $env:GOARCH = $goArch
             $env:CGO_ENABLED = '0'
-            go build -trimpath -o (Join-Path $serviceOut 'noverd.exe') ./cmd/noverd
+            go build @goFlags -o (Join-Path $serviceOut 'noverd.exe') ./cmd/noverd
         }
         finally {
             Pop-Location

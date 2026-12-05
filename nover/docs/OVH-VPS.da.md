@@ -1,0 +1,510 @@
+# NOVER på OVHcloud, trin for trin
+
+*(Danish step-by-step guide. The reference in English is
+[DEPLOYMENT.md](DEPLOYMENT.md).)*
+
+Denne guide sætter NOVER op på to OVHcloud-servere:
+
+| Server | OVH-plan | Hvad den kører |
+|---|---|---|
+| **API-serveren** | VPS-1 | NOVER-API'en, databasen (PostgreSQL), admin-dashboardet og HTTPS (Caddy) |
+| **VPN-serveren** | VPS-3 (2 Gbit/s) | Selve VPN'en (`nover server`) og DNS til brugerne (unbound) |
+
+**Hvorfor to servere?** Appen kalder kun forbindelsen "Beskyttet", når API'en
+kan se, at brugerens trafik kommer ud fra VPN-serverens adresse. Kører API'en
+på samme IP-adresse som VPN-serveren, forlader trafikken til API'en aldrig
+serveren. API'en ser så brugerens tunneladresse eller rigtige adresse i
+stedet for VPN-serverens, og hver forbindelse ender med
+"verification_failed". API'en skal derfor have sin egen server. Det er samtidig mere sikkert, fordi brugerdatabasen så
+ikke ligger på den maskine, som alle brugernes trafik går igennem.
+
+Regn med cirka en time første gang.
+
+---
+
+## Det skal du bruge
+
+- En OVHcloud-konto.
+- **Et skriftligt ja fra OVH** til, at du må drive en VPN-tjeneste, som andre
+  bruger. Spørg deres support, før du bestiller.
+- Et domæne, hvor du kan oprette DNS-poster, fx `eksempel.dk`. API'en får
+  adressen `api.eksempel.dk`.
+- En SSH-nøgle på din pc (trin 1).
+- En SMTP-konto (mailserver) til bekræftelses- og nulstillingsmails. Den kan
+  vente til efter første test.
+
+I guiden står `api.eksempel.dk`, `API_IP` og `NODE_IP`. Erstat dem med dit
+eget domæne og dine egne IP-adresser.
+
+Alle kommandoer på serverne køres som root. Log ind, og skriv `sudo -i`
+først.
+
+---
+
+## 1. SSH-nøgle og bestilling
+
+**SSH-nøgle** (PowerShell på Windows, eller Terminal på Mac/Linux):
+
+```powershell
+ssh-keygen -t ed25519
+type $env:USERPROFILE\.ssh\id_ed25519.pub
+```
+
+Kopiér linjen, der starter med `ssh-ed25519`. Den indsætter du hos OVH.
+
+**Bestil to VPS'er hos OVH:**
+
+1. **VPS-3** til VPN'en:
+   - Vælg et europæisk datacenter tæt på dine brugere.
+   - Noter, hvilken by datacentret ligger i. Den skal bruges til kortet i trin 5.2.
+2. **VPS-1** til API'en: et datacenter i Europa (gerne det samme).
+
+Til begge:
+
+- **Billede (OS):** Ubuntu 24.04.
+- **SSH-nøgle:** indsæt nøglen fra før.
+
+Når serverne er klar, sender OVH en mail med hver servers **IPv4-adresse** og
+**brugernavn** (normalt `ubuntu`). Skriv adresserne ned:
+
+- `API_IP` = VPS-1's IPv4-adresse
+- `NODE_IP` = VPS-3's IPv4-adresse
+
+Log ind fra din pc med:
+
+```powershell
+ssh ubuntu@API_IP
+```
+
+Har du slået OVH's netværksfirewall til i kontrolpanelet (den er slået fra
+som standard), skal disse porte være åbne:
+
+- TCP 22, 80 og 443 til API-serveren.
+- TCP 22 og UDP 51443 til VPN-serveren.
+
+---
+
+## 2. DNS
+
+Opret hos din domæneudbyder en **A-post**:
+
+| Navn | Type | Værdi |
+|---|---|---|
+| `api` | A | `API_IP` |
+
+Opret **ikke** en AAAA-post (IPv6) til `api`. Så går forbindelsestjekket
+altid over IPv4, og du behøver ikke registrere VPN-serverens IPv6-adresse.
+
+Kontrollér det fra din pc (det kan tage op til en time, før posten virker):
+
+```powershell
+nslookup api.eksempel.dk
+```
+
+---
+
+## 3. Byg NOVER (på begge servere)
+
+Gør dette på **både** API-serveren og VPN-serveren:
+
+```sh
+ssh ubuntu@API_IP        # og senere: ssh ubuntu@NODE_IP
+sudo -i
+
+apt update && apt -y upgrade
+apt install -y git curl
+
+# Hent koden. Indtil pull request #3 er merget, ligger den på denne branch;
+# derefter kan du udelade "-b ...".
+git clone --depth 1 -b claude/inspiring-dirac-c7d3b4 https://github.com/noname0101-main/Claude-Code.git
+cd ~/Claude-Code/nover
+
+# Installér den Go-version, som projektet kræver (står i go.mod).
+GOVER=$(awk '/^go /{print $2}' go.mod)
+curl -fsSLo /tmp/go.tgz "https://go.dev/dl/go${GOVER}.linux-amd64.tar.gz"
+rm -rf /usr/local/go && tar -C /usr/local -xzf /tmp/go.tgz
+export PATH=$PATH:/usr/local/go/bin
+go version
+
+# Byg serverprogrammerne. De havner i dist/.
+scripts/build.sh linux/amd64
+ls dist/
+```
+
+`dist/` indeholder bl.a. `nover-api-linux-amd64` (API'en) og
+`nover-linux-amd64` (VPN-serveren).
+
+Spørger `apt` i en blå boks, om tjenester skal genstartes, så tryk Enter.
+Har opgraderingen installeret en ny kernel, så genstart serveren med
+`reboot` og log ind igen.
+
+---
+
+## 4. API-serveren (VPS-1)
+
+Log ind på API-serveren, skriv `sudo -i`, og sæt dit domæne én gang:
+
+```sh
+API_DOMAIN=api.eksempel.dk
+cd ~/Claude-Code/nover
+```
+
+Variablen forsvinder, hvis du logger ud. Sæt den igen, hvis du fortsætter
+senere.
+
+### 4.1 Pakker
+
+```sh
+apt install -y postgresql caddy
+```
+
+### 4.2 Bruger, mappe og database
+
+```sh
+useradd --system --home /nonexistent --shell /usr/sbin/nologin nover-api
+install -m 0755 dist/nover-api-linux-amd64 /usr/local/bin/nover-api
+install -d -m 0750 -g nover-api /etc/nover
+
+# Database med en tilfældig adgangskode, som kun gemmes i en fil, der kun
+# nover-api kan læse.
+DBPASS=$(openssl rand -hex 24)
+sudo -u postgres psql -q -c "CREATE ROLE nover LOGIN PASSWORD '$DBPASS'"
+sudo -u postgres createdb --owner nover nover
+install -m 0600 -o nover-api /dev/null /etc/nover/database-url
+echo "postgres://nover:$DBPASS@127.0.0.1:5432/nover?sslmode=disable" >/etc/nover/database-url
+unset DBPASS
+```
+
+### 4.3 Indstillinger
+
+```sh
+install -m 0600 /dev/null /etc/nover/api.env
+cat >/etc/nover/api.env <<EOF
+NOVER_ENV=production
+NOVER_PUBLIC_URL=https://$API_DOMAIN
+NOVER_LISTEN=127.0.0.1:8080
+NOVER_TRUSTED_PROXIES=127.0.0.1,::1
+NOVER_ADMIN_LISTEN=127.0.0.1:8081
+NOVER_DATABASE_URL_FILE=/etc/nover/database-url
+NOVER_DNS=10.64.0.1
+NOVER_ALLOW_REGISTRATION=true
+# Sæt til true, når mail (nedenfor) virker.
+NOVER_REQUIRE_VERIFIED_EMAIL=false
+NOVER_TRIAL_DAYS=0
+NOVER_DEFAULT_MAX_DEVICES=5
+NOVER_LOG_LEVEL=info
+
+# Mail til bekræftelses- og nulstillingskoder. Fjern # og udfyld, når du har
+# en SMTP-konto. Læg adgangskoden i /etc/nover/smtp-password (se nedenfor).
+#NOVER_SMTP_HOST=smtp.eksempel.dk
+#NOVER_SMTP_PORT=587
+#NOVER_SMTP_USER=nover@eksempel.dk
+#NOVER_SMTP_PASSWORD_FILE=/etc/nover/smtp-password
+#NOVER_SMTP_FROM=NOVER <no-reply@eksempel.dk>
+EOF
+```
+
+Når du senere slår mail til, gemmer du SMTP-adgangskoden sådan:
+
+```sh
+install -m 0600 -o nover-api /dev/null /etc/nover/smtp-password
+nano /etc/nover/smtp-password       # skriv adgangskoden, gem med Ctrl+O, luk med Ctrl+X
+systemctl restart nover-api
+```
+
+### 4.4 HTTPS med Caddy
+
+Caddy henter selv et gratis certifikat fra Let's Encrypt. Det kræver, at
+DNS-posten fra trin 2 virker.
+
+```sh
+cat >/etc/caddy/Caddyfile <<EOF
+$API_DOMAIN {
+    reverse_proxy 127.0.0.1:8080
+}
+EOF
+systemctl reload caddy
+```
+
+### 4.5 Start API'en
+
+```sh
+install -m 0644 deploy/nover-api.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now nover-api
+systemctl status nover-api --no-pager
+curl -s https://$API_DOMAIN/v1/health; echo
+```
+
+Svaret skal indeholde `"status":"ok"`. Hvis curl melder
+en certifikatfejl, så vent et minut, til Caddy har hentet certifikatet, og
+prøv igen. Se `journalctl -u caddy -n 50`, hvis det bliver ved.
+
+### 4.6 Genvej til admin-kommandoer
+
+API'ens kommandolinje skal køre som `nover-api`-brugeren med indstillingerne.
+Lav en genvej (skal laves igen, hvis du logger ud):
+
+```sh
+napi() { systemd-run --quiet --pipe --wait -p User=nover-api -p EnvironmentFile=/etc/nover/api.env /usr/local/bin/nover-api "$@"; }
+```
+
+### 4.7 Administrator og dashboard
+
+```sh
+napi create-admin -email din@mail.dk </dev/null
+```
+
+Kommandoen udskriver en genereret adgangskode. Gem den i din
+adgangskodemanager.
+
+Dashboardet kan kun nås gennem SSH, ikke fra internettet. På din pc:
+
+```powershell
+ssh -L 8081:127.0.0.1:8081 ubuntu@API_IP
+```
+
+Lad vinduet stå åbent, og åbn **http://localhost:8081/admin/** i Firefox,
+Chrome eller Edge.
+
+---
+
+## 5. VPN-serveren (VPS-3)
+
+Log ind på VPN-serveren (`ssh ubuntu@NODE_IP`), skriv `sudo -i`, og sæt
+dit domæne:
+
+```sh
+API_DOMAIN=api.eksempel.dk
+cd ~/Claude-Code/nover
+```
+
+### 5.1 Pakker, program og nøgle
+
+```sh
+apt install -y nftables unbound
+install -m 0755 dist/nover-linux-amd64 /usr/local/bin/nover
+install -d -m 0700 /etc/nover
+nover genkey -o /etc/nover/server.key
+nover pubkey </etc/nover/server.key
+```
+
+Den sidste kommando udskriver serverens **offentlige nøgle**. Kopiér den.
+
+Tjek, at serveren selv bruger den adresse, du har skrevet ned:
+
+```sh
+curl -s https://$API_DOMAIN/v1/connection/check; echo
+```
+
+`"ip"` i svaret skal være `NODE_IP`. Hvis ikke, så brug den adresse, der står
+der, som `NODE_IP` i resten af guiden.
+
+### 5.2 Hvor ligger datacentret?
+
+Find byen for det datacenter, du valgte i trin 1 (det står i
+OVH-kontrolpanelet). Slå byens koordinater op i decimalgrader, fx på
+Wikipedia eller OpenStreetMap (Frankfurt er fx 50.1109 og 8.6821). Koordinaterne bestemmer, hvor serveren
+står på kortet i appen. Brug den rigtige by: appen viser placeringen, som du
+skriver den.
+
+### 5.3 Registrér serveren i API'en
+
+Dette gøres på **API-serveren** (med `napi`-genvejen fra trin 4.6).
+Eksemplet er et datacenter i Frankfurt. Erstat id, land, by, IP, nøgle og
+koordinater med dine egne:
+
+```sh
+napi server add -id de-fra-1 -country-code DE -country Germany -city Frankfurt \
+    -endpoint NODE_IP:51443 -public-key NODENS_OFFENTLIGE_NØGLE \
+    -exit-ipv4 NODE_IP -latitude 50.1109 -longitude 8.6821
+```
+
+- `-id` er et fast navn, du selv vælger, fx land-by-nummer.
+- `-country` og `-city` skrives på engelsk, som de vises i appen.
+- `-exit-ipv4` **skal** være VPN-serverens offentlige adresse. API'en bruger
+  den til at genkende NOVER-trafik.
+
+Kommandoen udskriver et **node-token** (starter med `nvn_`). Det vises kun
+én gang. Kopiér det.
+
+Du kan også oprette serveren i dashboardet under **Servers → Add server**.
+
+### 5.4 Token og indstillinger (på VPN-serveren)
+
+```sh
+install -m 0600 /dev/null /etc/nover/node-token
+nano /etc/nover/node-token          # indsæt nvn_…-tokenet, gem med Ctrl+O, luk med Ctrl+X
+
+install -m 0600 /dev/null /etc/nover/server.toml
+cat >/etc/nover/server.toml <<EOF
+[server]
+private_key_file = "/etc/nover/server.key"
+listen_port = 51443
+interface = "nover0"
+# Serverens adresser i tunnelen. Brugerne får adresser fra samme net.
+address = ["10.64.0.1/10", "fd6e:6f76:6572::1/64"]
+nat = "masquerade"
+user = "nobody"
+
+[managed]
+api_url = "https://$API_DOMAIN"
+node_token_file = "/etc/nover/node-token"
+EOF
+```
+
+### 5.5 DNS til brugerne
+
+Brugerne slår domænenavne op via VPN-serveren (adressen `10.64.0.1` inde i
+tunnelen). Indstillingen svarer kun brugere i tunnelen og logger ingen
+opslag:
+
+```sh
+install -m 0644 deploy/unbound-nover.conf /etc/unbound/unbound.conf.d/nover.conf
+systemctl restart unbound
+systemctl status unbound --no-pager
+```
+
+### 5.6 Start VPN'en
+
+```sh
+install -m 0644 deploy/nover-server.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now nover-server
+journalctl -u nover-server -n 30 --no-pager
+```
+
+NOVER opsætter selv NAT og videresendelse og fjerner dem igen, når den
+stopper. Ubuntu på OVH har ingen aktiv firewall, så der er ikke mere at åbne.
+Slår du selv `ufw` til, skal VPN-porten og DNS i tunnelen åbnes:
+
+```sh
+ufw allow OpenSSH
+ufw allow 51443/udp
+ufw allow in on nover0 to any port 53
+```
+
+Tjek fra **API-serveren**, at VPN-serveren melder sig:
+
+```sh
+napi server list
+```
+
+Serveren skal stå som **online** inden for et halvt minut. Kør så
+forbindelsestjekket igen fra **VPN-serveren**:
+
+```sh
+curl -s https://$API_DOMAIN/v1/connection/check; echo
+```
+
+Nu skal der stå `"nover":true` og serverens id. Det betyder, at API'en
+genkender VPN-serverens adresse, og appens forbindelsestjek vil virke.
+
+---
+
+## 6. Brugere og abonnement
+
+Brugere opretter selv en konto i appen. De kan først forbinde, når de har
+et aktivt abonnement. Betaling er ikke bygget ind endnu, så du giver
+abonnementer på **API-serveren**:
+
+```sh
+napi grant -email bruger@mail.dk -days 30     # 30 dage
+napi grant -email dig@mail.dk -forever        # uden udløb
+napi grant -email bruger@mail.dk -cancel      # stop
+```
+
+Det samme kan gøres i dashboardet. Vil du give alle nye konti en prøveperiode,
+så sæt `NOVER_TRIAL_DAYS=7` i `/etc/nover/api.env` og kør
+`systemctl restart nover-api`.
+
+---
+
+## 7. Apps med din adresse
+
+Apps skal bygges med din API-adresse. Ellers er de udviklingsudgaver og
+viser "Udviklingstilstand".
+
+**Windows** (på en Windows-pc med .NET 8 SDK, Go og Inno Setup 6):
+
+```powershell
+cd Claude-Code\nover
+powershell -ExecutionPolicy Bypass -File apps\windows\build.ps1 -BuildService -ApiBase https://api.eksempel.dk
+# Læg wintun.dll (amd64, fra https://www.wintun.net) i apps\windows\out\service, og kør så:
+powershell -ExecutionPolicy Bypass -File apps\windows\build.ps1 -BuildService -Installer -ApiBase https://api.eksempel.dk
+```
+
+Installationsprogrammet ender i `apps\windows\out\installer`.
+
+**Android** (med Android SDK og NDK, se [DEVELOPMENT.md](../DEVELOPMENT.md)):
+
+```sh
+cd apps/android
+scripts/build-engine.sh
+./gradlew assembleRelease -Pnover.apiBaseUrl=https://api.eksempel.dk
+```
+
+Release-APK'en skal signeres med din egen nøgle, før den kan installeres.
+
+---
+
+## 8. Første test
+
+1. Installér appen, opret en konto, og giv kontoen et abonnement (trin 6).
+2. Tryk **Forbind**.
+   - Appen viser "Forbinder", mens tunnelen sættes op, og trafikken bliver
+     tjekket.
+   - **"Beskyttet"** vises kun, når tunnelen er oppe, og API'en har bekræftet,
+     at trafikken kommer ud fra VPN-serveren.
+3. Serveren står på kortet i den by, du indtastede. ↓/↑ viser trafikken
+   gennem tunnelen lige nu.
+
+**Hvis noget ikke virker**
+
+| Det du ser | Typisk årsag |
+|---|---|
+| `verification_failed` | `-exit-ipv4` er ikke VPN-serverens adresse (tjek `curl …/v1/connection/check` fra VPN-serveren), eller API'en kører på samme IP som VPN-serveren. |
+| Serveren står ikke som online | Forkert token i `/etc/nover/node-token`, eller forkert `api_url`. Se `journalctl -u nover-server`. |
+| Forbundet, men ingen hjemmesider åbner | unbound kører ikke (`systemctl status unbound`), eller UDP 51443 er lukket i OVH's firewall. |
+| `no_subscription` | Kontoen har ikke noget abonnement (trin 6). |
+| Certifikatfejl på `api.eksempel.dk` | DNS-posten peger ikke på API_IP endnu, eller port 80/443 er lukket. Se `journalctl -u caddy`. |
+
+---
+
+## 9. Opdatering
+
+På hver server, når der er ny kode:
+
+```sh
+sudo -i
+export PATH=$PATH:/usr/local/go/bin
+cd ~/Claude-Code && git pull && cd nover && scripts/build.sh linux/amd64
+
+# API-serveren (databasen opdateres automatisk ved start):
+install -m 0755 dist/nover-api-linux-amd64 /usr/local/bin/nover-api && systemctl restart nover-api
+
+# VPN-serveren (forbundne brugere genopretter selv forbindelsen):
+install -m 0755 dist/nover-linux-amd64 /usr/local/bin/nover && systemctl restart nover-server
+```
+
+---
+
+## 10. Drift
+
+- **Backup af databasen** (på API-serveren). Gem filen et andet sted end på
+  serveren:
+
+  ```sh
+  sudo -u postgres pg_dump nover >/root/nover-$(date +%F).sql
+  ```
+
+  VPN-serverens nøgle ligger kun på VPN-serveren. Mister du den, opretter du
+  bare serveren igen med en ny nøgle.
+- **Misbrugsklager:** OVH sender klager over trafik fra VPN-serverens adresse
+  til dig. Svar hurtigt.
+- **Ingen "no-logs"-løfte:** NOVER gemmer ikke brugernes trafik, og
+  VPN-serveren skriver ikke brugernes IP-adresser i loggen. Men OVH, Caddy og
+  Ubuntu kan logge, og ingen uafhængig revision har fundet sted. Hvad NOVER
+  gemmer, står i [SECURITY.md](../SECURITY.md).
+- **Flere byer:** Gentag trin 3 og 5 med en ny VPS-3 og et nyt `-id`. Hver
+  server får sin egen prik på kortet.
