@@ -1,6 +1,8 @@
 package net.nover.android.data.api
 
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import net.nover.android.core.api.ApiException
 import net.nover.android.core.api.ApiNotConfiguredException
 import net.nover.android.core.api.BadResponseException
@@ -14,13 +16,19 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import java.net.InetAddress
 import java.net.Proxy
+import java.net.Socket
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import javax.net.SocketFactory
 import java.util.concurrent.TimeUnit
 
 class NoverApiTest {
@@ -255,6 +263,38 @@ class NoverApiTest {
         val req = server.takeRequest(1, TimeUnit.SECONDS)!!
         assertNull(req.getHeader("Authorization"))
         assertEquals("/v1/connection/check", req.path)
+    }
+
+    /**
+     * Android forbids network I/O on the main thread. The check client keeps
+     * no idle connections, so reading the answer to its end also closes the
+     * socket; that must happen off the caller's thread.
+     */
+    @Test
+    fun `no socket is closed on the calling thread`() = runBlocking {
+        val closedOn = CopyOnWriteArrayList<String>()
+        val sockets = object : SocketFactory() {
+            override fun createSocket(): Socket = object : Socket() {
+                override fun close() {
+                    closedOn += Thread.currentThread().name
+                    super.close()
+                }
+            }
+            override fun createSocket(host: String?, port: Int): Socket = throw UnsupportedOperationException()
+            override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket =
+                throw UnsupportedOperationException()
+            override fun createSocket(host: InetAddress?, port: Int): Socket = throw UnsupportedOperationException()
+            override fun createSocket(address: InetAddress?, port: Int, localAddress: InetAddress?, localPort: Int): Socket =
+                throw UnsupportedOperationException()
+        }
+        val client = HttpClients.check("NOVER-Android/test").newBuilder().socketFactory(sockets).proxy(Proxy.NO_PROXY).build()
+        server.enqueue(json(200, """{"ip":"198.51.100.7","nover":true,"server_id":"dk-cph-1"}"""))
+        val caller = Executors.newSingleThreadExecutor { Thread(it, "caller") }.asCoroutineDispatcher()
+        val check = caller.use { withContext(it) { api.connectionCheck(client, server.url("/v1/connection/check").toString()) } }
+        assertTrue(check.nover)
+        assertTrue("socket not closed", closedOn.isNotEmpty())
+        // Coroutine debug mode appends " @coroutine#n" to the thread name.
+        assertFalse("socket closed on the calling thread: $closedOn", closedOn.any { it.startsWith("caller") })
     }
 
     @Test

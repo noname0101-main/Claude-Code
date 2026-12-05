@@ -1,6 +1,9 @@
 package net.nover.android.data.api
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -60,6 +63,12 @@ class NoverApi(
     private val baseUrl: () -> HttpUrl?,
     private val hasSession: () -> Boolean,
     private val json: Json = NoverJson,
+    /**
+     * Where calls run. Android forbids network I/O on the main thread, and
+     * reading a body to its end, or closing a connection the pool does not
+     * keep, is network I/O.
+     */
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     // Public
 
@@ -186,7 +195,7 @@ class NoverApi(
         return execute(client, request)
     }
 
-    private suspend fun execute(client: OkHttpClient, request: Request): String? {
+    private suspend fun execute(client: OkHttpClient, request: Request): String? = withContext(io) {
         val response = try {
             client.newCall(request).await()
         } catch (e: IOException) {
@@ -198,8 +207,8 @@ class NoverApi(
             } catch (e: IOException) {
                 throw NetworkException(e)
             }
-            if (it.isSuccessful) return text?.takeIf(String::isNotBlank)
-            throw toApiException(it, text)
+            if (!it.isSuccessful) throw toApiException(it, text)
+            text?.takeIf(String::isNotBlank)
         }
     }
 
