@@ -24,7 +24,10 @@ every connection ends in `verification_failed`. A second public address on
 the node's host does not help; run the API on a separate host.
 
 A step-by-step guide in Danish for OVHcloud (the API on a VPS-1, a node on
-a VPS-3) is in [OVH-VPS.da.md](OVH-VPS.da.md).
+a VPS-3) is in [OVH-VPS.da.md](OVH-VPS.da.md). On Ubuntu 24.04,
+`deploy/setup-api.sh API_DOMAIN ADMIN_EMAIL` and `deploy/setup-node.sh
+API_DOMAIN SERVER_ID CC COUNTRY CITY LAT LON` run sections 1 and 2 below
+(building from source on the host); running them again updates NOVER.
 
 Build the binaries first (see [DEVELOPMENT.md](../DEVELOPMENT.md)):
 

@@ -41,6 +41,49 @@ først.
 
 ---
 
+## Den hurtige vej: to scripts
+
+Trin 3–5 nedenfor er samlet i to scripts, som gør det hele og tjekker
+undervejs:
+
+- `deploy/setup-api.sh` til API-serveren.
+- `deploy/setup-node.sh` til VPN-serveren.
+
+Begge kan køres igen senere for at opdatere NOVER. Dine indstillinger og
+data bliver ikke rørt.
+
+Lav først trin 1 (bestilling) og trin 2 (DNS). Kør så:
+
+**På API-serveren** (`ssh ubuntu@API_IP`):
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/noname0101-main/Claude-Code/refs/heads/claude/inspiring-dirac-c7d3b4/nover/deploy/setup-api.sh
+sudo bash setup-api.sh api.eksempel.dk din@mail.dk
+```
+
+Scriptet udskriver administratorens adgangskode én gang. Gem den.
+
+**På VPN-serveren** (`ssh ubuntu@NODE_IP`). Eksemplet er Gravelines; brug
+dit eget id, land, by og koordinater (se trin 5.2):
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/noname0101-main/Claude-Code/refs/heads/claude/inspiring-dirac-c7d3b4/nover/deploy/setup-node.sh
+sudo bash setup-node.sh api.eksempel.dk fr-gra-1 FR France Gravelines 50.9869 2.1281
+```
+
+VPN-scriptet stopper og viser en `sudo napi server add …`-kommando.
+
+1. Kør den på API-serveren, gerne i et andet SSH-vindue. Den udskriver et
+   node-token, der starter med `nvn_`.
+2. Indsæt tokenet i VPN-scriptet. Scriptet starter så VPN'en og tjekker, at
+   API'en genkender serveren.
+
+Fortsæt derefter med trin 6 (brugere og abonnement). Stopper et script med
+en fejl, står årsagen på skærmen, og de manuelle trin nedenfor forklarer,
+hvad scriptet gør.
+
+---
+
 ## 1. SSH-nøgle og bestilling
 
 **SSH-nøgle** (PowerShell på Windows, eller Terminal på Mac/Linux):
