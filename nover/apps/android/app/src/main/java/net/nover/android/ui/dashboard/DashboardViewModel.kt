@@ -16,6 +16,7 @@ import net.nover.android.AppContainer
 import net.nover.android.PreferredServer
 import net.nover.android.core.api.Server
 import net.nover.android.core.servers.ServerCatalog
+import net.nover.android.core.servers.WorldMapLayout
 import net.nover.android.core.tunnel.ServerRef
 import net.nover.android.core.tunnel.VpnError
 import net.nover.android.core.tunnel.VpnPhase
@@ -39,6 +40,8 @@ data class DashboardUi(
     val recommended: Server? = null,
     val latency: Map<String, Int> = emptyMap(),
     val servers: ServerListState = ServerListState(),
+    /** Servers with an entered location, for the map. */
+    val map: WorldMapLayout = WorldMapLayout(emptyList(), 0),
     val deviceSetup: DeviceSetup = DeviceSetup.Unknown,
     val hasDevice: Boolean = false,
     val endpoint: ApiEndpoint? = null,
@@ -66,6 +69,7 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
             recommended = ServerCatalog.recommended(list.servers, latency),
             latency = latency,
             servers = list,
+            map = WorldMapLayout.of(list.servers, latency),
             deviceSetup = setup,
             hasDevice = hasDevice,
             endpoint = endpoint,

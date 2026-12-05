@@ -115,6 +115,32 @@ class TunnelControllerTest {
     }
 
     @Test
+    fun `live speed comes from the engine counters only while connected`() = runTest {
+        val p = FakePlatform()
+        val c = newController(p)
+        c.connect(dk)
+        runCurrent()
+        assertEquals(VpnPhase.Connected, c.state.value.phase)
+        assertNull(c.state.value.throughput)
+
+        val t = p.tunnels.single()
+        advanceTimeBy(1_001) // first poll: one reading
+        assertNull(c.state.value.throughput)
+        t.rx = 2_500_000
+        t.tx = 250_000
+        advanceTimeBy(1_000)
+        val speed = c.state.value.throughput!!
+        assertEquals(20_000_000.0, speed.downBitsPerSecond, 1.0)
+        assertEquals(2_000_000.0, speed.upBitsPerSecond, 1.0)
+
+        // Lost: reconnecting shows no speed.
+        t.connected = false
+        advanceTimeBy(32_001)
+        assertEquals(VpnPhase.Reconnecting, c.state.value.phase)
+        assertNull(c.state.value.throughput)
+    }
+
+    @Test
     fun `no handshake within 30 s is an error and the tunnel is removed`() = runTest {
         val p = FakePlatform().apply { handshakeOnStart = false }
         val c = newController(p)

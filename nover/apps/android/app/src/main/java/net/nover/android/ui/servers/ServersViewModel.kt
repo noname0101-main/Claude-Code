@@ -13,8 +13,10 @@ import net.nover.android.AppContainer
 import net.nover.android.core.api.Server
 import net.nover.android.core.servers.CountryGroup
 import net.nover.android.core.servers.ServerCatalog
+import net.nover.android.core.servers.WorldMapLayout
 import net.nover.android.core.tunnel.ServerRef
 import net.nover.android.core.tunnel.VpnPhase
+import net.nover.android.core.tunnel.VpnState
 
 data class ServersUi(
     val query: String = "",
@@ -29,15 +31,18 @@ data class ServersUi(
     val probing: Boolean = false,
     val vpnActive: Boolean = false,
     val actionError: Throwable? = null,
+    /** Servers with an entered location, for the map. */
+    val map: WorldMapLayout = WorldMapLayout(emptyList(), 0),
+    val vpn: VpnState = VpnState(),
 )
 
 class ServersViewModel(private val c: AppContainer) : ViewModel() {
     private val query = MutableStateFlow("")
     private val actionError = MutableStateFlow<Throwable?>(null)
 
-    private val status = combine(c.servers.probing, c.vpn.state, actionError) { probing, vpn, err -> Triple(probing, vpn.isBusy, err) }
+    private val status = combine(c.servers.probing, c.vpn.state, actionError) { probing, vpn, err -> Triple(probing, vpn, err) }
 
-    val ui: StateFlow<ServersUi> = combine(c.servers.state, c.servers.latency, c.prefs.selectedServer, query, status) { list, latency, selected, q, (probing, busy, err) ->
+    val ui: StateFlow<ServersUi> = combine(c.servers.state, c.servers.latency, c.prefs.selectedServer, query, status) { list, latency, selected, q, (probing, vpn, err) ->
         ServersUi(
             query = q,
             groups = ServerCatalog.group(list.servers, q),
@@ -49,8 +54,10 @@ class ServersViewModel(private val c: AppContainer) : ViewModel() {
             loaded = list.loaded,
             error = list.error,
             probing = probing,
-            vpnActive = busy,
+            vpnActive = vpn.isBusy,
             actionError = err,
+            map = WorldMapLayout.of(list.servers, latency),
+            vpn = vpn,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ServersUi())
 

@@ -287,4 +287,14 @@
 
     <string name="sign_out_confirm_title">Sign out?</string>
     <string name="sign_out_confirm_text">The VPN disconnects, this device is removed from your account and its key is deleted.</string>
+    <string name="map_title">Server map</string>
+    <string name="map_hint">Tap a place to see its latency and load.</string>
+    <string name="map_no_locations">No server locations have been entered yet, so no server is shown on the map.</string>
+    <plurals name="map_unplaced">
+        <item quantity="one">%d server has no location entered and is not shown on the map.</item>
+        <item quantity="other">%d servers have no location entered and are not shown on the map.</item>
+    </plurals>
+    <string name="speed_down">↓ Download now</string>
+    <string name="speed_up">↑ Upload now</string>
+    <string name="speed_hint">Traffic through the tunnel right now, from the connection\'s byte counters. This is not a speed test.</string>
 </resources>

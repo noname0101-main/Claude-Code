@@ -123,7 +123,7 @@ class TunnelController(
             _state.value = VpnState()
             return
         }
-        _state.value = _state.value.copy(phase = VpnPhase.Disconnecting, error = null)
+        _state.value = _state.value.copy(phase = VpnPhase.Disconnecting, error = null, throughput = null)
         job = scope.launch {
             previous?.join()
             stopTunnel()
@@ -225,14 +225,18 @@ class TunnelController(
 
     private suspend fun monitor(gen: Long, t: EngineTunnel, config: TunnelConfig, server: ServerRef) {
         val link = LinkMonitor(timing.lossGraceMs, timing.giveUpMs)
+        val meter = ThroughputMeter()
         while (true) {
             delay(timing.pollIntervalMs)
             val st = readStatus(t)
-            publishCounters(gen, st)
+            val speed = meter.sample(clock(), st.rxBytes, st.txBytes)
+            publish(gen) {
+                it.copy(rxBytes = st.rxBytes, txBytes = st.txBytes, throughput = if (it.phase == VpnPhase.Connected) speed else null)
+            }
             when (link.sample(clock(), st.connected)) {
                 LinkEvent.None -> Unit
                 LinkEvent.Lost -> {
-                    publish(gen) { it.copy(phase = VpnPhase.Reconnecting) }
+                    publish(gen) { it.copy(phase = VpnPhase.Reconnecting, throughput = null) }
                     networkChanged()
                 }
                 LinkEvent.Restored -> {

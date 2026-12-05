@@ -105,6 +105,9 @@ data class Server(
     val favorite: Boolean = false,
     val endpoint: String = "",
     @SerialName("public_key") val publicKey: String = "",
+    /** Map position entered by an administrator; null when none was entered (never guessed). */
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 ) {
     val isOnline: Boolean get() = status == STATUS_ONLINE
 

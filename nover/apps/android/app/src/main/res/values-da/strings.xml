@@ -285,4 +285,14 @@
 
     <string name="sign_out_confirm_title">Log ud?</string>
     <string name="sign_out_confirm_text">VPN afbrydes, enheden fjernes fra din konto, og dens nøgle slettes.</string>
+    <string name="map_title">Serverkort</string>
+    <string name="map_hint">Tryk på et sted for at se latenstid og belastning.</string>
+    <string name="map_no_locations">Der er endnu ikke indtastet nogen serverplaceringer, så kortet viser ingen servere.</string>
+    <plurals name="map_unplaced">
+        <item quantity="one">%d server har ingen indtastet placering og vises ikke på kortet.</item>
+        <item quantity="other">%d servere har ingen indtastet placering og vises ikke på kortet.</item>
+    </plurals>
+    <string name="speed_down">↓ Download nu</string>
+    <string name="speed_up">↑ Upload nu</string>
+    <string name="speed_hint">Trafikken gennem tunnelen lige nu, ud fra forbindelsens byte-tællere. Det er ikke en hastighedstest.</string>
 </resources>

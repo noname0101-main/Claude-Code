@@ -40,4 +40,17 @@ class FormattingTest {
         assertNull(Formatting.parseInstant(null))
         assertNull(Formatting.parseInstant("yesterday"))
     }
+
+    @Test
+    fun `bit rates use decimal units and the locale's separator`() {
+        val en = java.util.Locale.ENGLISH
+        assertEquals("—", Formatting.bitRate(null, en))
+        assertEquals("—", Formatting.bitRate(-1.0, en))
+        assertEquals("0 kbit/s", Formatting.bitRate(0.0, en))
+        assertEquals("512 kbit/s", Formatting.bitRate(512_000.0, en))
+        assertEquals("24.1 Mbit/s", Formatting.bitRate(24_123_456.0, en))
+        assertEquals("24,1 Mbit/s", Formatting.bitRate(24_123_456.0, java.util.Locale.forLanguageTag("da")))
+        assertEquals("312 Mbit/s", Formatting.bitRate(312_000_000.0, en))
+        assertEquals("1.25 Gbit/s", Formatting.bitRate(1_250_000_000.0, en))
+    }
 }

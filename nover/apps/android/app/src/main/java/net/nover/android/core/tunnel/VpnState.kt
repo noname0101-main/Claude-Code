@@ -70,6 +70,12 @@ data class VpnState(
     /** Engine byte counters, while a tunnel exists. */
     val rxBytes: Long? = null,
     val txBytes: Long? = null,
+    /**
+     * Traffic through the tunnel right now, from the change in [rxBytes] and
+     * [txBytes] over the last few seconds. Only set while [phase] is Connected
+     * (verified); null until two readings exist. Not a speed test.
+     */
+    val throughput: Throughput? = null,
     val error: VpnError? = null,
 ) {
     /** Only true when the engine has a session and the check through the tunnel passed. */

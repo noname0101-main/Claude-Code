@@ -10,6 +10,8 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import net.nover.android.core.api.Server
 import net.nover.android.core.servers.CountryGroup
+import net.nover.android.core.servers.WorldMapLayout
+import net.nover.android.core.tunnel.Throughput
 import net.nover.android.core.tunnel.ServerRef
 import net.nover.android.core.tunnel.VpnError
 import net.nover.android.core.tunnel.VpnPhase
@@ -54,26 +56,40 @@ class ScreenshotTest(private val locale: String) {
 
         private val copenhagen = Server(
             id = "dk-cph-1", countryCode = "DK", country = "Denmark", city = "Copenhagen",
-            status = Server.STATUS_ONLINE, load = 23, recommended = true,
+            status = Server.STATUS_ONLINE, load = 23, recommended = true, latitude = 55.68, longitude = 12.57,
         )
         private val stockholm = Server(
             id = "se-sto-1", countryCode = "SE", country = "Sweden", city = "Stockholm",
-            status = Server.STATUS_ONLINE, load = 41, favorite = true,
+            status = Server.STATUS_ONLINE, load = 41, favorite = true, latitude = 59.33, longitude = 18.07,
         )
         private val frankfurt = Server(
             id = "de-fra-1", countryCode = "DE", country = "Germany", city = "Frankfurt",
-            status = Server.STATUS_ONLINE, load = 12,
+            status = Server.STATUS_ONLINE, load = 12, latitude = 50.11, longitude = 8.68,
         )
         private val frankfurt2 = Server(
             id = "de-fra-2", countryCode = "DE", country = "Germany", city = "Frankfurt",
-            status = Server.STATUS_MAINTENANCE,
+            status = Server.STATUS_MAINTENANCE, latitude = 50.11, longitude = 8.68,
         )
         private val amsterdam = Server(
             id = "nl-ams-1", countryCode = "NL", country = "Netherlands", city = "Amsterdam",
-            status = Server.STATUS_ONLINE, load = 57,
+            status = Server.STATUS_ONLINE, load = 57, latitude = 52.37, longitude = 4.90,
         )
-        private val all = listOf(copenhagen, frankfurt, frankfurt2, amsterdam, stockholm)
-        private val latency = mapOf("dk-cph-1" to 9, "se-sto-1" to 17, "de-fra-1" to 21, "nl-ams-1" to 24)
+        private val newYork = Server(
+            id = "us-nyc-1", countryCode = "US", country = "United States", city = "New York",
+            status = Server.STATUS_ONLINE, load = 18, latitude = 40.71, longitude = -74.01,
+        )
+        private val singapore = Server(
+            id = "sg-sin-1", countryCode = "SG", country = "Singapore", city = "Singapore",
+            status = Server.STATUS_OFFLINE, latitude = 1.35, longitude = 103.82,
+        )
+        /** No location entered: listed, but not on the map. */
+        private val zurich = Server(
+            id = "ch-zrh-1", countryCode = "CH", country = "Switzerland", city = "Zurich",
+            status = Server.STATUS_ONLINE, load = 33,
+        )
+        private val all = listOf(copenhagen, frankfurt, frankfurt2, amsterdam, stockholm, newYork, singapore, zurich)
+        private val latency = mapOf("dk-cph-1" to 9, "se-sto-1" to 17, "de-fra-1" to 21, "nl-ams-1" to 24, "us-nyc-1" to 96, "ch-zrh-1" to 19)
+        private val map = WorldMapLayout.of(all, latency)
 
         private fun dashboard(vpn: VpnState) = DashboardUi(
             vpn = vpn,
@@ -82,6 +98,7 @@ class ScreenshotTest(private val locale: String) {
             recommended = copenhagen,
             latency = latency,
             servers = ServerListState(servers = all, loaded = true),
+            map = map,
             deviceSetup = DeviceSetup.Ready,
             hasDevice = true,
         )
@@ -129,6 +146,7 @@ class ScreenshotTest(private val locale: String) {
                     exitIp = "203.0.113.10",
                     rxBytes = 48_300_000,
                     txBytes = 6_200_000,
+                    throughput = Throughput(24_100_000.0, 2_300_000.0),
                 ),
             ),
             DashboardActions(),
@@ -166,8 +184,25 @@ class ScreenshotTest(private val locale: String) {
                 latency = latency,
                 selectedId = copenhagen.id,
                 loaded = true,
+                map = map,
             ),
             ServersActions(),
+        )
+    }
+
+    @Test
+    fun serversMapPlaceOpen() = snap("servers_map_open") {
+        ServersContent(
+            ServersUi(
+                groups = listOf(CountryGroup("DE", "Germany", listOf(frankfurt, frankfurt2))),
+                recommended = copenhagen,
+                latency = latency,
+                selectedId = copenhagen.id,
+                loaded = true,
+                map = map,
+                vpn = VpnState(phase = VpnPhase.Connected, server = ServerRef.of(copenhagen)),
+            ),
+            ServersActions(initiallyOpenPlace = "de-fra-1,de-fra-2"),
         )
     }
 

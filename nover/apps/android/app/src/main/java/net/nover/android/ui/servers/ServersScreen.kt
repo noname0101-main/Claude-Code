@@ -44,6 +44,7 @@ import net.nover.android.ui.components.NoverCard
 import net.nover.android.ui.components.NoverIcon
 import net.nover.android.ui.components.NoverTopBar
 import net.nover.android.ui.components.SectionLabel
+import net.nover.android.ui.components.ServerMap
 import net.nover.android.ui.components.Tone
 import net.nover.android.ui.text.errorMessage
 import net.nover.android.ui.theme.MonoStyle
@@ -80,6 +81,8 @@ data class ServersActions(
     val onSelect: (Server) -> Unit = {},
     val onFavorite: (Server) -> Unit = {},
     val onDismissError: () -> Unit = {},
+    /** A map place whose panel starts open (screenshots). */
+    val initiallyOpenPlace: String? = null,
 )
 
 @Composable
@@ -116,6 +119,30 @@ fun ServersContent(ui: ServersUi, actions: ServersActions) {
             if (!ui.loaded && ui.loading) item { LoadingBox() }
 
             if (ui.query.isBlank()) {
+                if (ui.loaded && ui.groups.isNotEmpty()) {
+                    item { Section(stringResource(R.string.map_title)) }
+                    item {
+                        SectionCard {
+                            Column(Modifier.padding(NoverDimens.md)) {
+                                Text(
+                                    stringResource(R.string.map_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = NoverColors.TextSecondary,
+                                    modifier = Modifier.padding(bottom = NoverDimens.sm),
+                                )
+                                ServerMap(
+                                    layout = ui.map,
+                                    latency = ui.latency,
+                                    vpn = ui.vpn,
+                                    selectedId = ui.selectedId,
+                                    useLabel = stringResource(R.string.action_use),
+                                    onUse = select,
+                                    initiallyOpen = actions.initiallyOpenPlace,
+                                )
+                            }
+                        }
+                    }
+                }
                 ui.recommended?.let { rec ->
                     item { Section(stringResource(R.string.server_recommended)) }
                     item {

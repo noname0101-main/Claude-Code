@@ -72,6 +72,7 @@ import net.nover.android.ui.components.NoverLogo
 import net.nover.android.ui.components.NoverTopBar
 import net.nover.android.ui.components.SecondaryButton
 import net.nover.android.ui.components.SectionLabel
+import net.nover.android.ui.components.ServerMap
 import net.nover.android.ui.components.StatusIndicator
 import net.nover.android.ui.components.Tone
 import net.nover.android.ui.text.errorMessage
@@ -137,6 +138,8 @@ data class DashboardActions(
     val onRetryServers: () -> Unit = {},
     val onRetryDevice: () -> Unit = {},
     val onDismissNotice: () -> Unit = {},
+    /** A map place whose panel starts open (screenshots). */
+    val initiallyOpenPlace: String? = null,
 )
 
 @Composable
@@ -174,6 +177,10 @@ fun DashboardContent(ui: DashboardUi, actions: DashboardActions) {
                     },
                 )
                 Gap(NoverDimens.xl)
+                if (ui.servers.servers.isNotEmpty()) {
+                    MapSection(ui, onUse = actions.onUse, initiallyOpen = actions.initiallyOpenPlace)
+                    Gap(NoverDimens.md)
+                }
                 ServerSection(ui, onChange = actions.onServers, onUse = actions.onUse, onRetry = actions.onRetryServers)
                 Gap(NoverDimens.md)
                 ConnectionSection(ui)
@@ -336,6 +343,58 @@ private fun ConnectButton(phase: VpnPhase, enabled: Boolean, onClick: () -> Unit
         }
         Gap(NoverDimens.sm)
         Text(label, style = MaterialTheme.typography.titleSmall, color = if (enabled) NoverColors.TextPrimary else NoverColors.TextSecondary)
+    }
+}
+
+/**
+ * The server map, with the live speed while protected. The speed is the
+ * traffic through the tunnel from the engine's byte counters, not a test.
+ */
+@Composable
+private fun MapSection(ui: DashboardUi, onUse: (Server) -> Unit, initiallyOpen: String?) {
+    val vpn = ui.vpn
+    Column(Modifier.fillMaxWidth()) {
+        SectionLabel(stringResource(R.string.map_title))
+        NoverCard {
+            Column(Modifier.padding(NoverDimens.md)) {
+                if (vpn.isProtected) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(NoverDimens.lg)) {
+                        SpeedValue(stringResource(R.string.speed_down), Formatting.bitRate(vpn.throughput?.downBitsPerSecond))
+                        SpeedValue(stringResource(R.string.speed_up), Formatting.bitRate(vpn.throughput?.upBitsPerSecond))
+                    }
+                    Text(
+                        stringResource(R.string.speed_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoverColors.TextTertiary,
+                        modifier = Modifier.padding(top = NoverDimens.xxs, bottom = NoverDimens.sm),
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.map_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoverColors.TextSecondary,
+                        modifier = Modifier.padding(bottom = NoverDimens.sm),
+                    )
+                }
+                ServerMap(
+                    layout = ui.map,
+                    latency = ui.latency,
+                    vpn = vpn,
+                    selectedId = ui.selected?.id,
+                    useLabel = stringResource(R.string.action_use),
+                    onUse = onUse,
+                    initiallyOpen = initiallyOpen,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpeedValue(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = NoverColors.TextSecondary)
+        Text(value, style = MonoStyle.copy(fontSize = 17.sp, lineHeight = 24.sp), color = NoverColors.TextPrimary)
     }
 }
 
