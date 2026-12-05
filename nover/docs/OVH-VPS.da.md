@@ -12,7 +12,7 @@ Denne guide sætter NOVER op på to OVHcloud-servere:
 
 **Hvorfor to servere?** Appen kalder kun forbindelsen "Beskyttet", når API'en
 kan se, at brugerens trafik kommer ud fra VPN-serverens adresse. Kører API'en
-på samme IP-adresse som VPN-serveren, forlader trafikken til API'en aldrig
+på samme maskine som VPN'en, forlader trafikken til API'en aldrig
 serveren. API'en ser så brugerens tunneladresse eller rigtige adresse i
 stedet for VPN-serverens, og hver forbindelse ender med
 "verification_failed". API'en skal derfor have sin egen server. Det er samtidig mere sikkert, fordi brugerdatabasen så
@@ -58,6 +58,11 @@ Kopiér linjen, der starter med `ssh-ed25519`. Den indsætter du hos OVH.
    - Vælg et europæisk datacenter tæt på dine brugere.
    - Noter, hvilken by datacentret ligger i. Den skal bruges til kortet i trin 5.2.
 2. **VPS-1** til API'en: et datacenter i Europa (gerne det samme).
+   Er VPS-1 udsolgt, kan du vælge et andet datacenter, en VPS-2 eller en
+   lille Ubuntu 24.04-server hos en anden udbyder. API-serveren sender ikke
+   VPN-trafik, så den behøver hverken være hurtig eller ligge hos OVH. Brug
+   **ikke** en ekstra IP-adresse på VPS-3 i stedet: API'en skal ligge på en
+   anden maskine end VPN'en.
 
 Til begge:
 
