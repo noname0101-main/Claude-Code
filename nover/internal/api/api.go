@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/noname0101-main/Claude-Code/nover/internal/billing"
 	"github.com/noname0101-main/Claude-Code/nover/internal/store"
 )
 
@@ -36,10 +37,20 @@ type Config struct {
 	// FreeAccess gives every enabled account without an active subscription
 	// the free plan (FreePlan), for as long as it is on. Turning it off takes
 	// that access away again within one node sync.
+	// It is the default; an administrator can override it in the
+	// dashboard (store.Settings).
 	FreeAccess bool
 	Version    string
 	Logger     *slog.Logger
 	Mailer     Mailer
+
+	// WebsiteURL is the public website, e.g. https://example.com (links
+	// from the customer panel).
+	WebsiteURL string
+	// Stripe is nil when card payments are not configured.
+	Stripe              *billing.Client
+	StripeWebhookSecret string // whsec_...
+	StripePortalConfig  string // bpc_..., or "" for the account default
 }
 
 // Server is the API HTTP handler.
@@ -55,6 +66,9 @@ type Server struct {
 	check *checkCache
 	// The last answer of GET /v1/public/servers.
 	public publicServersCache
+	set    settingsCache
+	web    *webUI
+	admin  http.Handler
 }
 
 // New creates the API server.
@@ -84,10 +98,17 @@ func New(cfg Config, st *store.Store) *Server {
 		cfg.Mailer = NoMailer{}
 	}
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
+	cfg.WebsiteURL = strings.TrimRight(cfg.WebsiteURL, "/")
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Server{cfg: cfg, st: st, log: cfg.Logger, mail: cfg.Mailer, rl: newLimiters(), ctx: ctx, stop: cancel,
+	s := &Server{cfg: cfg, st: st, log: cfg.Logger, mail: cfg.Mailer, rl: newLimiters(), ctx: ctx, stop: cancel,
 		check: newCheckCache()}
+	s.web = newWebUI(s)
+	return s
 }
+
+// MountAdmin serves the admin dashboard under /admin/ on the API's own
+// address. Call it before Handler.
+func (s *Server) MountAdmin(h http.Handler) { s.admin = h }
 
 // PruneExpired deletes expired and idle sessions and old one-time codes.
 // Run it periodically.
@@ -108,6 +129,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/connection/check", s.connectionCheck)
 	mux.HandleFunc("GET /v1/public/servers", s.publicServers)
 	mux.HandleFunc("GET /v1/public/info", s.publicInfo)
+	mux.HandleFunc("GET /v1/public/plans", s.publicPlans)
+	mux.HandleFunc("POST /v1/stripe/webhook", s.stripeWebhook)
 
 	mux.HandleFunc("POST /v1/auth/register", s.register)
 	mux.HandleFunc("POST /v1/auth/login", s.login)
@@ -140,6 +163,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "No such endpoint.")
 	})
+	s.web.routes(mux)
+	if s.admin != nil {
+		mux.Handle("/admin/", s.admin)
+		mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/admin/", http.StatusSeeOther)
+		})
+	}
 	return s.middleware(mux)
 }
 
@@ -178,7 +208,11 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		if r.TLS != nil || s.cfg.Environment == "production" {
 			h.Set("Strict-Transport-Security", "max-age=63072000")
 		}
-		r.Body = http.MaxBytesReader(sw, r.Body, 64<<10)
+		limit := int64(64 << 10)
+		if r.URL.Path == "/v1/stripe/webhook" {
+			limit = 1 << 20 // Stripe events can be larger
+		}
+		r.Body = http.MaxBytesReader(sw, r.Body, limit)
 		defer func() {
 			if v := recover(); v != nil {
 				s.log.Error("panic", "path", r.URL.Path, "err", fmt.Sprint(v), "stack", string(debug.Stack()))
@@ -264,6 +298,9 @@ func (s *Server) background(name string, f func(ctx context.Context) error) {
 		}
 	}()
 }
+
+// ClientIP is clientIP, for handlers mounted next to the API.
+func (s *Server) ClientIP(r *http.Request) netip.Addr { return s.clientIP(r) }
 
 // clientIP returns the address of the client, honouring X-Forwarded-For
 // only from trusted proxies. It is used for rate limiting and the

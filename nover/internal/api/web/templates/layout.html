@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>{{.Title}} · NOVER</title>
+<link rel="stylesheet" href="/konto/static/konto.css">
+<link rel="icon" href="/konto/static/mark.svg">
+</head>
+<body>
+<a class="skip" href="#indhold">Spring til indhold</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="{{if .User}}/konto/{{else if .Website}}{{.Website}}/{{else}}/konto/{{end}}"><img src="/konto/static/logo.svg" alt="NOVER" width="104" height="21"></a>
+    {{if .User}}
+    <nav class="nav" aria-label="Min konto">
+      <a href="/konto/" {{if or (eq .Nav "overview") (eq .Nav "buy")}}aria-current="page"{{end}}>Oversigt</a>
+      <a href="/konto/enheder" {{if eq .Nav "devices"}}aria-current="page"{{end}}>Enheder</a>
+      <a href="/konto/indstillinger" {{if eq .Nav "settings"}}aria-current="page"{{end}}>Indstillinger</a>
+    </nav>
+    <form method="post" action="/konto/log-ud" class="top-out"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn ghost small">Log ud</button></form>
+    {{else}}
+    <nav class="nav" aria-label="Menu">
+      {{if .Website}}<a href="{{.Website}}/">Forside</a>{{end}}
+      <a href="/konto/log-ind" {{if eq .Nav "login"}}aria-current="page"{{end}}>Log ind</a>
+    </nav>
+    {{end}}
+  </div>
+</header>
+{{if .TestMode}}<div class="testbar" role="note">Testtilstand: betaling kører i Stripes testmiljø, og der trækkes ingen rigtige penge.</div>{{end}}
+<main class="wrap main" id="indhold">
+  {{if .Flash}}<div class="banner ok" role="status">{{.Flash}}</div>{{end}}
+  {{if .Error}}<div class="banner err" role="alert">{{.Error}}</div>{{end}}
+  {{template "content" .}}
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p>{{if .Seller.SellerName}}{{.Seller.SellerName}}{{if .Seller.SellerCVR}} · CVR {{.Seller.SellerCVR}}{{end}}{{if .Seller.SellerEmail}} · <a href="mailto:{{.Seller.SellerEmail}}">{{.Seller.SellerEmail}}</a>{{end}}{{else}}NOVER{{end}}</p>
+    <p><a href="/konto/vilkaar">Handelsbetingelser</a>{{if .Website}} · <a href="{{.Website}}/privatliv">Privatlivspolitik</a> · <a href="{{.Website}}/faq">Spørgsmål og svar</a>{{end}}</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{{define "content"}}
+{{$p := .Data.Plan}}
+<p><a class="back" href="/konto/#koeb">← Tilbage</a></p>
+<header class="head"><h1>Køb {{$p.Name}}</h1></header>
+{{if .Data.FreeForAll}}<div class="banner warn">Lige nu er NOVER gratis for alle, mens det er under udvikling. Du behøver ikke købe for at forbinde.</div>{{end}}
+<section class="card">
+  <dl class="kv">
+    <dt>Abonnement</dt><dd>{{$p.Name}}</dd>
+    <dt>Pris</dt><dd><strong>{{kroner $p.PriceMinor $p.Currency}}</strong> pr. {{periode $p.Interval}}</dd>
+    <dt>Enheder</dt><dd>Op til {{$p.MaxDevices}} på én gang</dd>
+    <dt>Første betaling</dt><dd>{{if .Data.FirstCharge.IsZero}}I dag{{else}}{{dato .Data.FirstCharge}}, når din nuværende adgang udløber. Indtil da betaler du ikke.{{end}}</dd>
+    <dt>Fornyelse</dt><dd>Automatisk {{hver $p.Interval}} til samme pris, indtil du opsiger. Du kan opsige når som helst under Betaling på din konto; adgangen løber så perioden ud.</dd>
+  </dl>
+</section>
+{{if not .Data.Blocked}}
+<form method="post" action="/konto/koeb/{{$p.ID}}" class="card stack">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label class="check"><input type="checkbox" name="vilkaar" value="ja" required> <span>Jeg har læst og accepterer <a href="/konto/vilkaar">handelsbetingelserne</a>.</span></label>
+  <label class="check"><input type="checkbox" name="start" value="ja" required> <span>Jeg beder om, at abonnementet starter med det samme. Jeg ved, at jeg kan fortryde købet inden for 14 dage, men at jeg så betaler for den del af perioden, jeg har haft adgang.</span></label>
+  <div><button class="btn primary big">Gå til betaling</button></div>
+  <p class="muted small">Du betaler med kort hos vores betalingsudbyder Stripe. NOVER ser aldrig dine kortoplysninger.</p>
+</form>
+{{end}}
+{{end}}

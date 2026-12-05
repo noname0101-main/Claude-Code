@@ -18,6 +18,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -25,6 +26,7 @@ import (
 
 	"github.com/noname0101-main/Claude-Code/nover/internal/admin"
 	"github.com/noname0101-main/Claude-Code/nover/internal/api"
+	"github.com/noname0101-main/Claude-Code/nover/internal/billing"
 	"github.com/noname0101-main/Claude-Code/nover/internal/secret"
 	"github.com/noname0101-main/Claude-Code/nover/internal/store"
 )
@@ -55,6 +57,14 @@ Usage:
   nover-api server list                    list nodes and their status
   nover-api grant -email E [-days N | -until YYYY-MM-DD | -forever | -cancel]
                                            grant or cancel a subscription
+  nover-api admin-2fa -email E [-off]      set up two-step sign-in (an
+                                           authenticator app) for an
+                                           administrator, or turn it off
+  nover-api stripe-setup                   connect card payments: asks for the
+                                           Stripe secret key (hidden), creates
+                                           the webhook and customer portal in
+                                           Stripe, saves the keys and restarts
+                                           the API. Run as root on the server
   nover-api version
 
 Configuration is read from the environment; see docs/DEPLOYMENT.md.
@@ -85,6 +95,10 @@ func main() {
 		err = serverCmd(os.Args[2:])
 	case "grant":
 		err = grant(os.Args[2:])
+	case "admin-2fa":
+		err = adminTOTPCmd(os.Args[2:])
+	case "stripe-setup":
+		err = stripeSetupCmd(os.Args[2:])
 	case "version", "-version", "--version":
 		fmt.Println("nover-api", version)
 	case "help", "-h", "-help", "--help":
@@ -132,21 +146,60 @@ func envInt(key string, def int) (int, error) {
 	return n, nil
 }
 
-// readSecretFile reads a secret from a file that only its owner may read.
+// readSecretFile reads a secret from the file named by the environment
+// variable key; the file may be read by its owner only.
 func readSecretFile(key string) (string, error) {
 	path := env(key, "")
 	if path == "" {
 		return "", nil
 	}
-	fi, err := os.Stat(path)
+	v, err := readSecretPath(path)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", key, err)
 	}
+	return v, nil
+}
+
+// readSecretPath reads a secret from a file that only its owner may read.
+func readSecretPath(path string) (string, error) {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
 	if fi.Mode().Perm()&0o077 != 0 {
-		return "", fmt.Errorf("%s: %s must not be readable by group or others (chmod 600)", key, path)
+		return "", fmt.Errorf("%s must not be readable by group or others (chmod 600)", path)
 	}
 	b, err := os.ReadFile(path)
 	return strings.TrimSpace(string(b)), err
+}
+
+// stripeConfig reads the Stripe keys that "nover-api stripe-setup" saved
+// in dir: secret-key and webhook-secret, and portal-config if there is one.
+func stripeConfig(dir string) (c *billing.Client, webhookSecret, portalConfig string, err error) {
+	key, err := readSecretPath(filepath.Join(dir, "secret-key"))
+	if err != nil {
+		return nil, "", "", fmt.Errorf("NOVER_STRIPE_DIR: %w", err)
+	}
+	if c, err = billing.New(key); err != nil {
+		return nil, "", "", fmt.Errorf("NOVER_STRIPE_DIR: secret-key: %w", err)
+	}
+	if webhookSecret, err = readSecretPath(filepath.Join(dir, "webhook-secret")); err != nil {
+		return nil, "", "", fmt.Errorf("NOVER_STRIPE_DIR: %w", err)
+	}
+	if !strings.HasPrefix(webhookSecret, "whsec_") {
+		return nil, "", "", errors.New("NOVER_STRIPE_DIR: webhook-secret is not a Stripe signing secret (whsec_...)")
+	}
+	portalConfig, err = readSecretPath(filepath.Join(dir, "portal-config"))
+	if errors.Is(err, os.ErrNotExist) {
+		portalConfig, err = "", nil
+	}
+	if err != nil {
+		return nil, "", "", fmt.Errorf("NOVER_STRIPE_DIR: %w", err)
+	}
+	if portalConfig != "" && !strings.HasPrefix(portalConfig, "bpc_") {
+		return nil, "", "", errors.New("NOVER_STRIPE_DIR: portal-config is not a portal configuration (bpc_...)")
+	}
+	return c, webhookSecret, portalConfig, nil
 }
 
 func databaseURL() (string, error) {
@@ -231,6 +284,10 @@ func serve() error {
 	if cfg.PublicURL == "" {
 		cfg.PublicURL = "http://127.0.0.1:8080"
 	}
+	cfg.WebsiteURL = env("NOVER_WEBSITE_URL", "")
+	if cfg.WebsiteURL != "" && production && !strings.HasPrefix(cfg.WebsiteURL, "https://") {
+		return errors.New("NOVER_WEBSITE_URL must be an https:// URL in production")
+	}
 	for _, p := range strings.FieldsFunc(env("NOVER_TRUSTED_PROXIES", ""), func(r rune) bool { return r == ',' || r == ' ' }) {
 		pfx, err := netip.ParsePrefix(p)
 		if err != nil {
@@ -279,6 +336,22 @@ func serve() error {
 	if err != nil {
 		return err
 	}
+	adminPublic, err := envBool("NOVER_ADMIN_PUBLIC", false)
+	if err != nil {
+		return err
+	}
+	if dir := env("NOVER_STRIPE_DIR", ""); dir != "" {
+		if cfg.Stripe, cfg.StripeWebhookSecret, cfg.StripePortalConfig, err = stripeConfig(dir); err != nil {
+			return err
+		}
+		mode := "live"
+		if cfg.Stripe.TestMode() {
+			mode = "test (no real money)"
+		}
+		log.Info("card payments: Stripe", "mode", mode)
+	} else {
+		log.Info("card payments are not configured (run nover-api stripe-setup)")
+	}
 
 	return withStore(func(ctx context.Context, st *store.Store) error {
 		if autoMigrate {
@@ -292,6 +365,23 @@ func serve() error {
 		}
 		a := api.New(cfg, st)
 		defer a.Close()
+		adminCfg := admin.Config{SecureCookie: secureCookie, Environment: environment, Version: version,
+			MailKind: cfg.Mailer.Kind(), FreeAccess: cfg.FreeAccess, Pools: cfg.Pools, Logger: log,
+			Stripe: cfg.Stripe, StripeSetupHint: "sudo nover-api stripe-setup"}
+		if adminPublic {
+			// On the API's public address: two-step sign-in for everyone,
+			// and the client address from the reverse proxy.
+			pc := adminCfg
+			pc.SecureCookie = secureCookie || strings.HasPrefix(cfg.PublicURL, "https://")
+			pc.RequireTOTP = true
+			pc.ClientIP = func(r *http.Request) string { return a.ClientIP(r).String() }
+			ph, err := admin.New(pc, st)
+			if err != nil {
+				return err
+			}
+			a.MountAdmin(ph)
+			log.Info("admin dashboard on the public address, two-step sign-in required", "url", cfg.PublicURL+"/admin/")
+		}
 		servers := []*http.Server{{
 			Addr: env("NOVER_LISTEN", ":8080"), Handler: a.Handler(),
 			ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second,
@@ -299,8 +389,7 @@ func serve() error {
 			ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelDebug),
 		}}
 		if addr := env("NOVER_ADMIN_LISTEN", "127.0.0.1:8081"); addr != "off" {
-			ah, err := admin.New(admin.Config{SecureCookie: secureCookie, Environment: environment, Version: version,
-				MailKind: cfg.Mailer.Kind(), FreeAccess: cfg.FreeAccess, Pools: cfg.Pools, Logger: log}, st)
+			ah, err := admin.New(adminCfg, st)
 			if err != nil {
 				return err
 			}

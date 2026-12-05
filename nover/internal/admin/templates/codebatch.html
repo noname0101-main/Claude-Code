@@ -1,0 +1,28 @@
+{{define "content"}}
+{{$b := .Data.B}}
+<header class="head"><h1>Codes: {{$b.PlanName}}, {{$b.Days}} days</h1><a class="btn ghost small" href="/admin/codes">All batches</a></header>
+<section class="card">
+  <dl class="kv">
+    <dt>Made</dt><dd>{{time $b.CreatedAt}}{{if $b.CreatedBy}} by {{$b.CreatedBy}}{{end}}</dd>
+    <dt>Redeem by</dt><dd>{{if $b.ExpiresAt}}{{date $b.ExpiresAt}}{{else}}no last day{{end}}</dd>
+    {{with $b.Note}}<dt>Note</dt><dd>{{.}}</dd>{{end}}
+    <dt>Codes</dt><dd>{{$b.Total}}: {{$b.Redeemed}} redeemed, {{$b.Open}} open, {{$b.Disabled}} disabled</dd>
+  </dl>
+  {{if gt $b.Open 0}}
+  <form method="post" action="/admin/codes/{{$b.ID}}/disable"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn danger small">Disable all {{$b.Open}} open codes</button></form>
+  {{end}}
+</section>
+<section class="card flush">
+  <table>
+    <thead><tr><th>Code ends with</th><th>Status</th><th>Redeemed by</th><th></th></tr></thead>
+    <tbody>
+    {{range .Data.Codes}}
+    <tr><td class="mono">…{{.Hint}}</td>
+      <td>{{if .RedeemedAt}}<span class="pill active">redeemed {{date .RedeemedAt}}</span>{{else if .DisabledAt}}<span class="pill canceled">disabled</span>{{else}}<span class="pill muted">open</span>{{end}}</td>
+      <td>{{if .RedeemedAt}}{{if .RedeemedBy}}{{.RedeemedBy}}{{else}}<span class="muted">deleted account</span>{{end}}{{end}}</td>
+      <td>{{if not (or .RedeemedAt .DisabledAt)}}<form method="post" action="/admin/codes/{{$b.ID}}/disable"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{.ID}}"><button class="btn ghost small">Disable</button></form>{{end}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}

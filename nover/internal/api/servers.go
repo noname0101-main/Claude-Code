@@ -183,11 +183,17 @@ func (s *Server) publicServers(w http.ResponseWriter, r *http.Request) {
 // open, and whether accounts without a subscription get the free plan. It
 // reads only the API's settings, so the site never says more than is true.
 func (s *Server) publicInfo(w http.ResponseWriter, r *http.Request) {
+	set, err := s.settings(r.Context())
+	if err != nil {
+		s.internal(w, r, err)
+		return
+	}
 	h := w.Header()
 	h.Set("Access-Control-Allow-Origin", "*")
 	h.Set("Cache-Control", "public, max-age=60")
 	writeJSON(w, http.StatusOK, map[string]bool{
 		"registration": s.cfg.AllowRegistration,
-		"free_access":  s.cfg.FreeAccess && s.cfg.AllowRegistration,
+		"free_access":  set.FreeAccessOr(s.cfg.FreeAccess) && s.cfg.AllowRegistration,
+		"sales_open":   s.sales(set).Open,
 	})
 }

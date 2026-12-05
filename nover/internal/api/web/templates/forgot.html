@@ -1,0 +1,15 @@
+{{define "content"}}
+<div class="auth">
+  <h1>Glemt adgangskode</h1>
+  {{if .Data.Mail}}
+  <p class="muted">Skriv din e-mail. Findes der en konto, sender vi en kode, du kan vælge en ny adgangskode med.</p>
+  <form method="post" action="/konto/glemt" class="card stack">
+    <label>E-mail <input type="email" name="email" value="{{.Data.Email}}" autocomplete="email" required autofocus maxlength="254"></label>
+    <button class="btn primary">Send kode</button>
+  </form>
+  {{else}}
+  <div class="card"><p>Vi kan ikke sende e-mails lige nu, så adgangskoden kan ikke nulstilles her.{{if .Seller.SellerEmail}} Skriv til <a href="mailto:{{.Seller.SellerEmail}}">{{.Seller.SellerEmail}}</a> fra den e-mail, kontoen er oprettet med.{{end}}</p></div>
+  {{end}}
+  <p class="muted small center"><a href="/konto/log-ind">Tilbage til log ind</a></p>
+</div>
+{{end}}

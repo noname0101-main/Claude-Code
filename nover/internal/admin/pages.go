@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/noname0101-main/Claude-Code/nover/internal/billing"
 	"github.com/noname0101-main/Claude-Code/nover/internal/core"
 	"github.com/noname0101-main/Claude-Code/nover/internal/secret"
 	"github.com/noname0101-main/Claude-Code/nover/internal/store"
@@ -27,8 +28,18 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request, a *actx) {
 		return
 	}
 	schema, _ := h.st.SchemaVersion(r.Context())
+	sales, err := h.st.SalesOverview(r.Context(), "dkk")
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	status, _, err := h.salesStatus(r)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	h.render(w, r, "overview", a, map[string]any{"O": o, "Servers": servers, "Mail": h.cfg.MailKind, "Schema": schema,
-		"FreeAccess": h.cfg.FreeAccess})
+		"S": status, "Sales": sales, "TOTP": a.user.TOTP, "Public": h.cfg.RequireTOTP})
 }
 
 func (h *Handler) users(w http.ResponseWriter, r *http.Request, a *actx) {
@@ -73,6 +84,26 @@ func (h *Handler) userDetail(w http.ResponseWriter, r *http.Request, a *actx) {
 		h.fail(w, r, err)
 		return
 	}
+	payments, err := h.st.PaymentsForUser(r.Context(), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	codes, err := h.st.CodesRedeemedBy(r.Context(), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	customer, err := h.st.StripeCustomer(r.Context(), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	set, err := h.st.Settings(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	type devView struct {
 		store.Device
 		IPv4, IPv6 string
@@ -83,7 +114,8 @@ func (h *Handler) userDetail(w http.ResponseWriter, r *http.Request, a *actx) {
 		dv = append(dv, devView{d, a4.String(), a6.String()})
 	}
 	h.render(w, r, "user", a, map[string]any{"U": u, "Sub": sub, "Devices": dv, "Sessions": sessions,
-		"Plans": plans, "Self": u.ID == a.user.ID})
+		"Plans": plans, "Self": u.ID == a.user.ID, "Payments": payments, "Codes": codes, "Customer": customer,
+		"StripeBase": h.stripeBase(), "FreeAccess": set.FreeAccessOr(h.cfg.FreeAccess)})
 }
 
 func (h *Handler) userAction(w http.ResponseWriter, r *http.Request, a *actx) {
@@ -150,6 +182,12 @@ func (h *Handler) userAction(w http.ResponseWriter, r *http.Request, a *actx) {
 	case "delete":
 		if self || r.PostFormValue("confirm") != u.Email {
 			http.Error(w, "Type the account's e-mail address to confirm. You cannot delete yourself.", http.StatusBadRequest)
+			return
+		}
+		if err := billing.CancelForUser(ctx, h.st, h.cfg.Stripe, id); err != nil {
+			h.log.Error("cancel Stripe subscription before deleting an account", "err", err)
+			http.Error(w, "The account has a paid Stripe subscription that could not be canceled, so it was not deleted. "+
+				"Cancel it in the Stripe dashboard, or try again.", http.StatusServiceUnavailable)
 			return
 		}
 		if err := h.st.DeleteUser(ctx, id); err != nil {

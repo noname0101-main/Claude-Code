@@ -127,6 +127,7 @@ const (
 	SessionPrefix = "nvs_"
 	NodePrefix    = "nvn_"
 	AdminPrefix   = "nva_"
+	WebPrefix     = "nvw_" // customer panel sessions
 )
 
 // NewToken returns a random token with the prefix and its storage hash.
@@ -163,26 +164,62 @@ const CodeLen = 10
 
 // NewCode returns a random one-time code and its storage hash.
 func NewCode() (string, []byte, error) {
-	b := make([]byte, CodeLen)
-	out := make([]byte, CodeLen)
+	code, err := randomCode(CodeLen)
+	if err != nil {
+		return "", nil, err
+	}
+	return code, HashCode(code), nil
+}
+
+// randomCode returns n random characters of codeAlphabet.
+func randomCode(n int) (string, error) {
+	b := make([]byte, n)
+	out := make([]byte, n)
 	limit := byte(256 - 256%len(codeAlphabet))
-	for i := 0; i < CodeLen; {
+	for i := 0; i < n; {
 		if _, err := rand.Read(b); err != nil {
-			return "", nil, err
+			return "", err
 		}
 		for _, c := range b {
-			if c < limit && i < CodeLen { // rejection sampling: no modulo bias
+			if c < limit && i < n { // rejection sampling: no modulo bias
 				out[i] = codeAlphabet[int(c)%len(codeAlphabet)]
 				i++
 			}
 		}
 	}
-	code := string(out)
-	return code, HashCode(code), nil
+	return string(out), nil
 }
 
 // HashCode normalises user input (case, spaces, dashes) and hashes it.
 func HashCode(input string) []byte {
 	s := strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(strings.TrimSpace(input)))
 	return HashToken("code:" + s)
+}
+
+// RedeemCodeLen is the length of a redeemable subscription code (~79 bits),
+// shown in groups of four: XXXX-XXXX-XXXX-XXXX.
+const RedeemCodeLen = 16
+
+// NewRedeemCode returns a random redeemable code (grouped), its storage
+// hash and its last four characters (to find it again).
+func NewRedeemCode() (code string, hash []byte, hint string, err error) {
+	raw, err := randomCode(RedeemCodeLen)
+	if err != nil {
+		return "", nil, "", err
+	}
+	var b strings.Builder
+	for i := 0; i < len(raw); i += 4 {
+		if i > 0 {
+			b.WriteByte('-')
+		}
+		b.WriteString(raw[i : i+4])
+	}
+	return b.String(), HashRedeemCode(raw), raw[len(raw)-4:], nil
+}
+
+// HashRedeemCode normalises a typed redeemable code and hashes it. Input
+// that cannot be a code hashes to a value no code has.
+func HashRedeemCode(input string) []byte {
+	s := strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(strings.TrimSpace(input)))
+	return HashToken("redeem:" + s)
 }

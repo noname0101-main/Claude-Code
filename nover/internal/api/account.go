@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/noname0101-main/Claude-Code/nover/internal/billing"
 	"github.com/noname0101-main/Claude-Code/nover/internal/secret"
 	"github.com/noname0101-main/Claude-Code/nover/internal/store"
 )
@@ -21,8 +22,8 @@ type subscriptionJSON struct {
 	CurrentPeriodEnd *time.Time `json:"current_period_end"`
 }
 
-// FreePlanID and FreePlanName describe the plan that Config.FreeAccess
-// gives. It has no row in the plans table and no end date.
+// FreePlanID and FreePlanName describe the plan that free access (see
+// Config.FreeAccess) gives. It has no row in the plans table and no end date.
 const (
 	FreePlanID   = "free"
 	FreePlanName = "NOVER Gratis"
@@ -33,7 +34,10 @@ const (
 // on, otherwise their own (inactive or nil).
 func (s *Server) subscriptionFor(ctx context.Context, userID string) (*store.Subscription, error) {
 	sub, err := s.st.SubscriptionFor(ctx, userID)
-	if err != nil || sub.Active() || !s.cfg.FreeAccess {
+	if err != nil || sub.Active() {
+		return sub, err
+	}
+	if free, err := s.freeAccess(ctx); err != nil || !free {
 		return sub, err
 	}
 	return &store.Subscription{
@@ -177,6 +181,12 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request, a *authCt
 	}
 	if a.user.Role == "admin" {
 		writeError(w, http.StatusForbidden, "forbidden", "Administrator accounts are removed by another administrator.")
+		return
+	}
+	if err := billing.CancelForUser(r.Context(), s.st, s.cfg.Stripe, a.user.ID); err != nil {
+		s.log.Error("cancel Stripe subscription before deleting an account", "err", err)
+		writeError(w, http.StatusServiceUnavailable, "payment_provider",
+			"Your paid subscription could not be stopped right now, so the account was not deleted. Please try again later.")
 		return
 	}
 	if err := s.st.DeleteUser(r.Context(), a.user.ID); err != nil {

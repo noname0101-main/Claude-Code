@@ -1,0 +1,14 @@
+{{define "content"}}
+<div class="auth">
+  <h1>Vælg ny adgangskode</h1>
+  <p class="muted">Findes der en konto med {{.Data.Email}}, har vi sendt en kode til den. Koden gælder i 30 minutter. Kig også i spam-mappen.</p>
+  <form method="post" action="/konto/nulstil" class="card stack">
+    <input type="hidden" name="email" value="{{.Data.Email}}">
+    <label>Kode fra e-mailen <input name="code" autocomplete="one-time-code" required maxlength="20" spellcheck="false" autocapitalize="characters" autofocus></label>
+    <label>Ny adgangskode <input type="password" name="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+    <p class="muted small">Mindst 10 tegn. Du bliver logget ud alle steder, også i appen.</p>
+    <button class="btn primary">Gem ny adgangskode</button>
+  </form>
+  <p class="muted small center"><a href="/konto/glemt">Send en ny kode</a></p>
+</div>
+{{end}}

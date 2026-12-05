@@ -1,6 +1,7 @@
 package secret
 
 import (
+	"bytes"
 	"context"
 	"strings"
 	"testing"
@@ -74,5 +75,27 @@ func TestTokensAndCodes(t *testing.T) {
 		if string(HashCode(spaced)) != string(ch) {
 			t.Fatal("code normalisation")
 		}
+	}
+}
+
+func TestRedeemCode(t *testing.T) {
+	code, hash, hint, err := NewRedeemCode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(code) != 19 || code[4] != '-' || code[9] != '-' || code[14] != '-' || hint != code[15:] {
+		t.Fatalf("format: %q hint %q", code, hint)
+	}
+	for _, typed := range []string{code, strings.ToLower(code), strings.ReplaceAll(code, "-", " "), " " + strings.ReplaceAll(code, "-", "") + " "} {
+		if !bytes.Equal(HashRedeemCode(typed), hash) {
+			t.Errorf("%q does not match", typed)
+		}
+	}
+	if bytes.Equal(HashRedeemCode(code), HashCode(code)) {
+		t.Fatal("redeem codes and e-mail codes share a hash space")
+	}
+	other, _, _, _ := NewRedeemCode()
+	if other == code {
+		t.Fatal("two equal codes")
 	}
 }

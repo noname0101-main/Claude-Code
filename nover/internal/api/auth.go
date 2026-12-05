@@ -137,12 +137,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		s.rateLimited(w, wait)
 		return
 	}
-	hash, err := secret.HashPassword(r.Context(), in.Password)
-	if err != nil {
-		s.internal(w, r, err)
-		return
-	}
-	u, err := s.st.CreateUser(r.Context(), email, hash, "user")
+	u, err := s.createAccount(r.Context(), email, in.Password)
 	if errors.Is(err, store.ErrConflict) {
 		writeError(w, http.StatusConflict, "email_taken", "An account with this e-mail already exists.")
 		return
@@ -151,20 +146,34 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, err)
 		return
 	}
-	if s.cfg.TrialDays > 0 {
-		end := time.Now().Add(time.Duration(s.cfg.TrialDays) * 24 * time.Hour)
-		if err := s.st.SetSubscription(r.Context(), u.ID, "standard", "active", &end, "trial", ""); err != nil {
-			s.internal(w, r, err)
-			return
-		}
-	}
 	sess, err := s.newSession(r.Context(), u.ID, in.ClientName)
 	if err != nil {
 		s.internal(w, r, err)
 		return
 	}
-	s.sendCode(u, "verify_email")
 	writeJSON(w, http.StatusCreated, map[string]any{"user": toUserJSON(u), "session": sess})
+}
+
+// createAccount creates a customer account (with the sign-up trial, if
+// configured) and e-mails a confirmation code. The caller has checked the
+// address and the password policy.
+func (s *Server) createAccount(ctx context.Context, email, password string) (store.User, error) {
+	hash, err := secret.HashPassword(ctx, password)
+	if err != nil {
+		return store.User{}, err
+	}
+	u, err := s.st.CreateUser(ctx, email, hash, "user")
+	if err != nil {
+		return store.User{}, err
+	}
+	if s.cfg.TrialDays > 0 {
+		end := time.Now().Add(time.Duration(s.cfg.TrialDays) * 24 * time.Hour)
+		if err := s.st.SetSubscription(ctx, u.ID, "standard", "active", &end, "trial", ""); err != nil {
+			return store.User{}, err
+		}
+	}
+	s.sendCode(u, "verify_email")
+	return u, nil
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
@@ -251,24 +260,30 @@ func (s *Server) resetRequest(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "bad_request", "Please enter a valid e-mail address.")
 		return
 	}
-	// Same answer whether or not the account exists; the work happens
-	// after the response so timing reveals nothing either.
-	if ok, _ := s.rl.resetEmail.Allow(email); ok {
-		s.background("reset lookup", func(ctx context.Context) error {
-			u, err := s.st.UserByEmail(ctx, email)
-			if errors.Is(err, store.ErrNotFound) {
-				return nil
-			}
-			if err != nil {
-				return err
-			}
-			if u.DisabledAt == nil {
-				s.sendCode(u, "reset_password")
-			}
-			return nil
-		})
-	}
+	s.startReset(email)
 	w.WriteHeader(http.StatusAccepted)
+}
+
+// startReset e-mails a password reset code if the account exists. Callers
+// answer the same either way; the work happens after the response, so
+// timing reveals nothing either.
+func (s *Server) startReset(email string) {
+	if ok, _ := s.rl.resetEmail.Allow(email); !ok {
+		return
+	}
+	s.background("reset lookup", func(ctx context.Context) error {
+		u, err := s.st.UserByEmail(ctx, email)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if u.DisabledAt == nil {
+			s.sendCode(u, "reset_password")
+		}
+		return nil
+	})
 }
 
 func (s *Server) resetConfirm(w http.ResponseWriter, r *http.Request) {
@@ -293,40 +308,45 @@ func (s *Server) resetConfirm(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "weak_password", "Password must be 10 to 128 characters and not your e-mail address.")
 		return
 	}
-	invalid := func() {
+	err := s.finishReset(r.Context(), email, in.Code, in.NewPassword)
+	if errors.Is(err, errInvalidCode) {
 		writeError(w, http.StatusBadRequest, "invalid_code", "The code is wrong or has expired. Request a new one.")
-	}
-	u, err := s.st.UserByEmail(r.Context(), email)
-	if errors.Is(err, store.ErrNotFound) {
-		invalid()
 		return
 	}
 	if err != nil {
-		s.internal(w, r, err)
-		return
-	}
-	ok, err := s.st.ConsumeCode(r.Context(), u.ID, "reset_password", secret.HashCode(in.Code))
-	if err != nil {
-		s.internal(w, r, err)
-		return
-	}
-	if !ok || u.DisabledAt != nil {
-		invalid()
-		return
-	}
-	hash, err := secret.HashPassword(r.Context(), in.NewPassword)
-	if err != nil {
-		s.internal(w, r, err)
-		return
-	}
-	if err := s.st.SetPassword(r.Context(), u.ID, hash); err != nil {
-		s.internal(w, r, err)
-		return
-	}
-	_ = s.st.SetEmailVerified(r.Context(), u.ID) // the code proved ownership
-	if err := s.st.DeleteSessions(r.Context(), u.ID, ""); err != nil {
 		s.internal(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+var errInvalidCode = errors.New("invalid or expired code")
+
+// finishReset sets a new password with a reset code and signs the account
+// out everywhere. The caller has rate limited the attempt and checked the
+// password policy.
+func (s *Server) finishReset(ctx context.Context, email, code, password string) error {
+	u, err := s.st.UserByEmail(ctx, email)
+	if errors.Is(err, store.ErrNotFound) {
+		return errInvalidCode
+	}
+	if err != nil {
+		return err
+	}
+	ok, err := s.st.ConsumeCode(ctx, u.ID, "reset_password", secret.HashCode(code))
+	if err != nil {
+		return err
+	}
+	if !ok || u.DisabledAt != nil {
+		return errInvalidCode
+	}
+	hash, err := secret.HashPassword(ctx, password)
+	if err != nil {
+		return err
+	}
+	if err := s.st.SetPassword(ctx, u.ID, hash); err != nil {
+		return err
+	}
+	_ = s.st.SetEmailVerified(ctx, u.ID) // the code proved ownership
+	return s.st.DeleteSessions(ctx, u.ID, "")
 }

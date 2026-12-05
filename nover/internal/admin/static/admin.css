@@ -108,3 +108,15 @@ label { display: block; color: var(--text-2); font-size: 12px; }
 .login .btn { width: 100%; margin-top: 4px; }
 td:first-child, .nowrap { white-space: nowrap; }
 td.mono.nowrap { word-break: normal; }
+
+/* Sales pages */
+textarea { width: 100%; margin-top: 6px; padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-s); font: 13px/20px var(--mono); resize: vertical; }
+textarea.codes { min-height: 120px; max-height: 60vh; }
+label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--text); }
+label.check input { width: auto; height: auto; margin: 0; accent-color: #FFFFFF; }
+.checklist { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.checklist li { padding-left: 24px; position: relative; }
+.checklist li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+.checklist li.ok::before { content: "✓"; color: var(--success); }
+.checklist li.no::before { content: "✕"; color: var(--danger); }
+.tile .big { word-break: break-word; }

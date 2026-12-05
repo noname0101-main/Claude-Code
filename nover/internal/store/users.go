@@ -18,13 +18,14 @@ type User struct {
 	EmailVerifiedAt *time.Time
 	DisabledAt      *time.Time
 	CreatedAt       time.Time
+	TOTP            bool // two-step sign-in is set up
 }
 
-const userCols = `id, email, password_hash, role, email_verified_at, disabled_at, created_at`
+const userCols = `id, email, password_hash, role, email_verified_at, disabled_at, created_at, totp_secret IS NOT NULL`
 
 func scanUser(row pgx.Row) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.EmailVerifiedAt, &u.DisabledAt, &u.CreatedAt)
+	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.EmailVerifiedAt, &u.DisabledAt, &u.CreatedAt, &u.TOTP)
 	return u, mapErr(err)
 }
 
@@ -105,7 +106,7 @@ func (s *Store) ListUsers(ctx context.Context, q string, limit, offset int) ([]U
 	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT u.id, u.email, u.password_hash, u.role, u.email_verified_at, u.disabled_at, u.created_at,
-		       `+effectiveStatusSQL+`, coalesce(p.name, ''),
+		       u.totp_secret IS NOT NULL, `+effectiveStatusSQL+`, coalesce(p.name, ''),
 		       (SELECT count(*) FROM devices d WHERE d.user_id = u.id)
 		FROM users u
 		LEFT JOIN subscriptions s ON s.user_id = u.id
@@ -120,7 +121,7 @@ func (s *Store) ListUsers(ctx context.Context, q string, limit, offset int) ([]U
 	for rows.Next() {
 		var r UserRow
 		if err := rows.Scan(&r.ID, &r.Email, &r.PasswordHash, &r.Role, &r.EmailVerifiedAt, &r.DisabledAt,
-			&r.CreatedAt, &r.SubStatus, &r.PlanName, &r.Devices); err != nil {
+			&r.CreatedAt, &r.TOTP, &r.SubStatus, &r.PlanName, &r.Devices); err != nil {
 			return nil, 0, err
 		}
 		r.PasswordHash = ""
@@ -185,13 +186,14 @@ func (s *Store) SessionByToken(ctx context.Context, tokenHash []byte, kind strin
 	var u User
 	err := s.pool.QueryRow(ctx, `
 		SELECT s.id, s.user_id, s.kind, s.client_name, s.created_at, s.last_used_at, s.expires_at,
-		       u.id, u.email, u.password_hash, u.role, u.email_verified_at, u.disabled_at, u.created_at
+		       u.id, u.email, u.password_hash, u.role, u.email_verified_at, u.disabled_at, u.created_at,
+		       u.totp_secret IS NOT NULL
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = $1 AND s.kind = $2 AND s.expires_at > now()
 		  AND s.last_used_at > now() - make_interval(secs => $3) AND u.disabled_at IS NULL`,
 		tokenHash, kind, idle.Seconds()).Scan(
 		&x.ID, &x.UserID, &x.Kind, &x.ClientName, &x.CreatedAt, &x.LastUsedAt, &x.ExpiresAt,
-		&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.EmailVerifiedAt, &u.DisabledAt, &u.CreatedAt)
+		&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.EmailVerifiedAt, &u.DisabledAt, &u.CreatedAt, &u.TOTP)
 	if err != nil {
 		return Session{}, User{}, mapErr(err)
 	}
@@ -226,12 +228,22 @@ func (s *Store) DeleteSessions(ctx context.Context, userID, keepID string) error
 	return err
 }
 
+// DeleteSessionsOfKind deletes all of a user's sessions of one kind
+// ("app", "admin" or "web").
+func (s *Store) DeleteSessionsOfKind(ctx context.Context, userID, kind string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1 AND kind = $2`, userID, kind)
+	return err
+}
+
 // PruneExpired deletes expired sessions and e-mail codes.
 func (s *Store) PruneExpired(ctx context.Context, idle time.Duration) error {
 	if idle < time.Hour {
 		return fmt.Errorf("store: refusing to prune sessions idle for only %v", idle)
 	}
 	if _, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= now() OR last_used_at <= now() - make_interval(secs => $1)`, idle.Seconds()); err != nil {
+		return err
+	}
+	if _, err := s.pool.Exec(ctx, `DELETE FROM stripe_events WHERE received_at <= now() - interval '30 days'`); err != nil {
 		return err
 	}
 	_, err := s.pool.Exec(ctx, `DELETE FROM email_codes WHERE expires_at <= now() - interval '1 day'`)

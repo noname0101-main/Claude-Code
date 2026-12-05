@@ -8,12 +8,29 @@
   <div class="tile"><p class="overline">Servers online</p><p class="big">{{$o.ServersOnline}}<span class="muted"> / {{$o.Servers}}</span></p></div>
   <div class="tile"><p class="overline">Connected devices</p><p class="big">{{$o.ConnectedPeers}}</p><p class="muted small">from node heartbeats</p></div>
 </section>
-{{if .Data.FreeAccess}}
-<div class="banner warn">Free access is on (<code>NOVER_FREE_ACCESS=true</code>): every enabled account without an active subscription can connect, on the plan "NOVER Gratis" with the default device limit. Such accounts show no subscription here. To stop it, set <code>NOVER_FREE_ACCESS=false</code> and restart the API; nodes drop those devices within one sync.</div>
+{{$s := .Data.S}}{{$sales := .Data.Sales}}
+{{if and .Data.Public (not .Data.TOTP)}}
+<div class="banner warn">This dashboard is reachable from the internet. Turn on two-step sign-in for your account: on the server, run <span class="mono">sudo napi admin-2fa -email {{.User.Email}}</span>.</div>
+{{end}}
+{{if $s.FreeAccess}}
+<div class="banner warn">Free access is on: every enabled account without an active subscription can connect, on the plan "NOVER Gratis" with the default device limit. Turn it off in <a href="/admin/settings">Settings</a> when you start selling; nodes drop those devices within one sync.</div>
 {{end}}
 {{if eq $o.ServersOnline 0}}
 <div class="banner warn">No server is online. Apps can sign in but cannot connect until a node with a valid node token sends heartbeats. See docs/DEPLOYMENT.md.</div>
 {{end}}
+<section class="card">
+  <div class="card-head"><h2>Sales</h2><a class="btn ghost small" href="/admin/payments">Payments</a></div>
+  <section class="tiles inner">
+    <div class="tile"><p class="overline">This month</p><p class="big">{{money $sales.ThisMonth "dkk"}}</p></div>
+    <div class="tile"><p class="overline">Last 30 days</p><p class="big">{{money $sales.Last30Days "dkk"}}</p></div>
+    <div class="tile"><p class="overline">Paying subscribers</p><p class="big">{{$sales.PayingActive}}</p></div>
+    <div class="tile"><p class="overline">On codes</p><p class="big">{{$sales.CodeActive}}</p></div>
+  </section>
+  <dl class="kv">
+    <dt>Customers can buy</dt><dd>{{if $s.Selling}}<span class="pill active">yes</span>{{else}}<span class="pill muted">no</span> <a href="/admin/settings">what is missing</a>{{end}}</dd>
+    <dt>Card payments</dt><dd>{{if $s.Stripe}}Stripe{{if $s.TestMode}} <span class="pill warn">test mode</span> no real money{{else}} <span class="pill active">live</span>{{end}}{{else}}not set up{{end}}</dd>
+  </dl>
+</section>
 <section class="card">
   <div class="card-head"><h2>Servers</h2><a class="btn ghost small" href="/admin/servers">Manage</a></div>
   {{if .Data.Servers}}
@@ -33,8 +50,8 @@
   <dl class="kv">
     <dt>Mail transport</dt><dd>{{.Data.Mail}}{{if eq .Data.Mail "none"}} <span class="pill warn">codes cannot be delivered</span>{{end}}</dd>
     <dt>Database schema</dt><dd>version {{.Data.Schema}}</dd>
-    <dt>Free access</dt><dd>{{if .Data.FreeAccess}}<span class="pill warn">on</span> every account can connect{{else}}off{{end}}</dd>
-    <dt>Payments</dt><dd>Not integrated. Subscriptions are granted here or by the sign-up trial.</dd>
+    <dt>Free access</dt><dd>{{if $s.FreeAccess}}<span class="pill warn">on</span> every account can connect{{else}}off{{end}}{{if not $s.FreeSet}} <span class="muted">(server default)</span>{{end}}</dd>
+    <dt>Two-step sign-in</dt><dd>{{if .Data.TOTP}}on for your account{{else}}off for your account{{end}}{{if .Data.Public}} · required on this public dashboard{{end}}</dd>
   </dl>
 </section>
 {{end}}

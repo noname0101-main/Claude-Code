@@ -14,6 +14,7 @@ type limiters struct {
 	verifyUser              *ratelimit.Limiter
 	checkIP                 *ratelimit.Limiter
 	deviceUser              *ratelimit.Limiter
+	codeUser, codeIP        *ratelimit.Limiter
 }
 
 func newLimiters() *limiters {
@@ -28,5 +29,7 @@ func newLimiters() *limiters {
 		verifyUser:   ratelimit.New(time.Hour, 10, 5),
 		checkIP:      ratelimit.New(time.Minute, 60, 20),
 		deviceUser:   ratelimit.New(time.Hour, 30, 10),
+		codeUser:     ratelimit.New(time.Hour, 10, 5),
+		codeIP:       ratelimit.New(time.Hour, 30, 10),
 	}
 }

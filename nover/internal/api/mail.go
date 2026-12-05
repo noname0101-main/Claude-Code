@@ -166,15 +166,17 @@ func codeMail(purpose, code string) (subject, body string) {
 
 Your code: %s
 
-Enter it in the NOVER app within 30 minutes. If you did not ask for this,
-ignore this e-mail; your password stays unchanged.
+Enter it in the NOVER app or on your NOVER account page within 30
+minutes. If you did not ask for this, ignore this e-mail; your password
+stays unchanged.
 `, pretty)
 	default:
 		return "Confirm your NOVER e-mail address", fmt.Sprintf(`Welcome to NOVER.
 
 Your confirmation code: %s
 
-Enter it in the NOVER app within 30 minutes.
+Enter it in the NOVER app or on your NOVER account page within 30
+minutes.
 `, pretty)
 	}
 }

@@ -1,0 +1,19 @@
+{{define "content"}}
+<header class="head"><h1>Plans &amp; prices</h1><a class="btn primary small" href="/admin/plans/new">New plan</a></header>
+<p class="muted">Plans for sale are shown on the website and in the customer panel, in this order. A price change applies to new purchases; running subscriptions keep the price they were bought at. Plans without a price can only be given, by codes or on a user's page.</p>
+<section class="card flush">
+  <table>
+    <thead><tr><th>ID</th><th>Name</th><th class="num">Price</th><th>Period</th><th class="num">Devices</th><th>For sale</th><th class="num">Order</th></tr></thead>
+    <tbody>
+    {{range .Data.Plans}}
+    <tr><td class="mono"><a href="/admin/plans/{{.ID}}">{{.ID}}</a></td><td>{{.Name}}</td>
+      <td class="num">{{if .PriceMinor}}{{money .PriceMinor .Currency}}{{else}}<span class="muted">—</span>{{end}}</td>
+      <td>{{if .Interval}}{{.Interval}}{{else}}<span class="muted">—</span>{{end}}</td>
+      <td class="num">{{.MaxDevices}}</td>
+      <td>{{if .ForSale}}<span class="pill active">for sale</span>{{else}}<span class="pill muted">not sold</span>{{end}}</td>
+      <td class="num">{{.Sort}}</td></tr>
+    {{else}}<tr><td colspan="7" class="muted">No plans.</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}

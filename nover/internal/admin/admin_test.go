@@ -53,8 +53,12 @@ func (c *client) post(path string, form url.Values, origin string) (int, string)
 var csrfRE = regexp.MustCompile(`name="csrf" value="([^"]+)"`)
 
 func setup(t *testing.T) (*store.Store, *client, *client) {
+	return setupWith(t, Config{Environment: "production", Version: "test", MailKind: "none"})
+}
+
+func setupWith(t *testing.T, cfg Config) (*store.Store, *client, *client) {
 	st, _ := testdb.New(t)
-	h, err := New(Config{Environment: "production", Version: "test", MailKind: "none"}, st)
+	h, err := New(cfg, st)
 	if err != nil {
 		t.Fatal(err)
 	}

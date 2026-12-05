@@ -35,10 +35,15 @@
   <dl class="kv">
     <dt>Status</dt><dd><span class="pill {{.Status}}">{{.Status}}</span></dd>
     <dt>Plan</dt><dd>{{.Plan.Name}} · {{.Plan.MaxDevices}} devices</dd>
-    <dt>Ends</dt><dd>{{if .CurrentPeriodEnd}}{{time .CurrentPeriodEnd}}{{else}}no end date{{end}}</dd>
+    <dt>Access until</dt><dd>{{if .CurrentPeriodEnd}}{{time .CurrentPeriodEnd}}{{else}}no end date{{end}}</dd>
     <dt>Source</dt><dd>{{.Source}}{{if .Note}} · {{.Note}}{{end}}</dd>
+    {{if eq .Source "stripe"}}
+    <dt>Stripe status</dt><dd>{{.StripeStatus}}{{if .CancelAtPeriodEnd}} · <span class="pill warn">ends, will not renew</span>{{else if .RenewsAt}} · renews {{time .RenewsAt}}{{end}}</dd>
+    <dt>Stripe subscription</dt><dd class="mono small">{{if $.Data.StripeBase}}<a href="{{$.Data.StripeBase}}/subscriptions/{{.StripeSubscriptionID}}">{{.StripeSubscriptionID}}</a>{{else}}{{.StripeSubscriptionID}}{{end}}</dd>
+    {{end}}
   </dl>
-  {{else}}<p class="muted">No subscription. The account cannot connect.</p>{{end}}
+  {{if eq .Source "stripe"}}<p class="banner warn small">Paid by card through Stripe. A change saved below is replaced at Stripe's next event for this subscription (a renewal, for example). To end or refund it, use the Stripe dashboard; NOVER follows.</p>{{end}}
+  {{else}}<p class="muted">No subscription. The account cannot connect{{if $.Data.FreeAccess}} (except while free access is on){{end}}.</p>{{end}}
   <form method="post" action="/admin/users/{{$u.ID}}/subscription" class="row">
     <input type="hidden" name="csrf" value="{{$csrf}}">
     <label>Plan<select name="plan">{{range .Data.Plans}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
@@ -61,6 +66,28 @@
     </tbody>
   </table>
 </section>
+<div class="grid2">
+<section class="card flush">
+  <div class="card-head pad"><h2>Payments</h2>{{if and .Data.Customer .Data.StripeBase}}<a class="btn ghost small" href="{{.Data.StripeBase}}/customers/{{.Data.Customer}}">Stripe customer</a>{{end}}</div>
+  <table>
+    <thead><tr><th>Paid</th><th>Plan</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+    {{range .Data.Payments}}<tr><td>{{if $.Data.StripeBase}}<a href="{{$.Data.StripeBase}}/invoices/{{.StripeInvoiceID}}">{{time .PaidAt}}</a>{{else}}{{time .PaidAt}}{{end}}</td><td>{{if .PlanName}}{{.PlanName}}{{else}}{{.PlanID}}{{end}}</td><td class="num">{{money .AmountMinor .Currency}}</td></tr>
+    {{else}}<tr><td colspan="3" class="muted">No payments.</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+<section class="card flush">
+  <div class="card-head pad"><h2>Redeemed codes</h2></div>
+  <table>
+    <thead><tr><th>Redeemed</th><th>Code</th><th>Plan</th><th class="num">Days</th></tr></thead>
+    <tbody>
+    {{range .Data.Codes}}<tr><td>{{time .RedeemedAt}}</td><td class="mono">…{{.Hint}}</td><td>{{.PlanName}}</td><td class="num">{{.Days}}</td></tr>
+    {{else}}<tr><td colspan="4" class="muted">No codes.</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+</div>
 <section class="card flush">
   <div class="card-head pad"><h2>App sessions</h2></div>
   <table>
@@ -74,7 +101,7 @@
 {{if not .Data.Self}}
 <section class="card danger-zone">
   <div class="card-head"><h2>Delete account</h2></div>
-  <p class="muted">Deletes the account, its subscription, devices and sessions. This cannot be undone.</p>
+  <p class="muted">Deletes the account, its subscription, devices and sessions. A card subscription is canceled in Stripe first, so no further payments are taken; payments already made stay in the payment list without the account. This cannot be undone.</p>
   <form method="post" action="/admin/users/{{$u.ID}}/delete" class="row">
     <input type="hidden" name="csrf" value="{{$csrf}}">
     <label class="grow">Type <span class="mono">{{$u.Email}}</span> to confirm<input name="confirm" autocomplete="off" required></label>
