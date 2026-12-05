@@ -63,6 +63,7 @@ public sealed record MapMarker(
     string Title,
     string ToolTip,
     string AccessibleName,
+    string MenuText,
     string? ConnectServerId);
 
 public sealed record WorldMapPicture(IReadOnlyList<MapMarker> Markers, int Unplaced)
@@ -130,6 +131,9 @@ public static class WorldMapPresenter
             }
 
             var connectId = inUse ? null : best?.Id;
+            var placeState = inUse ? loc.Get(marker!.LabelKey)
+                : best is null ? loc.Get(ranked.All(s => s.Status == ServerStatuses.Maintenance) ? S.Server_Maintenance : S.Server_Offline)
+                : null;
             markers.Add(new MapMarker(
                 Key: string.Join(",", ranked.Select(s => s.Id)),
                 X: x,
@@ -140,6 +144,7 @@ public static class WorldMapPresenter
                 Title: title,
                 ToolTip: string.Join("\n", lines),
                 AccessibleName: connectId is null ? title : loc.Format(S.Servers_ConnectTo, title),
+                MenuText: connectId is not null ? loc.Format(S.Servers_ConnectTo, title) : placeState is null ? title : $"{title} · {placeState}",
                 ConnectServerId: connectId));
         }
 
@@ -149,5 +154,21 @@ public static class WorldMapPresenter
             .ThenBy(m => m.Key, StringComparer.Ordinal)
             .ToList();
         return new WorldMapPicture(ordered, unplaced);
+    }
+
+    /// <summary>
+    /// <paramref name="marker"/> and every other marker drawn within
+    /// <paramref name="radius"/> of it on a map of <paramref name="width"/> ×
+    /// <paramref name="height"/>, nearest first. Nearby cities overlap on the
+    /// map, so the tooltip and a click offer all of them.
+    /// </summary>
+    public static IReadOnlyList<MapMarker> Near(IReadOnlyList<MapMarker> markers, MapMarker marker, double width, double height, double radius)
+    {
+        double Distance(MapMarker m) => Math.Sqrt(Math.Pow((m.X - marker.X) * width, 2) + Math.Pow((m.Y - marker.Y) * height, 2));
+        return markers
+            .Where(m => ReferenceEquals(m, marker) || m == marker || Distance(m) <= radius)
+            .OrderBy(m => m == marker ? 0 : 1)
+            .ThenBy(Distance)
+            .ToList();
     }
 }

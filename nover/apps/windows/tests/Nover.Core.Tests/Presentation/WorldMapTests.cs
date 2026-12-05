@@ -70,6 +70,7 @@ public sealed class WorldMapTests
         Assert.Equal("dk-cph-1", marker.ConnectServerId);
         Assert.Equal("Copenhagen, Denmark\nLatency 12 ms · load 40%", marker.ToolTip);
         Assert.Equal("Connect to Copenhagen, Denmark", marker.AccessibleName);
+        Assert.Equal("Connect to Copenhagen, Denmark", marker.MenuText);
     }
 
     [Fact]
@@ -98,7 +99,25 @@ public sealed class WorldMapTests
         Assert.Equal(ColorToken.TextTertiary, marker.Color);
         Assert.Null(marker.ConnectServerId);
         Assert.Equal("Copenhagen, Denmark", marker.AccessibleName);
+        Assert.Equal("Copenhagen, Denmark · Offline", marker.MenuText);
         Assert.Contains("Offline", marker.ToolTip);
+    }
+
+    [Fact]
+    public void Nearby_places_are_offered_together_nearest_first()
+    {
+        var picture = WorldMapPresenter.Build(new[]
+        {
+            Server("dk-cph", 55.68, 12.57),
+            Server("se-sto", 59.33, 18.07, city: "Stockholm"),
+            Server("nl-ams", 52.37, 4.90, city: "Amsterdam"),
+            Server("us-nyc", 40.71, -74.01, city: "New York"),
+        }, null, null, En);
+        var cph = picture.Markers.Single(m => m.Key == "dk-cph");
+
+        // A 750 × 296 px map and the 21 px reach of a 28 px marker: the European cities overlap.
+        Assert.Equal(new[] { "dk-cph", "se-sto", "nl-ams" }, WorldMapPresenter.Near(picture.Markers, cph, 750, 296, 21).Select(m => m.Key));
+        Assert.Equal(new[] { "dk-cph" }, WorldMapPresenter.Near(picture.Markers, cph, 4000, 1578, 21).Select(m => m.Key));
     }
 
     [Theory]
@@ -117,6 +136,7 @@ public sealed class WorldMapTests
         Assert.Equal(MapMarkerKind.InUse, inUse.Kind);
         Assert.Equal(color, inUse.Color);
         Assert.Null(inUse.ConnectServerId);
+        Assert.Equal($"Copenhagen, Denmark · {label}", inUse.MenuText);
         Assert.StartsWith($"Copenhagen, Denmark\n{label} · Latency 9 ms", inUse.ToolTip);
         Assert.Equal(MapMarkerKind.Available, picture.Markers[0].Kind);
     }

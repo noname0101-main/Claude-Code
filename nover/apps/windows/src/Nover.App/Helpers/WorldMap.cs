@@ -16,7 +16,9 @@ namespace Nover.App.Helpers;
 /// location from <see cref="Markers"/>. A button's tooltip shows the latency
 /// and load of the servers there; clicking it runs <see cref="ConnectCommand"/>
 /// with <see cref="MapMarker.ConnectServerId"/> (nothing for a place that has no
-/// online server, or the one already in use). The map keeps the picture's
+/// online server, or the one already in use). Nearby cities overlap, so where
+/// several places are under the pointer the tooltip shows all of them and a
+/// click opens a menu with one entry per place. The map keeps the picture's
 /// aspect ratio (<see cref="WorldMapProjection.AspectRatio"/>) and is centred in
 /// any extra space.
 /// </summary>
@@ -37,6 +39,7 @@ public sealed class WorldMap : Panel
     private const double HitSize = 28;
     private readonly Image _image;
     private readonly Dictionary<UIElement, MapMarker> _placed = new();
+    private readonly Dictionary<UIElement, IReadOnlyList<MapMarker>> _near = new();
 
     public WorldMap()
     {
@@ -90,6 +93,14 @@ public sealed class WorldMap : Panel
                 var x = left + marker.X * map.Width - HitSize / 2;
                 var y = top + marker.Y * map.Height - HitSize / 2;
                 child.Arrange(new Rect(x, y, HitSize, HitSize));
+
+                // What is under the pointer depends on the map's size.
+                var near = WorldMapPresenter.Near(Markers ?? Array.Empty<MapMarker>(), marker, map.Width, map.Height, HitSize * 0.75);
+                if (!_near.TryGetValue(child, out var old) || !old.SequenceEqual(near))
+                {
+                    _near[child] = near;
+                    ToolTipService.SetToolTip(child, string.Join("\n\n", near.Select(m => m.ToolTip)));
+                }
             }
         }
 
@@ -121,6 +132,7 @@ public sealed class WorldMap : Panel
         }
 
         _placed.Clear();
+        _near.Clear();
         foreach (var marker in Markers ?? Array.Empty<MapMarker>())
         {
             var button = CreateMarker(marker);
@@ -158,12 +170,33 @@ public sealed class WorldMap : Panel
         ToolTipService.SetToolTip(button, marker.ToolTip);
         button.Click += (_, _) =>
         {
-            var command = ConnectCommand;
-            if (marker.ConnectServerId is { } id && command?.CanExecute(id) == true)
+            var near = _near.TryGetValue(button, out var list) ? list : new[] { marker };
+            if (near.Count == 1)
             {
-                command.Execute(id);
+                Connect(marker.ConnectServerId);
+                return;
             }
+
+            var menu = new MenuFlyout();
+            foreach (var m in near)
+            {
+                var item = new MenuFlyoutItem { Text = m.MenuText, IsEnabled = m.ConnectServerId is not null };
+                var id = m.ConnectServerId;
+                item.Click += (_, _) => Connect(id);
+                menu.Items.Add(item);
+            }
+
+            menu.ShowAt(button);
         };
         return button;
+    }
+
+    private void Connect(string? serverId)
+    {
+        var command = ConnectCommand;
+        if (serverId is not null && command?.CanExecute(serverId) == true)
+        {
+            command.Execute(serverId);
+        }
     }
 }

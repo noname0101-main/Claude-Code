@@ -11,7 +11,7 @@ The app shows only what noverd reports:
 - Server lists, latency, load and account data come from noverd. A value it does not report is shown as "—".
 - If the service is missing, not running or not trusted, the app says so and offers Retry.
 - When noverd reports `environment: "development"`, a "Development mode" badge is shown.
-- The server map (dashboard card, and Servers → Map) places only servers whose latitude and longitude an administrator entered. It says how many servers are not on the map. A place's tooltip shows the latency noverd measured and the load the server reported.
+- The server map (dashboard card, and Servers → Map) places only servers whose latitude and longitude an administrator entered. It says how many servers are not on the map. A place's tooltip shows the latency noverd measured and the load the server reported. Nearby cities overlap on the map, so where several places are under the pointer the tooltip lists all of them and a click opens a menu with one "Connect to …" entry per place.
 - The live speed (↓/↑ on the map card) is the change in noverd's tunnel byte counters between two state events. It is shown only while noverd reports `protected: true`. It is the traffic flowing now, not a speed test; there is no speed test.
 
 ## Layout
