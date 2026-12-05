@@ -4,11 +4,14 @@ import kotlinx.coroutines.runBlocking
 import net.nover.android.core.api.ApiException
 import net.nover.android.core.api.ApiNotConfiguredException
 import net.nover.android.core.api.BadResponseException
+import net.nover.android.core.api.CheckRequestException
+import net.nover.android.core.api.CheckStage
 import net.nover.android.core.api.NetworkException
 import net.nover.android.core.api.NotSignedInException
 import okhttp3.HttpUrl
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -17,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 class NoverApiTest {
@@ -251,6 +255,36 @@ class NoverApiTest {
         val req = server.takeRequest(1, TimeUnit.SECONDS)!!
         assertNull(req.getHeader("Authorization"))
         assertEquals("/v1/connection/check", req.path)
+    }
+
+    @Test
+    fun `a check without an answer says where it stopped`() = runBlocking {
+        val client = HttpClients.check("NOVER-Android/test").newBuilder()
+            .readTimeout(300, TimeUnit.MILLISECONDS)
+            .callTimeout(3, TimeUnit.SECONDS)
+            .proxy(Proxy.NO_PROXY)
+            .build()
+        // Connected, but no answer comes back.
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val silent = assertThrows(CheckRequestException::class.java) {
+            runBlocking { api.connectionCheck(client, server.url("/v1/connection/check").toString()) }
+        }
+        assertEquals(CheckStage.Response, silent.stage)
+
+        // Nothing listens on the port.
+        val closed = MockWebServer().apply { start() }
+        val url = closed.url("/v1/connection/check").toString()
+        closed.shutdown()
+        val refused = assertThrows(CheckRequestException::class.java) {
+            runBlocking { api.connectionCheck(client, url) }
+        }
+        assertEquals(CheckStage.Connect, refused.stage)
+
+        // The name does not resolve (.invalid never does, RFC 6761).
+        val unresolved = assertThrows(CheckRequestException::class.java) {
+            runBlocking { api.connectionCheck(client, "https://nover-check.invalid/v1/connection/check") }
+        }
+        assertEquals(CheckStage.Dns, unresolved.stage)
     }
 
     @Test

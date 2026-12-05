@@ -207,8 +207,12 @@ class TunnelController(
         }
     }
 
-    /** Runs the connection check; returns the exit IP or throws VerificationFailed. */
+    /**
+     * Runs the connection check; returns the exit IP or throws
+     * VerificationFailed with the reason the last attempt failed.
+     */
     private suspend fun verify(checkUrl: String, serverId: String): String? {
+        var last: CheckFailure? = null
         repeat(timing.checkAttempts) { attempt ->
             if (attempt > 0) delay(timing.checkRetryDelayMs)
             val outcome = try {
@@ -216,11 +220,12 @@ class TunnelController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                CheckOutcome.Failed(e.javaClass.simpleName)
+                CheckOutcome.Failed(ConnectionVerifier.failure(e))
             }
             if (outcome is CheckOutcome.Verified) return outcome.exitIp
+            last = outcome.failure
         }
-        throw TunnelFailure(VpnError.VerificationFailed)
+        throw TunnelFailure(VpnError.VerificationFailed(last))
     }
 
     private suspend fun monitor(gen: Long, t: EngineTunnel, config: TunnelConfig, server: ServerRef) {

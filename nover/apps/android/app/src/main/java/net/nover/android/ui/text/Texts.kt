@@ -6,11 +6,13 @@ import net.nover.android.R
 import net.nover.android.core.api.ApiException
 import net.nover.android.core.api.ApiNotConfiguredException
 import net.nover.android.core.api.BadResponseException
+import net.nover.android.core.api.CheckStage
 import net.nover.android.core.api.ErrorCodes
 import net.nover.android.core.api.NetworkException
 import net.nover.android.core.api.NotSignedInException
 import net.nover.android.core.servers.ServerCatalog
 import net.nover.android.core.text.Formatting
+import net.nover.android.core.tunnel.CheckFailure
 import net.nover.android.core.tunnel.ServerRef
 import net.nover.android.core.tunnel.TunnelFailure
 import net.nover.android.core.tunnel.VpnError
@@ -71,13 +73,35 @@ fun vpnErrorText(context: Context, error: VpnError): String = when (error) {
     VpnError.Revoked -> context.getString(R.string.vpn_error_revoked)
     is VpnError.EngineFailed -> context.getString(R.string.vpn_error_engine, error.detail ?: "—")
     VpnError.HandshakeTimeout -> context.getString(R.string.vpn_error_handshake)
-    VpnError.VerificationFailed -> context.getString(R.string.vpn_error_verification)
+    is VpnError.VerificationFailed -> verificationText(context, error.reason)
     VpnError.ConnectionLost -> context.getString(R.string.vpn_error_lost)
     VpnError.InvalidConfig -> context.getString(R.string.vpn_error_config)
     VpnError.NotSignedIn -> context.getString(R.string.error_not_signed_in)
     VpnError.DeviceNotRegistered -> context.getString(R.string.vpn_error_no_device)
     VpnError.NoServer -> context.getString(R.string.vpn_error_no_server)
     VpnError.ApiNotConfigured -> context.getString(R.string.error_not_configured)
+}
+
+/** The verification error, followed by where the connection check stopped. */
+private fun verificationText(context: Context, reason: CheckFailure?): String {
+    val headline = context.getString(R.string.vpn_error_verification)
+    val detail = when (reason) {
+        null -> return headline
+        is CheckFailure.NoAnswer -> context.getString(
+            when (reason.stage) {
+                CheckStage.Dns -> R.string.vpn_check_dns
+                CheckStage.Connect -> R.string.vpn_check_connect
+                CheckStage.Tls -> R.string.vpn_check_tls
+                CheckStage.Response -> R.string.vpn_check_response
+            },
+        )
+        is CheckFailure.Http -> context.getString(R.string.vpn_check_http, reason.status)
+        is CheckFailure.NotNover -> reason.ip?.let { context.getString(R.string.vpn_check_not_nover_ip, it) }
+            ?: context.getString(R.string.vpn_check_not_nover)
+        CheckFailure.WrongServer -> context.getString(R.string.vpn_check_wrong_server)
+        is CheckFailure.Other -> context.getString(R.string.vpn_check_other, reason.kind)
+    }
+    return "$headline $detail"
 }
 
 /** Medium date + short time in the user's locale and zone, or "—". */

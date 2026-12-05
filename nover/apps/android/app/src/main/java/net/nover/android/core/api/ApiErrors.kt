@@ -35,6 +35,16 @@ class ApiException(
 /** The request never got an HTTP answer (offline, DNS, TLS, timeout). */
 class NetworkException(cause: IOException) : IOException("network error: ${cause.javaClass.simpleName}", cause)
 
+/** How far the connection check request got: the last step it started. */
+enum class CheckStage { Dns, Connect, Tls, Response }
+
+/**
+ * The connection check request failed at [stage] without an HTTP answer.
+ * It shows where traffic through a new tunnel stops.
+ */
+class CheckRequestException(val stage: CheckStage, cause: IOException) :
+    IOException("connection check failed at ${stage.name}: ${cause.javaClass.simpleName}", cause)
+
 /** The server answered 2xx but the body was not what docs/API.md describes. */
 class BadResponseException(message: String, cause: Throwable? = null) : IOException(message, cause)
 

@@ -10,6 +10,8 @@ import net.nover.android.core.api.ApiNotConfiguredException
 import net.nover.android.core.api.AuthResponse
 import net.nover.android.core.api.BadResponseException
 import net.nover.android.core.api.ChangePasswordRequest
+import net.nover.android.core.api.CheckRequestException
+import net.nover.android.core.api.CheckStage
 import net.nover.android.core.api.CodeRequest
 import net.nover.android.core.api.ConnectionCheck
 import net.nover.android.core.api.CredentialsRequest
@@ -30,6 +32,7 @@ import net.nover.android.core.api.SessionsResponse
 import net.nover.android.core.api.TunnelConfig
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.EventListener
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -40,6 +43,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
 import kotlin.coroutines.resumeWithException
 
 /** Marks a request that needs the session token (see AuthInterceptor). */
@@ -124,11 +129,21 @@ class NoverApi(
         send<Unit>(if (favorite) "PUT" else "DELETE", listOf("servers", serverId, "favorite"), null, null, auth = true)
     }
 
-    /** `GET check_url` with [checkClient] (no auth, no pooled connections). */
+    /**
+     * `GET check_url` with [checkClient] (no auth, no pooled connections).
+     * A request that gets no HTTP answer throws [CheckRequestException] with
+     * the step it stopped at (DNS, connect, TLS or waiting for the answer).
+     */
     suspend fun connectionCheck(checkClient: OkHttpClient, checkUrl: String): ConnectionCheck {
         val url = checkUrl.toHttpUrlOrNull() ?: throw BadResponseException("bad check_url")
         val request = Request.Builder().url(url).header("Accept", "application/json").header("Cache-Control", "no-store").get().build()
-        val text = execute(checkClient, request) ?: throw BadResponseException("empty check response")
+        val stage = CheckStageListener()
+        val text = try {
+            execute(checkClient.newBuilder().eventListener(stage).build(), request)
+        } catch (e: NetworkException) {
+            val at = stage.stage ?: throw e
+            throw CheckRequestException(at, e.cause as? IOException ?: e)
+        } ?: throw BadResponseException("empty check response")
         return decode(ConnectionCheck.serializer(), text)
     }
 
@@ -251,5 +266,28 @@ suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
             cancel()
         } catch (_: Throwable) {
         }
+    }
+}
+
+/** Records the last step a connection check request started. */
+private class CheckStageListener : EventListener() {
+    @Volatile
+    var stage: CheckStage? = null
+        private set
+
+    override fun dnsStart(call: Call, domainName: String) {
+        stage = CheckStage.Dns
+    }
+
+    override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
+        stage = CheckStage.Connect
+    }
+
+    override fun secureConnectStart(call: Call) {
+        stage = CheckStage.Tls
+    }
+
+    override fun requestHeadersStart(call: Call) {
+        stage = CheckStage.Response
     }
 }

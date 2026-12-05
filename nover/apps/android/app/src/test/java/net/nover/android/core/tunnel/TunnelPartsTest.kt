@@ -1,10 +1,16 @@
 package net.nover.android.core.tunnel
 
+import net.nover.android.core.api.ApiException
+import net.nover.android.core.api.BadResponseException
+import net.nover.android.core.api.CheckRequestException
+import net.nover.android.core.api.CheckStage
 import net.nover.android.core.api.ConnectionCheck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.SocketTimeoutException
 
 class EngineStatusTest {
     @Test
@@ -35,12 +41,26 @@ class ConnectionVerifierTest {
 
     @Test
     fun `traffic outside the tunnel or via another server fails`() {
-        assertEquals(CheckOutcome.NotNover, ConnectionVerifier.evaluate(ConnectionCheck("203.0.113.1", false, null), "dk-1"))
-        assertEquals(CheckOutcome.NotNover, ConnectionVerifier.evaluate(ConnectionCheck("203.0.113.1", false, "dk-1"), "dk-1"))
+        assertEquals(CheckOutcome.NotNover("203.0.113.1"), ConnectionVerifier.evaluate(ConnectionCheck("203.0.113.1", false, null), "dk-1"))
+        assertEquals(CheckOutcome.NotNover("203.0.113.1"), ConnectionVerifier.evaluate(ConnectionCheck("203.0.113.1", false, "dk-1"), "dk-1"))
+        assertEquals(CheckOutcome.NotNover(null), ConnectionVerifier.evaluate(ConnectionCheck("", false, null), "dk-1"))
         val wrong = ConnectionVerifier.evaluate(ConnectionCheck("198.51.100.7", true, "se-1"), "dk-1")
         assertEquals(CheckOutcome.WrongServer("se-1"), wrong)
         assertFalse(wrong.passed)
         assertTrue(CheckOutcome.Verified(null).passed)
+    }
+
+    @Test
+    fun `failed outcomes say why`() {
+        assertNull(CheckOutcome.Verified("198.51.100.7").failure)
+        assertEquals(CheckFailure.NotNover("203.0.113.1"), CheckOutcome.NotNover("203.0.113.1").failure)
+        assertEquals(CheckFailure.WrongServer, CheckOutcome.WrongServer("se-1").failure)
+        assertEquals(
+            CheckFailure.NoAnswer(CheckStage.Tls),
+            ConnectionVerifier.failure(CheckRequestException(CheckStage.Tls, SocketTimeoutException("timeout"))),
+        )
+        assertEquals(CheckFailure.Http(429), ConnectionVerifier.failure(ApiException(429, "rate_limited", "")))
+        assertEquals(CheckFailure.Other("BadResponseException"), ConnectionVerifier.failure(BadResponseException("bad")))
     }
 }
 

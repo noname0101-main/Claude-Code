@@ -42,8 +42,11 @@ sealed interface VpnError {
     /** No NOVER handshake with the server within the timeout. */
     data object HandshakeTimeout : VpnError
 
-    /** "Tunnel established but traffic could not be verified" (docs/API.md). */
-    data object VerificationFailed : VpnError
+    /**
+     * "Tunnel established but traffic could not be verified" (docs/API.md).
+     * [reason] is why the last connection check failed, when known.
+     */
+    data class VerificationFailed(val reason: CheckFailure? = null) : VpnError
 
     /** The connection was lost and did not come back. */
     data object ConnectionLost : VpnError

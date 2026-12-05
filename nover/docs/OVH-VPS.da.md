@@ -550,6 +550,18 @@ curl -fsSLO https://raw.githubusercontent.com/noname0101-main/Claude-Code/refs/h
 sudo bash check-node.sh
 ```
 
+Android-appen skriver også, hvor tjekket stoppede, efter beskeden:
+
+| Android-appen siger | Det betyder |
+|---|---|
+| Navneopslag (DNS) gennem tunnelen mislykkedes. | unbound på VPN-serveren svarer ikke på 10.64.0.1. Se `systemctl status unbound` og check-node.sh. |
+| Der kunne ikke oprettes forbindelse til NOVER gennem tunnelen. | VPN-serveren sender ikke trafikken videre (videresendelse eller NAT). check-node.sh viser hvilken. |
+| Forbindelsen gennem tunnelen gik i stå under krypteringen (TLS). | Små pakker kommer igennem, store gør ikke. Typisk netværket mellem enheden og VPN-serveren (MTU). Prøv et andet netværk, fx mobildata i stedet for wi-fi. |
+| NOVER svarede ikke gennem tunnelen. | API-serveren svarer ikke. Se `systemctl status nover-api` på API-serveren. |
+| Tjekket så trafikken komme fra *adresse*, som ikke er en NOVER-server. | Trafikken kom ud fra en anden adresse end den, VPN-serveren er registreret med. Er adressen VPN-serverens IPv6, eller en helt anden, så send den til udvikleren. |
+| Trafikken kom ud gennem en anden NOVER-server end den, du valgte. | To VPN-servere har samme udgangsadresse. |
+| Tjekket svarede med HTTP-fejl 429. | For mange tjek på kort tid. Vent et minut. |
+
 | Det du ser | Typisk årsag |
 |---|---|
 | `verification_failed` | `-exit-ipv4` er ikke VPN-serverens adresse (tjek `curl …/v1/connection/check` fra VPN-serveren), eller API'en kører på samme IP som VPN-serveren. |

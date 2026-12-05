@@ -79,6 +79,15 @@
     <string name="vpn_error_engine">The tunnel couldn\'t start (%s).</string>
     <string name="vpn_error_handshake">The server didn\'t answer. No secure session was set up.</string>
     <string name="vpn_error_verification">Tunnel established but traffic could not be verified.</string>
+    <string name="vpn_check_dns">Name lookup (DNS) through the tunnel failed.</string>
+    <string name="vpn_check_connect">No connection to NOVER could be made through the tunnel.</string>
+    <string name="vpn_check_tls">The connection through the tunnel stalled during encryption (TLS).</string>
+    <string name="vpn_check_response">NOVER did not answer through the tunnel.</string>
+    <string name="vpn_check_http">The check answered with HTTP error %1$d.</string>
+    <string name="vpn_check_not_nover_ip">The check saw the traffic come from %1$s, which is not a NOVER server.</string>
+    <string name="vpn_check_not_nover">The traffic did not leave through a NOVER server.</string>
+    <string name="vpn_check_wrong_server">The traffic left through another NOVER server than the one you chose.</string>
+    <string name="vpn_check_other">Error: %1$s.</string>
     <string name="vpn_error_lost">The connection was lost and couldn\'t be restored.</string>
     <string name="vpn_error_config">The server sent a tunnel configuration the app can\'t use.</string>
     <string name="vpn_error_no_device">This device isn\'t registered with your account.</string>

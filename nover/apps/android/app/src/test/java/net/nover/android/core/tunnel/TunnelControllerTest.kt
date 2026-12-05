@@ -7,6 +7,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import net.nover.android.core.api.ApiException
+import net.nover.android.core.api.CheckRequestException
+import net.nover.android.core.api.CheckStage
 import net.nover.android.core.api.ConnectionCheck
 import net.nover.android.core.api.NetworkException
 import net.nover.android.core.api.TunnelConfig
@@ -175,7 +177,7 @@ class TunnelControllerTest {
         runCurrent()
         assertEquals(3, p.checkCalls)
         assertEquals(VpnPhase.Error, c.state.value.phase)
-        assertEquals(VpnError.VerificationFailed, c.state.value.error)
+        assertEquals(VpnError.VerificationFailed(CheckFailure.NotNover("203.0.113.9")), c.state.value.error)
         assertFalse(c.state.value.isProtected)
         assertTrue(p.tunnels.single().stopped)
     }
@@ -186,7 +188,23 @@ class TunnelControllerTest {
         val c = newController(p)
         c.connect(dk)
         advanceTimeBy(20_000)
-        assertEquals(VpnError.VerificationFailed, c.state.value.error)
+        assertEquals(VpnError.VerificationFailed(CheckFailure.WrongServer), c.state.value.error)
+    }
+
+    @Test
+    fun `the error says where the last check stopped`() = runTest {
+        val p = FakePlatform().apply {
+            checkResponder = { attempt ->
+                val stage = if (attempt < 3) CheckStage.Dns else CheckStage.Tls
+                throw CheckRequestException(stage, IOException("timeout"))
+            }
+        }
+        val c = newController(p)
+        c.connect(dk)
+        advanceTimeBy(20_000)
+        assertEquals(3, p.checkCalls)
+        assertEquals(VpnError.VerificationFailed(CheckFailure.NoAnswer(CheckStage.Tls)), c.state.value.error)
+        assertFalse(c.state.value.isProtected)
     }
 
     @Test
@@ -263,7 +281,7 @@ class TunnelControllerTest {
         t.connected = true
         advanceTimeBy(12_000)
         assertEquals(VpnPhase.Error, c.state.value.phase)
-        assertEquals(VpnError.VerificationFailed, c.state.value.error)
+        assertEquals(VpnError.VerificationFailed(CheckFailure.NotNover("203.0.113.9")), c.state.value.error)
         assertTrue(t.stopped)
     }
 

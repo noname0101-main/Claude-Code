@@ -77,6 +77,15 @@
     <string name="vpn_error_engine">Tunnelen kunne ikke startes (%s).</string>
     <string name="vpn_error_handshake">Serveren svarede ikke. Der blev ikke oprettet en sikker session.</string>
     <string name="vpn_error_verification">Tunnelen er oprettet, men trafikken kunne ikke bekræftes.</string>
+    <string name="vpn_check_dns">Navneopslag (DNS) gennem tunnelen mislykkedes.</string>
+    <string name="vpn_check_connect">Der kunne ikke oprettes forbindelse til NOVER gennem tunnelen.</string>
+    <string name="vpn_check_tls">Forbindelsen gennem tunnelen gik i stå under krypteringen (TLS).</string>
+    <string name="vpn_check_response">NOVER svarede ikke gennem tunnelen.</string>
+    <string name="vpn_check_http">Tjekket svarede med HTTP-fejl %1$d.</string>
+    <string name="vpn_check_not_nover_ip">Tjekket så trafikken komme fra %1$s, som ikke er en NOVER-server.</string>
+    <string name="vpn_check_not_nover">Trafikken kom ikke ud gennem en NOVER-server.</string>
+    <string name="vpn_check_wrong_server">Trafikken kom ud gennem en anden NOVER-server end den, du valgte.</string>
+    <string name="vpn_check_other">Fejl: %1$s.</string>
     <string name="vpn_error_lost">Forbindelsen blev afbrudt og kunne ikke genoprettes.</string>
     <string name="vpn_error_config">Serveren sendte en tunnelkonfiguration, som appen ikke kan bruge.</string>
     <string name="vpn_error_no_device">Enheden er ikke registreret på din konto.</string>

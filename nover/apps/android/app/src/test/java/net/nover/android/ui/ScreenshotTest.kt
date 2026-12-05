@@ -8,9 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import net.nover.android.core.api.CheckStage
 import net.nover.android.core.api.Server
 import net.nover.android.core.servers.CountryGroup
 import net.nover.android.core.servers.WorldMapLayout
+import net.nover.android.core.tunnel.CheckFailure
 import net.nover.android.core.tunnel.Throughput
 import net.nover.android.core.tunnel.ServerRef
 import net.nover.android.core.tunnel.VpnError
@@ -156,7 +158,7 @@ class ScreenshotTest(private val locale: String) {
     @Test
     fun dashboardError() = snap("dashboard_error") {
         DashboardContent(
-            dashboard(VpnState(phase = VpnPhase.Error, server = ServerRef.of(copenhagen), error = VpnError.VerificationFailed)),
+            dashboard(VpnState(phase = VpnPhase.Error, server = ServerRef.of(copenhagen), error = VpnError.VerificationFailed(CheckFailure.NoAnswer(CheckStage.Dns)))),
             DashboardActions(),
         )
     }

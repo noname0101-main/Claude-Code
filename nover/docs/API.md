@@ -116,8 +116,10 @@ A client may only show **Protected** when both hold:
 
 Until then the state is **Connecting**. If the check fails three times
 (5 s apart) the state becomes **Error** with the message "Tunnel established
-but traffic could not be verified". IPv6 is always routed into the tunnel
-(`::/0`), so a missing IPv6 exit never leaks.
+but traffic could not be verified". The Android app adds where the last
+check stopped: DNS, connect, TLS or no answer; an HTTP error; the address the
+API saw when it is not a NOVER exit; or another NOVER server. IPv6 is always
+routed into the tunnel (`::/0`), so a missing IPv6 exit never leaks.
 
 ## Node API (node token)
 
