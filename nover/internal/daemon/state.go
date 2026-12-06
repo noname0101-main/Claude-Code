@@ -21,6 +21,9 @@ type Settings struct {
 	CustomDNS    []string `json:"custom_dns"`
 	LastServerID *string  `json:"last_server_id"`
 	APIBase      string   `json:"api_base"`
+	// SplitApps are programs (full paths) and folders whose programs
+	// bypass the tunnel (Windows only).
+	SplitApps []string `json:"split_apps"`
 }
 
 // persisted is what noverd keeps on disk. Secret fields are sealed with

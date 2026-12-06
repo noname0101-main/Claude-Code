@@ -70,6 +70,8 @@ State {
                                 // difference between two state events
   "last_handshake": "…"|null,
   "kill_switch_active": bool,   // firewall currently blocks traffic outside the tunnel
+  "split_apps": 0,              // programs/folders bypassing the tunnel in this
+                                // connection (Windows split tunnelling; 0 = none)
   "error": {"code","message"}|null,
   "logged_in": bool,
   "environment": "production"|"development"
@@ -84,7 +86,17 @@ Settings {
   "dns": "nover"|"custom",
   "custom_dns": ["…"],          // used when dns = custom; still sent through the tunnel
   "last_server_id": "…"|null,
-  "api_base": "https://…"       // read-only unless environment = development
+  "api_base": "https://…",      // read-only unless environment = development
+  "split_apps": ["C:\\Games", "D:\\Tools\\fetch.exe"]
+                                // Windows only: programs (full path to the .exe) and
+                                // folders (every program inside, at any depth) whose
+                                // TCP and UDP bypass the tunnel and the kill switch.
+                                // At most 64. Paths in or above the Windows folder or
+                                // NOVER's folder, whole drives and whole network
+                                // shares are refused (error code "split_protected");
+                                // other bad paths give "bad_request". Other systems
+                                // refuse a non-empty list ("unsupported"). Takes
+                                // effect at the next connect.
 }
 ```
 

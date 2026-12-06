@@ -55,6 +55,7 @@ type State struct {
 	TxBytes          uint64  `json:"tx_bytes"`
 	LastHandshake    *string `json:"last_handshake"`
 	KillSwitchActive bool    `json:"kill_switch_active"`
+	SplitApps        int     `json:"split_apps"` // programs and folders bypassing the tunnel now
 	Error            *Error  `json:"error"`
 	LoggedIn         bool    `json:"logged_in"`
 	Environment      string  `json:"environment"`
@@ -236,6 +237,10 @@ func (d *Daemon) setStateLocked(f func(s *State)) {
 	d.state.Environment = d.o.Environment
 	d.state.Protected = d.state.State == StConnected
 	d.state.KillSwitchActive = d.sess != nil && d.sess.KillSwitch()
+	d.state.SplitApps = 0
+	if d.sess != nil {
+		d.state.SplitApps = d.sess.SplitApps()
+	}
 	d.broadcastLocked("state", d.state)
 }
 
@@ -275,7 +280,11 @@ func (d *Daemon) startSession(ctx context.Context, resp sessionResp, email strin
 	if err != nil {
 		return nil, err
 	}
+	// Fetch the server list in the background; Close waits for it, as it
+	// saves the state file.
+	d.wg.Add(1)
 	go func() {
+		defer d.wg.Done()
 		if _, err := d.Servers(d.ctx, true); err != nil {
 			d.log.Debug("server list", "err", err)
 		}
@@ -715,6 +724,7 @@ type SettingsPatch struct {
 	DNS         *string   `json:"dns"`
 	CustomDNS   *[]string `json:"custom_dns"`
 	APIBase     *string   `json:"api_base"`
+	SplitApps   *[]string `json:"split_apps"`
 }
 
 // SetSettings applies a partial update. Network settings take effect at
@@ -751,6 +761,13 @@ func (d *Daemon) SetSettings(p SettingsPatch) (Settings, error) {
 			list = append(list, ip.String())
 		}
 		s.CustomDNS = list
+	}
+	if p.SplitApps != nil {
+		list, err := validSplitApps(*p.SplitApps)
+		if err != nil {
+			return d.st.Settings, err
+		}
+		s.SplitApps = list
 	}
 	if s.DNS == "custom" && len(s.CustomDNS) == 0 {
 		return d.st.Settings, errf("bad_request", "Enter at least one DNS server, or use NOVER DNS.")

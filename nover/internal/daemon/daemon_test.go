@@ -40,6 +40,7 @@ func (f *fakeSession) KillSwitch() bool {
 	defer f.mu.Unlock()
 	return f.cfg.KillSwitch && !f.closed
 }
+func (f *fakeSession) SplitApps() int { return len(f.cfg.SplitApps) }
 func (f *fakeSession) Close() error   { f.mu.Lock(); f.closed = true; f.mu.Unlock(); return nil }
 func (f *fakeSession) isClosed() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.closed }
 func (f *fakeSession) set(connected bool) {

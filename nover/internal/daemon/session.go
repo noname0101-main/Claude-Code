@@ -34,6 +34,7 @@ type SessionConfig struct {
 	Keepalive  time.Duration
 	KillSwitch bool
 	AllowLAN   bool
+	SplitApps  []string // programs and folders that bypass the tunnel
 	Log        *slog.Logger
 }
 
@@ -45,6 +46,9 @@ type Session interface {
 	Maintain()
 	// KillSwitch reports whether the kill switch is engaged.
 	KillSwitch() bool
+	// SplitApps is the number of programs and folders that bypass the
+	// tunnel in this session.
+	SplitApps() int
 	// Close tears everything down (routes, DNS, kill switch, interface).
 	Close() error
 }
@@ -70,6 +74,13 @@ func OpenSession(c SessionConfig) (Session, error) {
 	if s.tdev, err = tunnel.Create(c.Interface, c.MTU); err != nil {
 		return nil, fmt.Errorf("create the tunnel interface: %w", err)
 	}
+	var tun core.TUN = s.tdev
+	if len(c.SplitApps) > 0 {
+		if s.split, s.permit, err = openSplit(c, s.tdev); err != nil {
+			return nil, fmt.Errorf("split tunnelling: %w", err)
+		}
+		tun = s.split
+	}
 	bopts := udp.Options{DisablePMTUD: true}
 	if runtime.GOOS == "linux" {
 		bopts.Mark = config.DefaultMark
@@ -90,7 +101,7 @@ func OpenSession(c SessionConfig) (Session, error) {
 	}
 	s.ncUp = true
 	s.dev, err = core.NewDevice(core.Config{
-		Role: core.RoleClient, PrivateKey: c.Private, TUN: s.tdev, Bind: s.bind, Logger: c.Log,
+		Role: core.RoleClient, PrivateKey: c.Private, TUN: tun, Bind: s.bind, Logger: c.Log,
 		MTU: c.MTU, PadMultiple: config.DefaultPadMultple, AutoMTU: true, MinMTU: 1280, MaxMTU: c.MTU,
 		SetMTU: s.nc.SetMTU,
 	})
@@ -117,6 +128,10 @@ type osSession struct {
 	nc   netcfg.Client
 	ncUp bool
 	dev  *core.Device
+	// With split tunnelling: the device between tdev and the engine, and
+	// the firewall exception for its connections.
+	split  core.TUN
+	permit io.Closer
 }
 
 func (s *osSession) Snapshot() SessionStats {
@@ -138,8 +153,23 @@ func (s *osSession) Maintain() {
 
 func (s *osSession) KillSwitch() bool { return s.ncUp && s.cfg.KillSwitch }
 
+func (s *osSession) SplitApps() int {
+	if s.split == nil {
+		return 0
+	}
+	return len(s.cfg.SplitApps)
+}
+
 func (s *osSession) Close() error {
 	var first error
+	if s.permit != nil {
+		// First, so nothing of noverd's passes the firewall once the
+		// session ends.
+		if err := s.permit.Close(); err != nil {
+			s.log.Warn("split tunnel: firewall exception", "err", err)
+		}
+		s.permit = nil
+	}
 	if s.ncUp {
 		if err := s.nc.Down(); err != nil {
 			first = err
@@ -154,11 +184,13 @@ func (s *osSession) Close() error {
 		if s.bind != nil {
 			s.bind.Close()
 		}
-		if s.tdev != nil {
+		if s.split != nil {
+			s.split.Close() // closes tdev too
+		} else if s.tdev != nil {
 			s.tdev.Close()
 		}
 	}
-	s.bind, s.tdev = nil, nil
+	s.bind, s.tdev, s.split = nil, nil, nil
 	return first
 }
 
@@ -170,6 +202,9 @@ func sessionConfigFrom(tc TunnelConfig, ep netip.AddrPort, priv core.PrivateKey,
 	}
 	c := SessionConfig{Interface: ifname, Endpoint: ep, ServerKey: key, Private: priv, MTU: tc.MTU,
 		Keepalive: time.Duration(tc.Keepalive) * time.Second, KillSwitch: set.KillSwitch, AllowLAN: set.AllowLAN, Log: log}
+	if splitSupported {
+		c.SplitApps = append([]string(nil), set.SplitApps...)
+	}
 	if c.MTU < 1280 || c.MTU > 1500 {
 		c.MTU = config.DefaultMTU
 	}

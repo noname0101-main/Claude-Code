@@ -116,6 +116,24 @@ func bestDefaultRoute(family uint16, exclude uint32) (defRoute, bool) {
 	return best, found
 }
 
+// PhysicalInterface returns the index of the interface with the best
+// default route, ignoring the tunnel interface (index tunnel). Split
+// tunnelling binds the sockets of programs that bypass the tunnel to it.
+func PhysicalInterface(v6 bool, tunnel uint32) (uint32, error) {
+	fam := uint16(windows.AF_INET)
+	if v6 {
+		fam = windows.AF_INET6
+	}
+	d, ok := bestDefaultRoute(fam, tunnel)
+	if !ok {
+		if v6 {
+			return 0, errors.New("no IPv6 internet connection outside the tunnel")
+		}
+		return 0, errors.New("no internet connection outside the tunnel")
+	}
+	return d.ifIndex, nil
+}
+
 func (c *windowsClient) netsh(args ...string) error {
 	_, err := run(c.log, "", "netsh", args...)
 	return err
