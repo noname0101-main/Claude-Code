@@ -101,6 +101,16 @@ func TestKillSwitchExemptsProgram(t *testing.T) {
 			t.Fatalf("round %d: another program got through the kill switch", round)
 		}
 		if err := dialWith(own, target); err != nil {
+			// Which of the permit's conditions failed to match?
+			long, lerr := wfp.LongPath(exe)
+			t.Logf("program %s (long form %s, %v)", exe, long, lerr)
+			restore := wfp.WithoutUserCondition()
+			if serr := wfp.Set(ks); serr != nil {
+				t.Log("set without the user condition:", serr)
+			} else {
+				t.Log("without the user condition:", dialWith(own, target))
+			}
+			restore()
 			t.Fatalf("round %d: the exempt program was blocked: %v", round, err)
 		}
 		if err := dialWith(bound, target); err != nil {

@@ -44,7 +44,9 @@ var (
 // service) and elevated administrators (who could remove the filters
 // anyway). A program a user starts from noverd.exe without elevation does
 // not match, so it cannot be used to get past the kill switch.
-const permitUsers = "O:SYG:SYD:(A;;CC;;;SY)(A;;CC;;;BA)"
+// (A variable so the tests can tell its effect apart; "" leaves the
+// condition out.)
+var permitUsers = "O:SYG:SYD:(A;;CC;;;SY)(A;;CC;;;BA)"
 
 // NOVER's objects have fixed keys, so a later run (or `noverd cleanup`)
 // finds them.
@@ -174,7 +176,11 @@ func Set(ks KillSwitch) error {
 	if ks.Program == "" {
 		return errors.New("no program")
 	}
-	pathW, err := windows.UTF16PtrFromString(ks.Program)
+	program, err := LongPath(ks.Program)
+	if err != nil {
+		return fmt.Errorf("program path: %w", err)
+	}
+	pathW, err := windows.UTF16PtrFromString(program)
 	if err != nil {
 		return err
 	}
@@ -183,13 +189,20 @@ func Set(ks KillSwitch) error {
 		return err
 	}
 	defer procFwpmFreeMemory0.Call(uintptr(unsafe.Pointer(&appID)))
-	sd, err := windows.SecurityDescriptorFromString(permitUsers)
-	if err != nil {
-		return err
+	permit := []condition{{fieldKey: conditionALEAppID, matchType: matchEqual,
+		value: value{typ: dataByteBlob, val: uintptr(unsafe.Pointer(appID))}}}
+	var sd *windows.SECURITY_DESCRIPTOR
+	var mem any
+	if permitUsers != "" {
+		if sd, err = windows.SecurityDescriptorFromString(permitUsers); err != nil {
+			return err
+		}
+		// On the heap (it escapes through mem), like sd itself.
+		users := &byteBlob{size: sd.Length(), data: (*byte)(unsafe.Pointer(sd))}
+		mem = users
+		permit = append(permit, condition{fieldKey: conditionALEUserID, matchType: matchEqual,
+			value: value{typ: dataSecurityDescriptor, val: uintptr(unsafe.Pointer(users))}})
 	}
-	// On the heap (it escapes through mem), like sd itself.
-	users := &byteBlob{size: sd.Length(), data: (*byte)(unsafe.Pointer(sd))}
-	var mem any = users
 
 	return withEngine(func(engine windows.Handle) error {
 		present, haveSublayer, err := existing(engine)
@@ -209,12 +222,6 @@ func Set(ks KillSwitch) error {
 				if err := call(procFwpmSubLayerAdd0, uintptr(engine), uintptr(unsafe.Pointer(&sl)), 0); err != nil {
 					return err
 				}
-			}
-			permit := []condition{
-				{fieldKey: conditionALEAppID, matchType: matchEqual,
-					value: value{typ: dataByteBlob, val: uintptr(unsafe.Pointer(appID))}},
-				{fieldKey: conditionALEUserID, matchType: matchEqual,
-					value: value{typ: dataSecurityDescriptor, val: uintptr(unsafe.Pointer(users))}},
 			}
 			for _, v6 := range []bool{false, true} {
 				layer, pk, bk := layerALEAuthConnectV4, &permitV4Key, &blockV4Key
@@ -240,6 +247,27 @@ func Set(ks KillSwitch) error {
 			return nil
 		})
 	})
+}
+
+// LongPath expands 8.3 short names in an existing file's path (such as
+// C:\Users\RUNNER~1\...). The permit's application ID must name the
+// program the way Windows names the running image, or it never matches.
+func LongPath(p string) (string, error) {
+	in, err := windows.UTF16PtrFromString(p)
+	if err != nil {
+		return "", err
+	}
+	buf := make([]uint16, windows.MAX_PATH+1)
+	for {
+		n, err := windows.GetLongPathName(in, &buf[0], uint32(len(buf)))
+		if err != nil {
+			return "", err
+		}
+		if int(n) < len(buf) {
+			return windows.UTF16ToString(buf[:n]), nil
+		}
+		buf = make([]uint16, n)
+	}
 }
 
 // Remove deletes the kill switch filters, if there are any.
