@@ -3,6 +3,8 @@
 Et lille programmeringssprog på dansk. Det har en editor, der kører i browseren, og en skildpadde, der kan tegne.
 
 > Repoet indeholder også **[Opslag](opslag/)**, en AI, der finder ting og slår ting op for folk via OpenRouter. Den søger på nettet og viser sine kilder, og den bruger Hygge til at regne.
+>
+> Og så er der **[Max Volume](max-volume/)**, en AI-sportskommentator, der går amok over dine klip.
 
 ```
 sæt navn = "Freja"
