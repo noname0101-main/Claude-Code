@@ -29,6 +29,12 @@ public static class Ui
 
     public static bool Not(bool value) => !value;
 
+    /// <summary>Segoe Fluent Icons: a folder, or the default app icon for a program.</summary>
+    public static string SplitGlyph(bool folder) => folder ? "\uE8B7" : "\uECAA";
+
+    /// <summary>"Remove" + "game.exe" for an accessible name.</summary>
+    public static string Join(string first, string second) => first + " " + second;
+
     /// <summary>For RadioButton.IsChecked, which is a nullable bool.</summary>
     public static bool? Check(bool value) => value;
 

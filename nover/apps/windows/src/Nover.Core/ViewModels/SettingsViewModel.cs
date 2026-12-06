@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -26,6 +27,38 @@ public sealed class LanguageOption
     public override string ToString() => Name;
 }
 
+/// <summary>A program or folder whose traffic bypasses the tunnel (split tunnelling).</summary>
+public sealed class SplitAppItem
+{
+    public SplitAppItem(string path, string kindText, string removeText, IAsyncRelayCommand removeCommand)
+    {
+        Path = path;
+        var trimmed = path.TrimEnd('\\', '/');
+        var cut = trimmed.LastIndexOfAny(new[] { '\\', '/' });
+        Name = cut >= 0 && cut < trimmed.Length - 1 ? trimmed[(cut + 1)..] : trimmed;
+        IsFolder = !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+        KindText = kindText;
+        RemoveText = removeText;
+        RemoveCommand = removeCommand;
+    }
+
+    /// <summary>The full path, as noverd stores it.</summary>
+    public string Path { get; }
+
+    /// <summary>The program's file name or the folder's name.</summary>
+    public string Name { get; }
+
+    public bool IsFolder { get; }
+
+    /// <summary>"Program" or "Folder: every program inside".</summary>
+    public string KindText { get; }
+
+    /// <summary>"Remove", for the button's accessible name.</summary>
+    public string RemoveText { get; }
+
+    public IAsyncRelayCommand RemoveCommand { get; }
+}
+
 /// <summary>
 /// Settings that really exist: noverd's settings (IPC.md "Settings") and the
 /// app's own (start with Windows, start minimised, notifications, language).
@@ -38,6 +71,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IStartupRegistration _startup;
     private readonly IAppLifecycle _lifecycle;
     private readonly IAppLog _log;
+    private readonly IPathPicker? _picker;
     private readonly string _activeLanguage;
     private AppSettings _appSettings;
     private bool _syncing;
@@ -57,6 +91,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string? _apiBaseError;
     [ObservableProperty] private bool _isSaving;
     [ObservableProperty] private string? _errorMessage;
+    [ObservableProperty] private bool _hasSplitApps;
+    [ObservableProperty] private string? _splitError;
 
     // App settings
     [ObservableProperty] private bool _startWithWindows;
@@ -76,7 +112,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         IAppSettingsStore appSettingsStore,
         IStartupRegistration startup,
         IAppLifecycle lifecycle,
-        IAppLog? log = null)
+        IAppLog? log = null,
+        IPathPicker? picker = null)
     {
         _session = session;
         _loc = loc;
@@ -84,6 +121,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _startup = startup;
         _lifecycle = lifecycle;
         _log = log ?? NullLog.Instance;
+        _picker = picker;
         _activeLanguage = loc.Language;
 
         LanguageOptions = new[]
@@ -112,10 +150,30 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    /// <summary>The most programs and folders noverd accepts.</summary>
+    public const int MaxSplitApps = 64;
+
+    /// <summary>Programs and folders that bypass the tunnel, as noverd has them.</summary>
+    public ObservableCollection<SplitAppItem> SplitApps { get; } = new();
+
+    public bool HasSplitError => !string.IsNullOrEmpty(SplitError);
+
+    public bool IsSplitAtLimit => SplitApps.Count >= MaxSplitApps;
+
+    public bool CanAddSplitApp => _picker is not null && HasDaemonSettings && !IsSplitAtLimit && !IsSaving;
+
+    public string SplitLimitText => _loc.Format(S.Settings_SplitLimit, MaxSplitApps);
+
     /// <summary>The current app settings (read by the notification coordinator and start-up logic).</summary>
     public AppSettings AppSettings => _appSettings.Clone();
 
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
+
+    partial void OnSplitErrorChanged(string? value) => OnPropertyChanged(nameof(HasSplitError));
+
+    partial void OnHasDaemonSettingsChanged(bool value) => OnPropertyChanged(nameof(CanAddSplitApp));
+
+    partial void OnIsSavingChanged(bool value) => OnPropertyChanged(nameof(CanAddSplitApp));
 
     // ---- noverd settings: each change is sent on its own ----
 
@@ -231,6 +289,100 @@ public sealed partial class SettingsViewModel : ObservableObject
             _apiBaseDirty = false;
             SyncFromSession();
         }
+    }
+
+    // ---- split tunnelling (stored by noverd; applies from the next connection) ----
+
+    [RelayCommand]
+    private Task AddSplitProgramAsync() => AddSplitAppAsync(p => p.PickProgramAsync());
+
+    [RelayCommand]
+    private Task AddSplitFolderAsync() => AddSplitAppAsync(p => p.PickFolderAsync());
+
+    private async Task AddSplitAppAsync(Func<IPathPicker, Task<string?>> pick)
+    {
+        if (!CanAddSplitApp)
+        {
+            return;
+        }
+
+        SplitError = null;
+        string? path;
+        try
+        {
+            path = await pick(_picker!);
+        }
+        catch (Exception ex)
+        {
+            _log.Warn("The file dialog failed.", ex);
+            SplitError = _loc.Get(S.Settings_SplitPickFailed);
+            return;
+        }
+
+        var current = _session.Settings?.SplitApps;
+        if (string.IsNullOrWhiteSpace(path) || current is null
+            || current.Any(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        if (current.Count >= MaxSplitApps)
+        {
+            SplitError = SplitLimitText;
+            return;
+        }
+
+        await SaveSplitAppsAsync(current.Append(path).ToList());
+    }
+
+    private async Task RemoveSplitAppAsync(string path)
+    {
+        var current = _session.Settings?.SplitApps;
+        if (current is null || IsSaving)
+        {
+            return;
+        }
+
+        SplitError = null;
+        await SaveSplitAppsAsync(current.Where(p => !string.Equals(p, path, StringComparison.OrdinalIgnoreCase)).ToList());
+    }
+
+    private async Task SaveSplitAppsAsync(List<string> list)
+    {
+        IsSaving = true;
+        try
+        {
+            var updated = await _session.Daemon.UpdateSettingsAsync(new SettingsPatch { SplitApps = list });
+            _session.ApplySettings(updated);
+            SyncSplitApps(updated);
+        }
+        catch (IpcException ex)
+        {
+            _log.Info($"settings_set (split_apps) failed: {ex.Code}");
+            SplitError = ErrorMessages.For(ex, _loc);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private void SyncSplitApps(DaemonSettings? settings)
+    {
+        var paths = settings?.SplitApps ?? new List<string>();
+        if (!SplitApps.Select(i => i.Path).SequenceEqual(paths, StringComparer.Ordinal))
+        {
+            SplitApps.Clear();
+            foreach (var path in paths)
+            {
+                var kind = _loc.Get(path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? S.Settings_SplitProgram : S.Settings_SplitFolder);
+                SplitApps.Add(new SplitAppItem(path, kind, _loc.Get(S.Settings_SplitRemove), new AsyncRelayCommand(() => RemoveSplitAppAsync(path))));
+            }
+        }
+
+        HasSplitApps = SplitApps.Count > 0;
+        OnPropertyChanged(nameof(IsSplitAtLimit));
+        OnPropertyChanged(nameof(CanAddSplitApp));
     }
 
     private async Task<bool> SaveAsync(SettingsPatch patch)
@@ -362,6 +514,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             var settings = _session.IsReady ? _session.Settings : null;
             HasDaemonSettings = settings is not null;
+            SyncSplitApps(settings);
             if (settings is not null)
             {
                 AutoConnect = settings.AutoConnect;

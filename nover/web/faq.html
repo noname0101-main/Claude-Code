@@ -95,9 +95,17 @@
           <div class="answer">
             <p>En kill switch stopper al trafik uden om VPN'en, hvis forbindelsen falder, så intet slipper ukrypteret ud.</p>
             <ul>
-              <li><strong>Windows:</strong> Appen har en indbygget kill switch, der bruger Windows Firewall. Den slår også DNS uden om tunnelen fra.</li>
+              <li><strong>Windows:</strong> Appen har en indbygget kill switch, der bruger Windows Firewall. Den slår også DNS uden om tunnelen fra. Programmer, du selv har valgt under del-tunnel, er undtaget.</li>
               <li><strong>Android:</strong> Android selv håndhæver det. Appen viser dig, hvordan du slår »Altid aktiveret VPN« og »Bloker forbindelser uden VPN« til for NOVER.</li>
             </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>Kan jeg lade spil gå uden om VPN'en?</summary>
+          <div class="answer">
+            <p>Ja, med del-tunnel. I Windows-appen vælger du under Indstillinger → Del-tunnel de programmer eller mapper, fx din spilmappe eller Steam, der skal bruge din almindelige forbindelse. I Android-appen vælger du apps samme sted. Alt andet bruger fortsat NOVER.</p>
+            <p>De valgte programmer er ikke beskyttet: de viser din egen IP-adresse, og kill switchen stopper dem ikke. Windows' egne programmer, DNS-opslag og NOVER selv bruger altid VPN'en. Ændringer gælder fra næste forbindelse.</p>
           </div>
         </details>
 

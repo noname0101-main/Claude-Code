@@ -67,6 +67,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _protectionText = "";
     [ObservableProperty] private ColorToken _protectionColor = ColorToken.TextSecondary;
     [ObservableProperty] private string _killSwitchText = Formatters.Dash;
+    [ObservableProperty] private string _splitText = Formatters.Dash;
     [ObservableProperty] private string _exitIpText = Formatters.Dash;
     [ObservableProperty] private string _tunnelIpText = Formatters.Dash;
     [ObservableProperty] private string _receivedText = Formatters.Dash;
@@ -293,6 +294,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
             : state.KillSwitchActive
                 ? _loc.Get(S.Dashboard_KillSwitchBlocking)
                 : _loc.Get(_session.Settings.KillSwitch ? S.Common_On : S.Common_Off);
+        SplitText = SplitSummary(ready, active, state);
         var connected = ready && state.Kind == ConnectionState.Connected;
         ExitIpText = connected ? Formatters.Text(state.ExitIp) : Formatters.Dash;
         TunnelIpText = active ? Formatters.Text(state.TunnelIpv4) : Formatters.Dash;
@@ -311,6 +313,28 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         ConnectRecommendedCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanConnect));
         OnPropertyChanged(nameof(CanDisconnect));
+    }
+
+    /// <summary>
+    /// Split tunnelling: while a tunnel is up, what noverd reports for it;
+    /// otherwise how many programs and folders are chosen for the next one.
+    /// </summary>
+    private string SplitSummary(bool ready, bool active, DaemonState state)
+    {
+        if (!ready || _session.Settings is null)
+        {
+            return Formatters.Dash;
+        }
+
+        var (count, one, many) = active
+            ? (state.SplitApps, S.Dashboard_SplitActiveOne, S.Dashboard_SplitActiveMany)
+            : (_session.Settings.SplitApps.Count, S.Dashboard_SplitChosenOne, S.Dashboard_SplitChosenMany);
+        return count switch
+        {
+            <= 0 => _loc.Get(S.Common_Off),
+            1 => _loc.Get(one),
+            _ => _loc.Format(many, count),
+        };
     }
 
     private (string Text, ColorToken Color) BuildDetail(DaemonState state)

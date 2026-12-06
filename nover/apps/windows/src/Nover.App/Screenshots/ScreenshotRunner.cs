@@ -39,7 +39,7 @@ internal static class ScreenshotRunner
                 TestData.Server("sg-sin-1", "SG", "Singapore", "Singapore", status: "offline", latitude: 1.35, longitude: 103.82),
                 TestData.Server("ch-zrh-1", "CH", "Switzerland", "Zurich", load: 33, latency: 19), // no location entered
             },
-            Settings = TestData.Settings(killSwitch: true, lastServerId: "dk-cph-1"),
+            Settings = TestData.Settings(true, "nover", "dk-cph-1", @"C:\Program Files (x86)\Steam", @"D:\Games\Racing\racer.exe"),
         };
         daemon.Account!["user"]!["email"] = "you@example.com";
         daemon.State = TestData.State("disconnected", loggedIn: true);
@@ -71,7 +71,7 @@ internal static class ScreenshotRunner
             var since = DateTime.UtcNow.AddMinutes(-12).AddSeconds(-34).ToString("yyyy-MM-ddTHH:mm:ssZ");
             JsonObject Connected(long rx, long tx) => TestData.State(
                 "connected", isProtected: true, server: server, since: since, exitIp: "203.0.113.10",
-                killSwitchActive: true, rx: rx, tx: tx, tunnelIpv4: "10.64.0.2",
+                killSwitchActive: true, rx: rx, tx: tx, tunnelIpv4: "10.64.0.2", splitApps: 2,
                 lastHandshake: DateTime.UtcNow.AddSeconds(-20).ToString("yyyy-MM-ddTHH:mm:ssZ"));
             await daemon.PushStateAsync(Connected(48_300_000, 6_200_000));
             await Task.Delay(2000);
@@ -101,6 +101,19 @@ internal static class ScreenshotRunner
             shell.ShowSettingsCommand.Execute(null);
             await Task.Delay(1200);
             problems += await CaptureAsync(window, directory, "settings", log);
+
+            // The split tunnelling section, scrolled into view.
+            if (FindByName(window.Content, "SplitSection") is FrameworkElement split)
+            {
+                split.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false });
+                await Task.Delay(800);
+                problems += await CaptureAsync(window, directory, "settings_split", log);
+            }
+            else
+            {
+                File.AppendAllText(log, "settings_split: section not found\n");
+                problems++;
+            }
 
             shell.ShowAccountCommand.Execute(null);
             await Task.Delay(2000);
@@ -202,6 +215,30 @@ internal static class ScreenshotRunner
 
         await File.WriteAllBytesAsync(Path.Combine(directory, name + ".png"), png);
         return CheckLayout(root, name, log);
+    }
+
+    private static FrameworkElement? FindByName(DependencyObject? node, string name)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        if (node is FrameworkElement fe && fe.Name == name)
+        {
+            return fe;
+        }
+
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            if (FindByName(VisualTreeHelper.GetChild(node, i), name) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

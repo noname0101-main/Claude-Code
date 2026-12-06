@@ -88,6 +88,16 @@ public interface IDialogService
     Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText);
 }
 
+/// <summary>Lets the user choose a program or a folder (split tunnelling).</summary>
+public interface IPathPicker
+{
+    /// <summary>Returns the full path of the chosen .exe, or null if the user cancelled.</summary>
+    Task<string?> PickProgramAsync();
+
+    /// <summary>Returns the full path of the chosen folder, or null if the user cancelled.</summary>
+    Task<string?> PickFolderAsync();
+}
+
 /// <summary>Restarts the app (used after a language change).</summary>
 public interface IAppLifecycle
 {

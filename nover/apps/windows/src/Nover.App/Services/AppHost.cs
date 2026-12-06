@@ -33,6 +33,7 @@ internal sealed class AppHost
         Lifecycle = new AppLifecycle(quit, log);
         Startup = new RegistryStartupRegistration(log);
         Dialogs = new ContentDialogService();
+        Picker = new PathPicker();
         Notifications = new AppNotificationService(log);
 
         transport ??= new NamedPipeTransport(expectedServerImagePath: AppPaths.InstalledServiceExecutable);
@@ -43,7 +44,7 @@ internal sealed class AppHost
         Dashboard = new DashboardViewModel(Session, Connection, Localizer, Dispatcher);
         Servers = new ServersViewModel(Session, Connection, Localizer, log: log);
         Account = new AccountViewModel(Session, Localizer, Dialogs, log);
-        Settings = new SettingsViewModel(Session, Localizer, SettingsStore, Startup, Lifecycle, log);
+        Settings = new SettingsViewModel(Session, Localizer, SettingsStore, Startup, Lifecycle, log, Picker);
         Login = new LoginViewModel(Session, Localizer, log);
         Register = new RegisterViewModel(Session, Localizer, log);
         PasswordReset = new PasswordResetViewModel(Session, Localizer, log);
@@ -64,6 +65,8 @@ internal sealed class AppHost
     public RegistryStartupRegistration Startup { get; }
 
     public ContentDialogService Dialogs { get; }
+
+    public PathPicker Picker { get; }
 
     public AppNotificationService Notifications { get; }
 

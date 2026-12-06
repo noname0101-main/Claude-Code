@@ -18,7 +18,8 @@ public static class TestData
         long rx = 0,
         long tx = 0,
         string? lastHandshake = null,
-        string? tunnelIpv4 = null) => new()
+        string? tunnelIpv4 = null,
+        int splitApps = 0) => new()
     {
         ["state"] = state,
         ["protected"] = isProtected,
@@ -30,6 +31,7 @@ public static class TestData
         ["tx_bytes"] = tx,
         ["last_handshake"] = lastHandshake,
         ["kill_switch_active"] = killSwitchActive,
+        ["split_apps"] = splitApps,
         ["error"] = error?.DeepClone(),
         ["logged_in"] = loggedIn,
         ["environment"] = environment,
@@ -72,7 +74,7 @@ public static class TestData
         Server("nl-ams-1", "NL", "Netherlands", "Amsterdam", status: "maintenance", load: 0, latency: 30),
     };
 
-    public static JsonObject Settings(bool killSwitch = false, string dns = "nover", string? lastServerId = null) => new()
+    public static JsonObject Settings(bool killSwitch = false, string dns = "nover", string? lastServerId = null, params string[] splitApps) => new()
     {
         ["auto_connect"] = false,
         ["kill_switch"] = killSwitch,
@@ -81,7 +83,19 @@ public static class TestData
         ["custom_dns"] = new JsonArray(),
         ["last_server_id"] = lastServerId,
         ["api_base"] = "https://api.nover.test/v1",
+        ["split_apps"] = Strings(splitApps),
     };
+
+    private static JsonArray Strings(string[] values)
+    {
+        var array = new JsonArray();
+        foreach (var value in values)
+        {
+            array.Add(value);
+        }
+
+        return array;
+    }
 
     public static JsonObject Account(string status = "active", int devices = 2, int maxDevices = 5) => new()
     {

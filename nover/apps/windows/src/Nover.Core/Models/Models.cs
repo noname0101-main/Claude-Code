@@ -20,6 +20,8 @@ public sealed class DaemonState
     [JsonPropertyName("tx_bytes")] public long TxBytes { get; init; }
     [JsonPropertyName("last_handshake"), JsonConverter(typeof(LenientTimestampConverter))] public DateTimeOffset? LastHandshake { get; init; }
     [JsonPropertyName("kill_switch_active")] public bool KillSwitchActive { get; init; }
+    /// <summary>Programs and folders that bypass the tunnel in this connection (split tunnelling).</summary>
+    [JsonPropertyName("split_apps")] public int SplitApps { get; init; }
     [JsonPropertyName("error")] public ErrorInfo? Error { get; init; }
     [JsonPropertyName("logged_in")] public bool LoggedIn { get; init; }
     [JsonPropertyName("environment")] public string? Environment { get; init; }
@@ -156,6 +158,8 @@ public sealed class DaemonSettings
     [JsonPropertyName("custom_dns")] public List<string> CustomDns { get; init; } = new();
     [JsonPropertyName("last_server_id")] public string? LastServerId { get; init; }
     [JsonPropertyName("api_base")] public string? ApiBase { get; init; }
+    /// <summary>Programs (full .exe paths) and folders whose traffic bypasses the tunnel.</summary>
+    [JsonPropertyName("split_apps")] public List<string> SplitApps { get; init; } = new();
 }
 
 public static class DnsModes
@@ -173,6 +177,7 @@ public sealed class SettingsPatch
     [JsonPropertyName("dns")] public string? Dns { get; init; }
     [JsonPropertyName("custom_dns")] public List<string>? CustomDns { get; init; }
     [JsonPropertyName("api_base")] public string? ApiBase { get; init; }
+    [JsonPropertyName("split_apps")] public List<string>? SplitApps { get; init; }
 }
 
 public sealed class HelloResult

@@ -37,7 +37,8 @@ public sealed class TestHost : IAsyncDisposable
         Dashboard = new DashboardViewModel(Session, Connection, Loc, Ui, Clock);
         Servers = new ServersViewModel(Session, Connection, Loc, Clock, Log);
         Account = new AccountViewModel(Session, Loc, Dialogs, Log);
-        Settings = new SettingsViewModel(Session, Loc, AppSettings, Startup, Lifecycle, Log);
+        Picker = new FakePathPicker();
+        Settings = new SettingsViewModel(Session, Loc, AppSettings, Startup, Lifecycle, Log, Picker);
         Login = new LoginViewModel(Session, Loc, Log);
         Register = new RegisterViewModel(Session, Loc, Log);
         PasswordReset = new PasswordResetViewModel(Session, Loc, Log);
@@ -69,6 +70,8 @@ public sealed class TestHost : IAsyncDisposable
     public MemoryAppSettingsStore AppSettings { get; }
 
     public FakeLifecycle Lifecycle { get; }
+
+    public FakePathPicker Picker { get; }
 
     public FakeNotifications Notifications { get; }
 

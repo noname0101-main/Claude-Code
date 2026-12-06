@@ -778,4 +778,61 @@
   <data name="Servers_ViewMap" xml:space="preserve">
     <value>Map</value>
   </data>
+  <data name="Settings_SplitHeader" xml:space="preserve">
+    <value>Split tunnelling</value>
+  </data>
+  <data name="Settings_SplitExplain" xml:space="preserve">
+    <value>Choose programs that should bypass the VPN, for example games or game launchers whose downloads should use your ordinary connection. All other programs keep using NOVER.</value>
+  </data>
+  <data name="Settings_SplitWarning" xml:space="preserve">
+    <value>Programs you choose here are not protected: their traffic uses your ordinary connection, shows your own IP address and is not stopped by the kill switch.</value>
+  </data>
+  <data name="Settings_SplitNote" xml:space="preserve">
+    <value>A folder covers every program inside it. Changes apply from the next connection. Windows' own programs, name lookups (DNS) and NOVER itself always use the VPN.</value>
+  </data>
+  <data name="Settings_SplitAddProgram" xml:space="preserve">
+    <value>Add program…</value>
+  </data>
+  <data name="Settings_SplitAddFolder" xml:space="preserve">
+    <value>Add folder…</value>
+  </data>
+  <data name="Settings_SplitNone" xml:space="preserve">
+    <value>All programs use the VPN</value>
+  </data>
+  <data name="Settings_SplitProgram" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="Settings_SplitFolder" xml:space="preserve">
+    <value>Folder: every program inside</value>
+  </data>
+  <data name="Settings_SplitRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Settings_SplitLimit" xml:space="preserve">
+    <value>You can choose at most {0} programs and folders.</value>
+  </data>
+  <data name="Settings_SplitPickFailed" xml:space="preserve">
+    <value>The file dialog could not be opened.</value>
+  </data>
+  <data name="Dashboard_Split" xml:space="preserve">
+    <value>Split tunnelling</value>
+  </data>
+  <data name="Dashboard_SplitActiveOne" xml:space="preserve">
+    <value>1 program or folder bypasses the VPN</value>
+  </data>
+  <data name="Dashboard_SplitActiveMany" xml:space="preserve">
+    <value>{0} programs or folders bypass the VPN</value>
+  </data>
+  <data name="Dashboard_SplitChosenOne" xml:space="preserve">
+    <value>1 chosen, used when connected</value>
+  </data>
+  <data name="Dashboard_SplitChosenMany" xml:space="preserve">
+    <value>{0} chosen, used when connected</value>
+  </data>
+  <data name="Error_SplitProtected" xml:space="preserve">
+    <value>That cannot bypass the VPN: it is or contains Windows' own programs or NOVER, or it is a whole drive.</value>
+  </data>
+  <data name="Error_Unsupported" xml:space="preserve">
+    <value>This setting is not available on this computer.</value>
+  </data>
 </root>

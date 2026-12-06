@@ -33,6 +33,28 @@ public sealed class FakeDialogs : IDialogService
     }
 }
 
+/// <summary>A file dialog that returns prepared answers (null = cancelled).</summary>
+public sealed class FakePathPicker : IPathPicker
+{
+    public string? Program { get; set; }
+
+    public string? Folder { get; set; }
+
+    public Exception? Throw { get; set; }
+
+    public int Calls { get; private set; }
+
+    public Task<string?> PickProgramAsync() => Pick(Program);
+
+    public Task<string?> PickFolderAsync() => Pick(Folder);
+
+    private Task<string?> Pick(string? answer)
+    {
+        Calls++;
+        return Throw is null ? Task.FromResult(answer) : Task.FromException<string?>(Throw);
+    }
+}
+
 public sealed class FakeStartup : IStartupRegistration
 {
     public bool IsEnabled { get; private set; }

@@ -29,6 +29,8 @@ public static class ErrorCodes
     public const string Unavailable = "unavailable";
     public const string TunnelFailed = "tunnel_failed";
     public const string VerificationFailed = "verification_failed";
+    public const string SplitProtected = "split_protected";
+    public const string Unsupported = "unsupported";
 
     // Produced by the app itself.
     /// <summary>The pipe could not be reached or the connection to noverd was lost.</summary>
@@ -47,7 +49,7 @@ public static class ErrorCodes
     {
         BadRequest, InvalidCredentials, Unauthorized, Forbidden, NotFound, Conflict, RateLimited,
         WeakPassword, EmailTaken, EmailNotVerified, DeviceLimit, NoSubscription, ServerUnavailable,
-        InvalidCode, Internal, NotLoggedIn, Busy, Unavailable, TunnelFailed, VerificationFailed,
+        InvalidCode, Internal, NotLoggedIn, Busy, Unavailable, TunnelFailed, VerificationFailed, SplitProtected, Unsupported,
         ServiceUnavailable, Timeout, ProtocolError, UntrustedService,
     };
 }

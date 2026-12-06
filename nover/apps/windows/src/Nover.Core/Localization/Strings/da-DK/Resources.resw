@@ -778,4 +778,61 @@
   <data name="Servers_ViewMap" xml:space="preserve">
     <value>Kort</value>
   </data>
+  <data name="Settings_SplitHeader" xml:space="preserve">
+    <value>Del-tunnel</value>
+  </data>
+  <data name="Settings_SplitExplain" xml:space="preserve">
+    <value>Vælg programmer, der skal gå uden om VPN'en, fx spil eller spil-launchere, hvis downloads skal bruge din almindelige forbindelse. Alle andre programmer bruger fortsat NOVER.</value>
+  </data>
+  <data name="Settings_SplitWarning" xml:space="preserve">
+    <value>Programmer, du vælger her, er ikke beskyttet: deres trafik bruger din almindelige forbindelse, viser din egen IP-adresse og stoppes ikke af kill switchen.</value>
+  </data>
+  <data name="Settings_SplitNote" xml:space="preserve">
+    <value>En mappe dækker alle programmer i den. Ændringer gælder fra næste forbindelse. Windows' egne programmer, navneopslag (DNS) og NOVER selv bruger altid VPN'en.</value>
+  </data>
+  <data name="Settings_SplitAddProgram" xml:space="preserve">
+    <value>Tilføj program…</value>
+  </data>
+  <data name="Settings_SplitAddFolder" xml:space="preserve">
+    <value>Tilføj mappe…</value>
+  </data>
+  <data name="Settings_SplitNone" xml:space="preserve">
+    <value>Alle programmer bruger VPN'en</value>
+  </data>
+  <data name="Settings_SplitProgram" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="Settings_SplitFolder" xml:space="preserve">
+    <value>Mappe: alle programmer i den</value>
+  </data>
+  <data name="Settings_SplitRemove" xml:space="preserve">
+    <value>Fjern</value>
+  </data>
+  <data name="Settings_SplitLimit" xml:space="preserve">
+    <value>Du kan højst vælge {0} programmer og mapper.</value>
+  </data>
+  <data name="Settings_SplitPickFailed" xml:space="preserve">
+    <value>Fildialogen kunne ikke åbnes.</value>
+  </data>
+  <data name="Dashboard_Split" xml:space="preserve">
+    <value>Del-tunnel</value>
+  </data>
+  <data name="Dashboard_SplitActiveOne" xml:space="preserve">
+    <value>1 program eller mappe går uden om VPN'en</value>
+  </data>
+  <data name="Dashboard_SplitActiveMany" xml:space="preserve">
+    <value>{0} programmer eller mapper går uden om VPN'en</value>
+  </data>
+  <data name="Dashboard_SplitChosenOne" xml:space="preserve">
+    <value>1 valgt, bruges når du er forbundet</value>
+  </data>
+  <data name="Dashboard_SplitChosenMany" xml:space="preserve">
+    <value>{0} valgt, bruges når du er forbundet</value>
+  </data>
+  <data name="Error_SplitProtected" xml:space="preserve">
+    <value>Den kan ikke gå uden om VPN'en: den er eller indeholder Windows' egne programmer eller NOVER, eller den er et helt drev.</value>
+  </data>
+  <data name="Error_Unsupported" xml:space="preserve">
+    <value>Denne indstilling findes ikke på denne computer.</value>
+  </data>
 </root>

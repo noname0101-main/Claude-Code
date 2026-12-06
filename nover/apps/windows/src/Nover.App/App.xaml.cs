@@ -75,6 +75,7 @@ public partial class App : Application
         _window = window;
         window.AppWindow.Closing += OnWindowClosing;
         host.Dialogs.RootProvider = () => window.AppWindow.IsVisible ? window.Content?.XamlRoot : null;
+        host.Picker.WindowProvider = () => window.Handle;
 
         host.Notifications.Invoked += (_, _) => queue.TryEnqueue(ShowWindow);
         host.Notifications.Initialize();

@@ -282,6 +282,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                             <StackPanel Spacing="2">
@@ -321,6 +322,14 @@
                             <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
                                 <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Endpoint}" />
                                 <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.EndpointText, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Split}" />
+                                <TextBlock
+                                    Style="{StaticResource NoverBodyTextStyle}"
+                                    Text="{x:Bind ViewModel.SplitText, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>

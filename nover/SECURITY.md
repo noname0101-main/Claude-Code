@@ -100,7 +100,9 @@ apps, `noverd`, admin dashboard) follows below.
   the firewall service runs: NOVER enables any disabled firewall profile
   while connected and restores it afterwards. NOVER cannot enforce it
   against an administrator who changes firewall settings, or against software
-  that installs its own WFP filters.
+  that installs its own WFP filters. With split tunnelling on, NOVER adds
+  such a filter itself for the programs the user chose (see "Client service
+  and apps").
 * The macOS kill switch is a pf anchor under `com.apple/`. It depends on the
   stock `/etc/pf.conf` evaluating `com.apple/*` anchors, which is the default.
 
@@ -201,6 +203,39 @@ system routes; on desktop the kill switch blocks those.
   users have write access, they can open further instances of the pipe;
   such an instance is served from their own session and account, so the
   check rejects it. These checks have not yet been exercised on Windows.
+* **Split tunnelling (Windows)** lets programs and folders the user picks
+  bypass the VPN, mainly so games and their downloads can use the ordinary
+  connection. Windows routes by destination, not by program, so `noverd`
+  does it itself (`internal/splittun`): for each new TCP connection or UDP
+  socket in the tunnel it asks Windows which process owns it (the iphlpapi
+  connection tables and the process's image path). A chosen program's TCP
+  connections are terminated in a user-space TCP/IP stack inside `noverd`
+  (gVisor's netstack) and opened again by `noverd` on the physical network
+  interface (`IP_UNICAST_IF`); its UDP is relayed through one such socket
+  per program socket. This traffic is not encrypted, shows the user's own
+  IP address and is not stopped by the kill switch; the app says so.
+  * To get past the kill switch's firewall rules, `noverd` adds a Windows
+    Filtering Platform "hard permit" for its own program, in a dynamic WFP
+    session that lives as long as the tunnel session (Windows removes it if
+    `noverd` exits). While the tunnel is up the routes still send
+    `noverd`'s own traffic (to the server and the API) through the tunnel;
+    the permit lets its sockets that are bound to the physical interface
+    out. It also overrides any firewall rule the user made against
+    `noverd.exe`.
+  * Anything that cannot be attributed to a chosen program stays in the
+    tunnel: unknown owners, failed lookups, IP fragments, ICMP and IPv6
+    packets with extension headers. Programs in the Windows folder (which
+    holds the DNS client service, so name lookups stay in the tunnel) or in
+    NOVER's folder cannot be chosen, nor whole drives or network shares; at
+    most 64 entries. A folder covers every program inside it.
+  * Decisions are made per connection on its first packet, and the list
+    applies from the next connect. A UDP socket's owner is checked again
+    every 10 seconds, in case its port was reused by another program.
+    Incoming connections to chosen programs are not forwarded, and a chosen
+    program that connects over IPv6 needs IPv6 on the ordinary network.
+  * The process lookup and the firewall exception are tested on GitHub's
+    Windows runners; split tunnelling has not yet been tried on a Windows
+    desktop.
 * **Linux:** `noverd` runs as root; its socket is `0660` root:`nover`.
 * Anyone who may use the pipe or socket (any interactive user on Windows,
   members of `nover` on Linux) can connect, disconnect, sign in and sign

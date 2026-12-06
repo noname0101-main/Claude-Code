@@ -29,6 +29,8 @@ public static class ErrorMessages
         ErrorCodes.Unavailable => S.Error_Unavailable,
         ErrorCodes.TunnelFailed => S.Error_TunnelFailed,
         ErrorCodes.VerificationFailed => S.Error_VerificationFailed,
+        ErrorCodes.SplitProtected => S.Error_SplitProtected,
+        ErrorCodes.Unsupported => S.Error_Unsupported,
         ErrorCodes.ServiceUnavailable => S.Error_ServiceUnavailable,
         ErrorCodes.Timeout => S.Error_Timeout,
         ErrorCodes.ProtocolError => S.Error_ProtocolError,
