@@ -1,0 +1,29 @@
+{{define "content"}}
+<header class="head"><h1>Codes</h1></header>
+<p class="muted">A code gives a number of days on a plan, once. Customers redeem codes in the customer panel; days are added to an active code subscription. Only a hash of each code is stored, so codes are shown once, when they are made.</p>
+{{with .Data.Error}}<div class="banner err" role="alert">{{.}}</div>{{end}}
+<form method="post" action="/admin/codes" class="card">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="card-head"><h2>Make codes</h2></div>
+  <div class="form-grid">
+    <label>Plan<select name="plan">{{range .Data.Plans}}<option value="{{.ID}}" {{if eq .ID $.Data.F.plan}}selected{{end}}>{{.Name}} ({{.MaxDevices}} devices)</option>{{end}}</select></label>
+    <label>Days of access<input name="days" value="{{.Data.F.days}}" inputmode="numeric" required></label>
+    <label>Number of codes<input name="count" value="{{.Data.F.count}}" inputmode="numeric" required></label>
+    <label>Last day to redeem (optional)<input type="date" name="expires" value="{{.Data.F.expires}}"></label>
+    <label class="wide">Note (only you see it)<input name="note" value="{{.Data.F.note}}" maxlength="200" placeholder="e.g. giveaway December"></label>
+  </div>
+  <div class="actions form-end"><button class="btn primary">Make codes</button></div>
+</form>
+<section class="card flush">
+  <div class="card-head pad"><h2>Batches</h2></div>
+  <table>
+    <thead><tr><th>Made</th><th>Plan</th><th class="num">Days</th><th>Note</th><th>Redeem by</th><th class="num">Redeemed</th><th class="num">Open</th><th class="num">Disabled</th></tr></thead>
+    <tbody>
+    {{range .Data.Batches}}
+    <tr><td><a href="/admin/codes/{{.ID}}">{{time .CreatedAt}}</a></td><td>{{.PlanName}}</td><td class="num">{{.Days}}</td><td>{{.Note}}</td>
+      <td class="muted">{{if .ExpiresAt}}{{date .ExpiresAt}}{{else}}—{{end}}</td><td class="num">{{.Redeemed}} / {{.Total}}</td><td class="num">{{.Open}}</td><td class="num">{{.Disabled}}</td></tr>
+    {{else}}<tr><td colspan="8" class="muted">No codes yet.</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}

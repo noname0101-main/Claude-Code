@@ -1,0 +1,20 @@
+# Gradle / Android Studio
+.gradle/
+build/
+/app/build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Built by scripts/build-engine.sh; never committed.
+/app/libs/*.aar
+/app/libs/*.jar
+
+# Signing material
+*.jks
+*.keystore
+keystore.properties

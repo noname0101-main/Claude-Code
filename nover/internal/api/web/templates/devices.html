@@ -1,0 +1,38 @@
+{{define "content"}}
+<header class="head">
+  <h1>Enheder</h1>
+  <p class="muted">{{len .Data.Devices}} af {{.Data.Max}} enheder. En ny enhed tilføjes, når du logger ind i NOVER-appen på den.</p>
+</header>
+{{if .Data.Devices}}
+<section class="card flush">
+  <table class="devices">
+    <thead><tr><th>Navn</th><th>Type</th><th>Tilføjet</th><th><span class="visually-hidden">Handlinger</span></th></tr></thead>
+    <tbody>
+    {{range .Data.Devices}}
+    <tr>
+      <td>
+        <form method="post" action="/konto/enheder/{{.ID}}/navn" class="inline">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <label class="visually-hidden" for="n-{{.ID}}">Navn</label>
+          <input id="n-{{.ID}}" name="name" value="{{.Name}}" maxlength="64" required>
+          <button class="btn ghost small">Gem</button>
+        </form>
+      </td>
+      <td>{{platform .Platform}}</td>
+      <td>{{dato .CreatedAt}}</td>
+      <td class="right">
+        <form method="post" action="/konto/enheder/{{.ID}}/slet">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <button class="btn danger small" aria-label="Fjern {{.Name}}">Fjern</button>
+        </form>
+      </td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+</section>
+<p class="muted small">Fjerner du en enhed, kan den ikke forbinde mere. Den kan tilføjes igen ved at logge ind i appen på den.</p>
+{{else}}
+<section class="card"><p>Du har ingen enheder endnu.{{if .Website}} <a href="{{.Website}}/download">Hent NOVER</a>, og log ind med din konto.{{end}}</p></section>
+{{end}}
+{{end}}

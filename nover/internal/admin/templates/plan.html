@@ -1,0 +1,29 @@
+{{define "content"}}
+{{$p := .Data.P}}
+<header class="head"><h1>{{if .Data.New}}New plan{{else}}Plan {{$p.ID}}{{end}}</h1><a class="btn ghost small" href="/admin/plans">All plans</a></header>
+{{with .Data.Error}}<div class="banner err" role="alert">{{.}}</div>{{end}}
+<form method="post" action="{{if .Data.New}}/admin/plans{{else}}/admin/plans/{{$p.ID}}{{end}}" class="card">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="form-grid">
+    <label>ID<input name="id" value="{{$p.ID}}" {{if not .Data.New}}disabled{{end}} required pattern="[a-z0-9][a-z0-9-]{0,30}[a-z0-9]" placeholder="maaned"></label>
+    <label>Name (customers see it)<input name="name" value="{{$p.Name}}" required maxlength="64" placeholder="NOVER 1 måned"></label>
+    <label>Price in kroner, total<input name="price" value="{{.Data.Price}}" inputmode="decimal" placeholder="49"></label>
+    <label>Billing period<select name="interval">
+      <option value="" {{if eq $p.Interval ""}}selected{{end}}>none (not sold)</option>
+      <option value="month" {{if eq $p.Interval "month"}}selected{{end}}>every month</option>
+      <option value="year" {{if eq $p.Interval "year"}}selected{{end}}>every year</option>
+    </select></label>
+    <label>Devices<input name="max_devices" value="{{$p.MaxDevices}}" inputmode="numeric" required></label>
+    <label>Order (lowest first)<input name="sort" value="{{$p.Sort}}" inputmode="numeric"></label>
+    <label class="check wide"><input type="checkbox" name="for_sale" {{if $p.ForSale}}checked{{end}}> For sale: shown on the website and in the customer panel</label>
+  </div>
+  <div class="actions form-end"><button class="btn primary">Save</button></div>
+</form>
+{{if not .Data.New}}
+<section class="card danger-zone">
+  <div class="card-head"><h2>Delete plan</h2></div>
+  <p class="muted">Only possible while no subscription or code uses it. To stop selling it, untick “For sale” instead.</p>
+  <form method="post" action="/admin/plans/{{$p.ID}}/delete"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn danger small">Delete plan</button></form>
+</section>
+{{end}}
+{{end}}

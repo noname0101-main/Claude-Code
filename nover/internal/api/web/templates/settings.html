@@ -1,0 +1,71 @@
+{{define "content"}}
+<header class="head"><h1>Indstillinger</h1></header>
+
+<section class="card" id="email" aria-labelledby="em-h">
+  <p class="overline" id="em-h">E-mail</p>
+  <p>{{.User.Email}} {{if .User.EmailVerifiedAt}}<span class="pill ok">Bekræftet</span>{{else}}<span class="pill warn">Ikke bekræftet</span>{{end}}</p>
+  {{if not .User.EmailVerifiedAt}}
+    {{if .Data.Mail}}
+    <div class="row-forms">
+      <form method="post" action="/konto/bekraeft/send"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn ghost">Send kode</button></form>
+      <form method="post" action="/konto/bekraeft" class="row">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label class="visually-hidden" for="vcode">Kode fra e-mailen</label>
+        <input id="vcode" name="code" placeholder="Kode fra e-mailen" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" required maxlength="20">
+        <button class="btn">Bekræft</button>
+      </form>
+    </div>
+    {{else}}<p class="muted small">Vi kan ikke sende e-mails lige nu, så adressen kan ikke bekræftes her.</p>{{end}}
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="pw-h">
+  <p class="overline" id="pw-h">Adgangskode</p>
+  <form method="post" action="/konto/adgangskode" class="stack narrow">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="text" name="username" value="{{.User.Email}}" autocomplete="username" hidden>
+    <label>Nuværende adgangskode <input type="password" name="current" autocomplete="current-password" required maxlength="128"></label>
+    <label>Ny adgangskode <input type="password" name="new" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+    <p class="muted small">Mindst 10 tegn. Du bliver logget ud alle andre steder, også i appen.</p>
+    <div><button class="btn">Skift adgangskode</button></div>
+  </form>
+</section>
+
+<section class="card flush" aria-labelledby="ses-h">
+  <p class="overline pad" id="ses-h">Her er du logget ind</p>
+  <table>
+    <thead><tr><th>Hvor</th><th>Logget ind</th><th>Sidst brugt</th></tr></thead>
+    <tbody>
+    {{range .Data.Webs}}<tr><td>Min konto i browser{{if eq .ID $.Data.Current}} <span class="pill ok">Her</span>{{end}}</td><td>{{dato .CreatedAt}}</td><td>{{dato .LastUsedAt}}</td></tr>{{end}}
+    {{range .Data.Apps}}<tr><td>{{if .ClientName}}{{.ClientName}}{{else}}NOVER-app{{end}}</td><td>{{dato .CreatedAt}}</td><td>{{dato .LastUsedAt}}</td></tr>{{end}}
+    </tbody>
+  </table>
+  <form method="post" action="/konto/log-ud-overalt" class="pad">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="btn ghost">Log ud alle andre steder</button>
+  </form>
+</section>
+
+<section class="card split" aria-labelledby="data-h">
+  <div>
+    <p class="overline" id="data-h">Dine data</p>
+    <p>Hent alt, hvad NOVER gemmer om dig, som én fil (JSON).</p>
+  </div>
+  <a class="btn ghost" href="/konto/data">Hent mine data</a>
+</section>
+
+<section class="card danger-zone" aria-labelledby="del-h">
+  <p class="overline" id="del-h">Slet konto</p>
+  {{if .Data.Admin}}
+  <p>Administratorkonti slettes af en anden administrator.</p>
+  {{else}}
+  <p>Kontoen, dine enheder og dit abonnement slettes med det samme, og et betalt abonnement stoppes, så der ikke trækkes flere penge. Gennemførte betalinger gemmes, uden din konto, fordi bogføringsloven kræver det.</p>
+  <form method="post" action="/konto/slet" class="stack narrow">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>Adgangskode <input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+    <label class="check"><input type="checkbox" name="confirm" value="ja" required> <span>Ja, slet min konto for altid.</span></label>
+    <div><button class="btn danger">Slet konto</button></div>
+  </form>
+  {{end}}
+</section>
+{{end}}

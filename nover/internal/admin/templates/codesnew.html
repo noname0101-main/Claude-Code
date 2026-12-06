@@ -1,0 +1,14 @@
+{{define "content"}}
+<header class="head"><h1>{{len .Data.Codes}} new codes</h1><a class="btn ghost small" href="/admin/codes/{{.Data.ID}}">Batch details</a></header>
+<div class="banner warn">Copy the codes now. They are shown only this once; NOVER keeps only a hash and the last four characters.</div>
+<section class="card">
+  <dl class="kv">
+    <dt>Plan</dt><dd>{{.Data.Plan.Name}} · {{.Data.Plan.MaxDevices}} devices</dd>
+    <dt>Each code gives</dt><dd>{{.Data.Days}} days</dd>
+    <dt>Redeem by</dt><dd>{{if .Data.Expires}}{{date .Data.Expires}}{{else}}no last day{{end}}</dd>
+    {{with .Data.Note}}<dt>Note</dt><dd>{{.}}</dd>{{end}}
+  </dl>
+  <label>Codes, one per line<textarea class="codes" readonly rows="{{len .Data.Codes}}">{{.Data.Text}}</textarea></label>
+  <p class="muted small">Customers redeem them at /konto/ on the API's address, under “Indløs kode”.</p>
+</section>
+{{end}}

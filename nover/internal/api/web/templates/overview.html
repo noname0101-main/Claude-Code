@@ -1,0 +1,107 @@
+{{define "content"}}
+{{$d := .Data}}{{$s := $d.Sub}}
+<header class="head">
+  <h1>Min konto</h1>
+  <p class="muted">{{.User.Email}}</p>
+</header>
+{{if not .User.EmailVerifiedAt}}<div class="banner warn">Din e-mailadresse er ikke bekræftet. <a href="/konto/indstillinger#email">Bekræft den</a>, så du kan få en ny adgangskode, hvis du glemmer den.</div>{{end}}
+
+<section class="card" aria-labelledby="sub-h">
+  <p class="overline" id="sub-h">Abonnement</p>
+  {{if $s.Active}}
+    {{if $s.Free}}
+    <h2>Gratis adgang <span class="pill ok">Aktiv</span></h2>
+    <p>Mens NOVER er under udvikling, kan alle med en konto forbinde uden at betale. Du kan bruge op til {{$s.MaxDevices}} enheder. Når det slutter, skal du have et abonnement eller en kode for at forbinde.</p>
+    {{else}}
+    <h2>{{$s.PlanName}} <span class="pill ok">Aktivt</span></h2>
+    <dl class="kv">
+      {{if eq $s.Source "stripe"}}
+        {{if $s.PastDue}}<dt>Betaling</dt><dd><span class="pill warn">Mislykkedes</span> Vi kunne ikke trække fornyelsen. Opdater dit kort under Betaling, ellers stopper adgangen om få dage.</dd>
+        {{else if $s.Canceling}}<dt>Opsagt</dt><dd>Adgangen stopper {{dato $s.End}}. Der trækkes ikke flere penge.</dd>
+        {{else if $s.Deferred}}<dt>Første betaling</dt><dd>{{dato $s.RenewsAt}}, når din adgang fra en kode udløber</dd>
+        {{else}}<dt>Fornyes</dt><dd>{{dato $s.RenewsAt}}, automatisk</dd>{{end}}
+      {{else if $s.End}}<dt>Adgang til</dt><dd>{{dato $s.End}}</dd>
+      {{else}}<dt>Adgang</dt><dd>Uden udløbsdato</dd>{{end}}
+      <dt>Enheder</dt><dd>{{$d.Devices}} af {{$s.MaxDevices}} · <a href="/konto/enheder">Se enheder</a></dd>
+    </dl>
+    {{end}}
+  {{else}}
+    <h2>Intet aktivt abonnement</h2>
+    <p>{{if $s.Has}}Dit abonnement er udløbet. {{end}}Køb et abonnement, eller indløs en kode, for at forbinde med NOVER.</p>
+  {{end}}
+  {{if $d.Portal}}
+  <form method="post" action="/konto/betaling" class="actions">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="btn ghost">Betaling: kort, kvitteringer og opsigelse</button>
+  </form>
+  {{end}}
+</section>
+
+<section class="card" id="koeb" aria-labelledby="buy-h">
+  <p class="overline" id="buy-h">Abonnementer</p>
+  {{if and $d.FreeForAll $s.Free}}<p class="muted">Lige nu er NOVER gratis for alle, så du behøver ikke købe for at forbinde.</p>{{end}}
+  {{if $d.Plans}}
+  <div class="plans">
+    {{range $d.Plans}}
+    <div class="plan">
+      <h3>{{.Name}}</h3>
+      <p class="price">{{kroner .PriceMinor .Currency}} <span>pr. {{periode .Interval}}</span></p>
+      {{if eq .Interval "year"}}<p class="muted small">Svarer til {{kroner (maaned .PriceMinor) .Currency}} om måneden</p>{{end}}
+      <ul class="ticks">
+        <li>Op til {{.MaxDevices}} enheder</li>
+        <li>Alle NOVER-servere</li>
+        <li>Fornyes automatisk, opsig når som helst</li>
+      </ul>
+      {{if $d.BuyBlock}}<span class="btn disabled" aria-disabled="true">Køb</span>{{else}}<a class="btn primary" href="/konto/koeb/{{.ID}}">Køb</a>{{end}}
+    </div>
+    {{end}}
+  </div>
+  {{if $d.BuyBlock}}<p class="muted small note">{{$d.BuyBlock}}</p>{{end}}
+  {{else}}
+  <p class="muted">Der er ingen abonnementer til salg lige nu.</p>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="code-h">
+  <p class="overline" id="code-h">Indløs kode</p>
+  <form method="post" action="/konto/kode" class="row">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="visually-hidden" for="kode">Kode</label>
+    <input id="kode" name="kode" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" required maxlength="64">
+    <button class="btn">Indløs</button>
+  </form>
+  <p class="muted small">En kode giver adgang i et antal dage. Har du allerede adgang fra en kode, lægges dagene oven i.</p>
+</section>
+
+{{if $d.Payments}}
+<section class="card flush" aria-labelledby="pay-h">
+  <p class="overline pad" id="pay-h">Betalinger</p>
+  <table>
+    <thead><tr><th>Dato</th><th>Abonnement</th><th class="num">Beløb</th></tr></thead>
+    <tbody>
+    {{range $d.Payments}}<tr><td>{{dato .PaidAt}}</td><td>{{if .PlanName}}{{.PlanName}}{{else}}—{{end}}</td><td class="num">{{kroner .AmountMinor .Currency}}</td></tr>{{end}}
+    </tbody>
+  </table>
+  {{if $d.Portal}}<p class="muted small pad">Kvitteringer kan hentes under Betaling.</p>{{end}}
+</section>
+{{end}}
+
+{{if $d.Codes}}
+<section class="card flush" aria-labelledby="codes-h">
+  <p class="overline pad" id="codes-h">Indløste koder</p>
+  <table>
+    <thead><tr><th>Dato</th><th>Kode</th><th>Abonnement</th><th class="num">Dage</th></tr></thead>
+    <tbody>
+    {{range $d.Codes}}<tr><td>{{dato .RedeemedAt}}</td><td class="mono">…{{.Hint}}</td><td>{{.PlanName}}</td><td class="num">{{.Days}}</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
+
+{{if .Website}}
+<section class="card split">
+  <div><p class="overline">Apps</p><p>Hent NOVER til Windows eller Android, og log ind med din konto.</p></div>
+  <a class="btn ghost" href="{{.Website}}/download">Hent NOVER</a>
+</section>
+{{end}}
+{{end}}

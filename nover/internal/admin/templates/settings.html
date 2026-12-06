@@ -1,0 +1,48 @@
+{{define "content"}}
+{{$s := .Data.S}}{{$set := .Data.Set}}
+<header class="head"><h1>Settings</h1></header>
+{{with .Data.Error}}<div class="banner err" role="alert">{{.}}</div>{{end}}
+
+<section class="card">
+  <div class="card-head"><h2>Free access</h2>{{if $s.FreeAccess}}<span class="pill warn">on</span>{{else}}<span class="pill muted">off</span>{{end}}</div>
+  <p class="muted">When on, every enabled account without an active subscription can connect, free, with the default device limit. Turning it off takes that access away within one node sync (about a minute); paid and code subscriptions are not affected.</p>
+  <form method="post" action="/admin/settings/access" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="check"><input type="radio" name="free_access" value="off" {{if and $s.FreeSet (not $s.FreeAccess)}}checked{{end}}> Off: only subscriptions and codes give access</label>
+    <label class="check"><input type="radio" name="free_access" value="on" {{if and $s.FreeSet $s.FreeAccess}}checked{{end}}> On: everyone with an account can connect</label>
+    <label class="check"><input type="radio" name="free_access" value="default" {{if not $s.FreeSet}}checked{{end}}> Server default (NOVER_FREE_ACCESS is {{if $s.FreeEnv}}on{{else}}off{{end}})</label>
+    <div><button class="btn primary small">Save</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Sales</h2>{{if $s.Selling}}<span class="pill active">customers can buy</span>{{else}}<span class="pill muted">closed</span>{{end}}</div>
+  <ul class="checklist">
+    <li class="{{if $s.Stripe}}ok{{else}}no{{end}}">Card payments (Stripe): {{if $s.Stripe}}set up{{if $s.TestMode}}, <strong>test mode</strong> (no real money){{else}}, live{{end}}{{else}}not set up{{if $s.SetupHint}}. On the server, run <span class="mono">{{$s.SetupHint}}</span>{{end}}{{end}}</li>
+    <li class="{{if $s.Seller}}ok{{else}}no{{end}}">Seller details: {{if $s.Seller}}filled in{{else}}missing (below){{end}}</li>
+    <li class="{{if gt $s.ForSale 0}}ok{{else}}no{{end}}">Plans for sale: {{$s.ForSale}} · <a href="/admin/plans">Plans &amp; prices</a></li>
+  </ul>
+  <form method="post" action="/admin/settings/sales" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="check"><input type="checkbox" name="sales_open" {{if $s.SalesOpen}}checked{{end}}> Sales open: customers can buy in the customer panel</label>
+    <div><button class="btn primary small">Save</button></div>
+  </form>
+  {{if and $s.SalesOpen $s.FreeAccess}}<p class="banner warn after-form">Free access is on, so customers are told they do not need to buy. Turn free access off when you start selling.</p>{{end}}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Seller</h2></div>
+  <p class="muted">Shown to customers in the terms and the panel's footer. Danish law requires the seller's name, address and e-mail (and the CVR number, if there is one) before a sale.</p>
+  <form method="post" action="/admin/settings/seller">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="form-grid">
+      <label>Name (person or company)<input name="name" value="{{$set.SellerName}}" maxlength="120"></label>
+      <label>CVR number (optional)<input name="cvr" value="{{$set.SellerCVR}}" inputmode="numeric" maxlength="10"></label>
+      <label class="wide">Address<input name="address" value="{{$set.SellerAddress}}" maxlength="300" placeholder="Street 1, 1000 City"></label>
+      <label>E-mail for customers<input type="email" name="email" value="{{$set.SellerEmail}}" maxlength="254"></label>
+    </div>
+    <div class="actions form-end"><button class="btn primary small">Save</button></div>
+  </form>
+  <p class="muted small after-form">The terms (Handelsbetingelser) at /konto/vilkaar are a template that matches how NOVER works. Have them checked before you sell.</p>
+</section>
+{{end}}

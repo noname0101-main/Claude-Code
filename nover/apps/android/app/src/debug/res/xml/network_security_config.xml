@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only. Cleartext is allowed at the platform level so that the
+  developer API URL setting can point at a local server; the app itself
+  (ApiUrlPolicy) only accepts http:// for localhost, 10.0.2.2 and private
+  addresses. Certificates are still validated normally (system CAs only).
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

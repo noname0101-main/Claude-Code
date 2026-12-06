@@ -1,0 +1,26 @@
+{{define "content"}}
+{{$s := .Data.Sales}}{{$base := .Data.StripeBase}}
+<header class="head"><h1>Payments</h1>{{if $base}}<a class="btn ghost small" href="{{$base}}/payments">Stripe dashboard</a>{{end}}</header>
+{{if .Data.S.TestMode}}<div class="banner warn">Stripe is in test mode: these are test payments, no real money.</div>{{end}}
+<section class="tiles">
+  <div class="tile"><p class="overline">This month</p><p class="big">{{money $s.ThisMonth "dkk"}}</p></div>
+  <div class="tile"><p class="overline">Last 30 days</p><p class="big">{{money $s.Last30Days "dkk"}}</p></div>
+  <div class="tile"><p class="overline">All time</p><p class="big">{{money $s.AllTime "dkk"}}</p><p class="muted small">{{$s.Payments}} payments</p></div>
+  <div class="tile"><p class="overline">Paying subscribers</p><p class="big">{{$s.PayingActive}}</p><p class="muted small">≈ {{money $s.MonthlyRevenue "dkk"}} a month while they renew</p></div>
+  <div class="tile"><p class="overline">On codes</p><p class="big">{{$s.CodeActive}}</p></div>
+</section>
+<p class="muted small">Amounts are what customers paid, before Stripe's fees. Refunds and disputes are handled in the Stripe dashboard and are not subtracted here.</p>
+<section class="card flush">
+  <table>
+    <thead><tr><th>Paid</th><th>Customer</th><th>Plan</th><th class="num">Amount</th><th>Invoice</th></tr></thead>
+    <tbody>
+    {{range .Data.Payments}}
+    <tr><td>{{time .PaidAt}}</td><td>{{if .UserID}}<a href="/admin/users/{{.UserID}}">{{.Email}}</a>{{else}}<span class="muted">deleted account</span>{{end}}</td>
+      <td>{{if .PlanName}}{{.PlanName}}{{else}}{{.PlanID}}{{end}}</td><td class="num">{{money .AmountMinor .Currency}}</td>
+      <td class="mono small">{{if $base}}<a href="{{$base}}/invoices/{{.StripeInvoiceID}}">{{.StripeInvoiceID}}</a>{{else}}{{.StripeInvoiceID}}{{end}}</td></tr>
+    {{else}}<tr><td colspan="5" class="muted">No payments yet.</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+<nav class="pager">{{if gt .Data.Page 1}}<a class="btn ghost small" href="?page={{.Data.Prev}}">Newer</a>{{end}}{{if .Data.More}}<a class="btn ghost small" href="?page={{.Data.Next}}">Older</a>{{end}}</nav>
+{{end}}

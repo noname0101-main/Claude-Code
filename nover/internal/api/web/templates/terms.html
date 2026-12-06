@@ -1,0 +1,61 @@
+{{define "content"}}
+{{$s := .Seller}}
+<article class="prose">
+<h1>Handelsbetingelser</h1>
+{{if not $s.SellerComplete}}<div class="banner warn">Sælgeroplysningerne er ikke udfyldt endnu, så der kan ikke købes abonnement.</div>{{end}}
+
+<h2>1. Hvem sælger</h2>
+{{if $s.SellerComplete}}
+<p>{{$s.SellerName}}<br>{{$s.SellerAddress}}{{if $s.SellerCVR}}<br>CVR {{$s.SellerCVR}}{{end}}<br>E-mail: <a href="mailto:{{$s.SellerEmail}}">{{$s.SellerEmail}}</a></p>
+{{else}}
+<p>Oplysningerne står her, når salget åbner.</p>
+{{end}}
+
+<h2>2. Hvad du køber</h2>
+<p>NOVER er en VPN-tjeneste. Et abonnement giver adgang til alle NOVER-servere fra NOVER-apps, med det antal enheder, abonnementet nævner. Adgangen begynder, så snart betalingen er gennemført (eller, hvis du allerede har adgang fra en kode, fortsætter uden afbrydelse).</p>
+
+<h2>3. Priser</h2>
+{{if .Data.Plans}}
+<table class="terms-table">
+  <thead><tr><th>Abonnement</th><th>Pris</th><th>Enheder</th></tr></thead>
+  <tbody>{{range .Data.Plans}}<tr><td>{{.Name}}</td><td>{{kroner .PriceMinor .Currency}} pr. {{periode .Interval}}</td><td>{{.MaxDevices}}</td></tr>{{end}}</tbody>
+</table>
+{{else}}
+<p>Der er ingen abonnementer til salg lige nu.</p>
+{{end}}
+<p>Priserne er i danske kroner og er det samlede beløb, du betaler. Der kommer ingen gebyrer oveni. Ændrer vi en pris, gælder den nye pris kun nye køb; dit abonnement fortsætter til den pris, du købte det til.</p>
+
+<h2>4. Betaling og fornyelse</h2>
+<p>Du betaler med betalingskort gennem vores betalingsudbyder Stripe. Vi ser og gemmer aldrig dine kortoplysninger.</p>
+<p>Abonnementet fornyes automatisk ved slutningen af hver periode (en måned eller et år), og beløbet trækkes på dit kort, indtil du opsiger. Har du adgang fra en kode, når du køber, trækkes den første betaling først, når den adgang udløber.</p>
+<p>Kan en fornyelse ikke trækkes, prøver Stripe igen. Du beholder adgangen i 3 dage, mens du opdaterer dit kort under Betaling på din konto. Lykkes betalingen ikke, stopper adgangen.</p>
+
+<h2>5. Opsigelse</h2>
+<p>Du kan opsige når som helst under Betaling på <a href="/konto/">din konto</a>. Abonnementet løber så perioden ud, og der trækkes ikke flere penge. Vi betaler ikke den resterende del af en periode tilbage, ud over hvad fortrydelsesretten giver (punkt 6). Sletter du din konto, stopper abonnementet med det samme.</p>
+
+<h2>6. Fortrydelsesret</h2>
+<p>Du har 14 dages fortrydelsesret fra den dag, du køber. Du har bedt om, at abonnementet starter med det samme. Fortryder du, betaler du derfor et beløb, der svarer til den del af perioden, du har haft adgang, og får resten tilbage.</p>
+<p>Du fortryder ved at skrive til os{{if $s.SellerEmail}} på <a href="mailto:{{$s.SellerEmail}}">{{$s.SellerEmail}}</a>{{end}} inden fristen. Skriv, at du fortryder købet, og hvilken e-mail din konto har. Du kan bruge formularen herunder, men det er ikke et krav. Vi betaler tilbage til det kort, du betalte med, senest 14 dage efter, at vi har fået din besked, og stopper abonnementet.</p>
+<div class="formbox">
+  <p><strong>Fortrydelsesformular</strong> (udfyld og send kun, hvis du vil fortryde)</p>
+  <p>Til: {{if $s.SellerComplete}}{{$s.SellerName}}, {{$s.SellerAddress}}, {{$s.SellerEmail}}{{else}}sælgeren (se punkt 1){{end}}</p>
+  <p>Jeg meddeler herved, at jeg ønsker at gøre fortrydelsesretten gældende i forbindelse med min aftale om køb af følgende tjenesteydelse: NOVER-abonnement (navn på abonnementet).</p>
+  <p>Bestilt den: ……… · Forbrugerens navn: ……… · E-mail på kontoen: ……… · Dato: ………</p>
+</div>
+
+<h2>7. Koder</h2>
+<p>En kode giver adgang til et abonnement i et bestemt antal dage. Den kan bruges én gang, kan ikke byttes til penge og kan have en sidste brugsdato. Har du allerede adgang fra en kode, lægges dagene oven i. Koder kan ikke bruges, mens et betalt abonnement løber.</p>
+
+<h2>8. Brug af tjenesten</h2>
+<p>Du må ikke bruge NOVER til noget, der er ulovligt, eller på en måde, der skader tjenesten eller andre brugere. Gør du det, kan vi lukke kontoen. Vi gør os umage for, at tjenesten virker, men kan ikke love, at den altid er tilgængelig, eller at alle servere altid er online.</p>
+
+<h2>9. Persondata</h2>
+<p>Hvordan vi behandler dine oplysninger, står i {{if .Website}}<a href="{{.Website}}/privatliv">privatlivspolitikken</a>{{else}}privatlivspolitikken{{end}}.</p>
+
+<h2>10. Klager</h2>
+<p>Er du utilfreds, så skriv til os{{if $s.SellerEmail}} på <a href="mailto:{{$s.SellerEmail}}">{{$s.SellerEmail}}</a>{{end}}, så finder vi en løsning. Kan vi ikke blive enige, kan du klage til Nævnenes Hus (<a href="https://naevneneshus.dk">naevneneshus.dk</a>).</p>
+
+<h2>11. Lovvalg</h2>
+<p>Aftalen følger dansk ret.</p>
+</article>
+{{end}}

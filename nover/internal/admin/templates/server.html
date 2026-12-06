@@ -1,0 +1,49 @@
+{{define "content"}}
+{{$s := .Data.S}}{{$csrf := .CSRF}}
+<header class="head"><h1>{{if .Data.New}}Add server{{else}}{{$s.ID}}{{end}}</h1>{{if not .Data.New}}<span class="pill {{status $s}}">{{status $s}}</span>{{end}}</header>
+{{with .Data.Error}}<div class="banner err" role="alert">{{.}}</div>{{end}}
+<section class="card">
+<form method="post" action="{{if .Data.New}}/admin/servers{{else}}/admin/servers/{{$s.ID}}{{end}}" class="form-grid">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <label>ID<input name="id" value="{{$s.ID}}" placeholder="dk-cph-1" pattern="[a-z0-9][a-z0-9\-]{1,30}[a-z0-9]" {{if not .Data.New}}disabled{{end}} required></label>
+  <label>Status<select name="admin_status">
+    <option value="active" {{if eq $s.AdminStatus "active"}}selected{{end}}>active</option>
+    <option value="maintenance" {{if eq $s.AdminStatus "maintenance"}}selected{{end}}>maintenance (shown, not connectable)</option>
+    <option value="disabled" {{if eq $s.AdminStatus "disabled"}}selected{{end}}>disabled (hidden, drops all sessions)</option>
+  </select></label>
+  <label>Country code<input name="country_code" value="{{$s.CountryCode}}" placeholder="DK" maxlength="2" required></label>
+  <label>Country<input name="country" value="{{$s.Country}}" placeholder="Denmark" required></label>
+  <label>City<input name="city" value="{{$s.City}}" placeholder="Copenhagen" required></label>
+  <label>Endpoint (host:port)<input name="endpoint" value="{{$s.Endpoint}}" placeholder="dk-cph-1.example.net:51443" required></label>
+  <label class="wide">Public key (from <span class="mono">nover pubkey</span> on the node)<input name="public_key" value="{{$s.PublicKey}}" class="mono" required></label>
+  <label>Exit IPv4<input name="exit_ipv4" value="{{addr $s.ExitIPv4}}" placeholder="public address traffic leaves from"></label>
+  <label>Exit IPv6<input name="exit_ipv6" value="{{addr $s.ExitIPv6}}"></label>
+  <label>DNS for clients<input name="dns" value="{{join $s.DNS ", "}}" placeholder="10.64.0.1 (empty: API default)"></label>
+  <label>Capacity (Mbit/s, optional)<input name="capacity_mbps" value="{{optnum $s.CapacityMbps}}" inputmode="numeric"></label>
+  <label>Latitude (optional, for the map)<input name="latitude" value="{{with $s.Location}}{{.Latitude}}{{end}}" placeholder="55.68" inputmode="decimal"></label>
+  <label>Longitude (optional, for the map)<input name="longitude" value="{{with $s.Location}}{{.Longitude}}{{end}}" placeholder="12.57" inputmode="decimal"></label>
+  <div class="wide"><button class="btn primary">{{if .Data.New}}Add server{{else}}Save{{end}}</button></div>
+</form>
+</section>
+{{if not .Data.New}}
+<section class="card">
+  <div class="card-head"><h2>Node</h2></div>
+  <dl class="kv">
+    <dt>Last heartbeat</dt><dd>{{ago $s.LastHeartbeat}}</dd>
+    <dt>Version</dt><dd>{{deref $s.NodeVersion}}</dd>
+    <dt>Peers / connected</dt><dd>{{num $s.Peers}} / {{num $s.ConnectedPeers}}</dd>
+    <dt>Load</dt><dd>{{num $s.Load}}</dd>
+    <dt>Uptime</dt><dd>{{uptime $s.UptimeS}}</dd>
+  </dl>
+  <form method="post" action="/admin/servers/{{$s.ID}}/token"><input type="hidden" name="csrf" value="{{$csrf}}"><button class="btn ghost small">Issue new node token</button> <span class="muted small">The old token stops working immediately.</span></form>
+</section>
+<section class="card danger-zone">
+  <div class="card-head"><h2>Delete server</h2></div>
+  <form method="post" action="/admin/servers/{{$s.ID}}/delete" class="row">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <label class="grow">Type <span class="mono">{{$s.ID}}</span> to confirm<input name="confirm" autocomplete="off" required></label>
+    <button class="btn danger">Delete server</button>
+  </form>
+</section>
+{{end}}
+{{end}}

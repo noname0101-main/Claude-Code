@@ -1,0 +1,19 @@
+{{define "content"}}
+<div class="auth">
+  <h1>Opret konto</h1>
+  {{if .Data.Open}}
+  <p class="muted">Kontoen bruger du både her og i NOVER-appen.</p>
+  <form method="post" action="/konto/opret" class="card stack">
+    <input type="hidden" name="videre" value="{{.Data.Next}}">
+    <label>E-mail <input type="email" name="email" value="{{.Data.Email}}" autocomplete="email" required autofocus maxlength="254"></label>
+    <label>Adgangskode <input type="password" name="password" autocomplete="new-password" required minlength="10" maxlength="128" aria-describedby="pw-hint"></label>
+    <p class="muted small" id="pw-hint">Mindst 10 tegn. Brug gerne en adgangskodemanager.</p>
+    <button class="btn primary">Opret konto</button>
+    <p class="muted small">Vi gemmer din e-mail og et hash af din adgangskode, aldrig selve adgangskoden.{{if .Website}} Læs mere i <a href="{{.Website}}/privatliv">privatlivspolitikken</a>.{{end}}</p>
+  </form>
+  {{else}}
+  <div class="card"><p>Der kan ikke oprettes konti her lige nu.{{if .Seller.SellerEmail}} Skriv til <a href="mailto:{{.Seller.SellerEmail}}">{{.Seller.SellerEmail}}</a>, hvis du vil have adgang.{{end}}</p></div>
+  {{end}}
+  <p class="muted small center">Har du allerede en konto? <a href="/konto/log-ind">Log ind</a></p>
+</div>
+{{end}}

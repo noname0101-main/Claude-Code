@@ -1,0 +1,13 @@
+{{define "content"}}
+<div class="auth">
+  <h1>Log ind</h1>
+  <p class="muted">Brug den samme konto som i NOVER-appen.</p>
+  <form method="post" action="/konto/log-ind" class="card stack">
+    <input type="hidden" name="videre" value="{{.Data.Next}}">
+    <label>E-mail <input type="email" name="email" value="{{.Data.Email}}" autocomplete="email" required autofocus maxlength="254"></label>
+    <label>Adgangskode <input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+    <button class="btn primary">Log ind</button>
+  </form>
+  <p class="muted small center"><a href="/konto/glemt">Glemt adgangskode?</a>{{if .Data.Registration}} · Ny her? <a href="/konto/opret?videre={{.Data.Next}}">Opret en konto</a>{{end}}</p>
+</div>
+{{end}}

@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Nover.App.Views.DashboardView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Nover.App.Helpers"
+    xmlns:l="using:Nover.App.Helpers"
+    xmlns:vm="using:Nover.Core.ViewModels">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+        <h:CenteredColumn ColumnMaxWidth="880">
+            <StackPanel
+                Padding="40,24,40,40"
+                Spacing="28">
+
+                <!-- Status: only what noverd reports ("Protected" only when it says protected=true). -->
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource NoverOverlineTextStyle}" Text="{l:Loc Key=Dashboard_StatusCaption}" />
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <Ellipse
+                            Width="14"
+                            Height="14"
+                            VerticalAlignment="Center"
+                            Fill="{x:Bind h:Ui.Brush(ViewModel.StatusColor), Mode=OneWay}" />
+                        <TextBlock
+                            Foreground="{x:Bind h:Ui.Brush(ViewModel.StatusColor), Mode=OneWay}"
+                            Style="{StaticResource NoverDisplayTextStyle}"
+                            Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" />
+                        <ProgressRing
+                            Width="22"
+                            Height="22"
+                            VerticalAlignment="Center"
+                            Foreground="{StaticResource NoverTextPrimaryBrush}"
+                            IsActive="{x:Bind ViewModel.IsTransitioning, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.IsTransitioning, Mode=OneWay}" />
+                    </StackPanel>
+                    <TextBlock
+                        MaxWidth="600"
+                        HorizontalAlignment="Left"
+                        Foreground="{x:Bind h:Ui.Brush(ViewModel.StatusDetailColor), Mode=OneWay}"
+                        Style="{StaticResource NoverBodyTextStyle}"
+                        Text="{x:Bind ViewModel.StatusDetail, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.HasStatusDetail, Mode=OneWay}" />
+                </StackPanel>
+
+                <!-- Server and connection time -->
+                <StackPanel Orientation="Horizontal" Spacing="40">
+                    <StackPanel Spacing="6">
+                        <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{x:Bind ViewModel.ServerCaption, Mode=OneWay}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border Style="{StaticResource NoverCountryBadgeStyle}">
+                                <TextBlock Style="{StaticResource NoverCountryBadgeTextStyle}" Text="{x:Bind ViewModel.ServerBadge, Mode=OneWay}" />
+                            </Border>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoverSubtitleTextStyle}"
+                                Text="{x:Bind ViewModel.ServerTitle, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.ShowDuration, Mode=OneWay}">
+                        <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_ConnectionTime}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="18"
+                            LineHeight="26"
+                            Style="{StaticResource NoverMonoTextStyle}"
+                            Text="{x:Bind ViewModel.DurationText, Mode=OneWay}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- The main action: Connect / Cancel / Disconnect -->
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <Button
+                            MinWidth="220"
+                            Command="{x:Bind ViewModel.PrimaryCommand}"
+                            Content="{x:Bind ViewModel.PrimaryButtonText, Mode=OneWay}"
+                            Style="{StaticResource NoverPrimaryButtonStyle}"
+                            Visibility="{x:Bind ViewModel.IsPrimaryConnect, Mode=OneWay}" />
+                        <Button
+                            MinWidth="220"
+                            Command="{x:Bind ViewModel.PrimaryCommand}"
+                            Content="{x:Bind ViewModel.PrimaryButtonText, Mode=OneWay}"
+                            Style="{StaticResource NoverLargeSecondaryButtonStyle}"
+                            Visibility="{x:Bind h:Ui.Collapsed(ViewModel.IsPrimaryConnect), Mode=OneWay}" />
+                        <HyperlinkButton
+                            VerticalAlignment="Center"
+                            Command="{x:Bind ViewModel.DisconnectCommand}"
+                            Content="{l:Loc Key=Dashboard_DisconnectLink}"
+                            Style="{StaticResource NoverLinkButtonStyle}"
+                            Visibility="{x:Bind ViewModel.ShowDisconnectLink, Mode=OneWay}" />
+                    </StackPanel>
+                    <TextBlock
+                        MaxWidth="600"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource NoverErrorTextStyle}"
+                        Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+                </StackPanel>
+
+                <!-- Server map: only servers whose location an administrator entered.
+                     The speed is the traffic through the tunnel now (noverd's byte counters), shown only while protected. -->
+                <Border Style="{StaticResource NoverCardStyle}" Visibility="{x:Bind ViewModel.HasServers, Mode=OneWay}">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="28">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource NoverOverlineTextStyle}" Text="{l:Loc Key=Map_Title}" />
+                                <TextBlock
+                                    Style="{StaticResource NoverCaptionTextStyle}"
+                                    Text="{l:Loc Key=Map_Hint}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="1"
+                                Spacing="2"
+                                Visibility="{x:Bind ViewModel.ShowSpeed, Mode=OneWay}">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Speed_Down}" />
+                                <TextBlock
+                                    FontSize="18"
+                                    LineHeight="26"
+                                    Style="{StaticResource NoverMonoTextStyle}"
+                                    Text="{x:Bind ViewModel.SpeedDownText, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="2"
+                                Spacing="2"
+                                Visibility="{x:Bind ViewModel.ShowSpeed, Mode=OneWay}">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Speed_Up}" />
+                                <TextBlock
+                                    FontSize="18"
+                                    LineHeight="26"
+                                    Style="{StaticResource NoverMonoTextStyle}"
+                                    Text="{x:Bind ViewModel.SpeedUpText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <h:WorldMap ConnectCommand="{x:Bind ViewModel.Map.ConnectCommand}" Markers="{x:Bind ViewModel.Map.Markers, Mode=OneWay}" />
+                        <TextBlock
+                            Foreground="{StaticResource NoverTextTertiaryBrush}"
+                            Style="{StaticResource NoverCaptionTextStyle}"
+                            Text="{l:Loc Key=Speed_Hint}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind ViewModel.ShowSpeed, Mode=OneWay}" />
+                        <TextBlock
+                            Foreground="{StaticResource NoverTextTertiaryBrush}"
+                            Style="{StaticResource NoverCaptionTextStyle}"
+                            Text="{x:Bind ViewModel.Map.NoteText, Mode=OneWay}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind ViewModel.Map.HasNote, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Servers: recommended and the current/selected location -->
+                <Grid ColumnSpacing="16" Visibility="{x:Bind ViewModel.HasServers, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource NoverCardStyle}">
+                        <Grid RowSpacing="14">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource NoverOverlineTextStyle}" Text="{l:Loc Key=Dashboard_RecommendedTitle}" />
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
+                                <Border Style="{StaticResource NoverCountryBadgeStyle}">
+                                    <TextBlock Style="{StaticResource NoverCountryBadgeTextStyle}" Text="{x:Bind ViewModel.RecommendedBadge, Mode=OneWay}" />
+                                </Border>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource NoverSubtitleTextStyle}"
+                                    Text="{x:Bind ViewModel.RecommendedTitle, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="32">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Latency}" />
+                                    <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.RecommendedLatency, Mode=OneWay}" />
+                                </StackPanel>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Load}" />
+                                    <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.RecommendedLoad, Mode=OneWay}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock
+                                Grid.Row="3"
+                                Foreground="{StaticResource NoverTextTertiaryBrush}"
+                                Style="{StaticResource NoverCaptionTextStyle}"
+                                Text="{l:Loc Key=Dashboard_RecommendedHint}" />
+                            <Button
+                                Grid.Row="4"
+                                Command="{x:Bind ViewModel.ConnectRecommendedCommand}"
+                                Content="{l:Loc Key=Dashboard_ConnectHere}"
+                                Style="{StaticResource NoverSecondaryButtonStyle}"
+                                Visibility="{x:Bind h:Ui.Collapsed(ViewModel.IsRecommendedActive), Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Row="4"
+                                VerticalAlignment="Center"
+                                Foreground="{x:Bind h:Ui.Brush(ViewModel.RecommendedMarkerColor), Mode=OneWay}"
+                                Style="{StaticResource NoverBodyTextStyle}"
+                                Text="{x:Bind ViewModel.RecommendedMarkerText, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsRecommendedActive, Mode=OneWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource NoverCardStyle}">
+                        <Grid RowSpacing="14">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource NoverOverlineTextStyle}" Text="{x:Bind ViewModel.LocationCaption, Mode=OneWay}" />
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
+                                <Border Style="{StaticResource NoverCountryBadgeStyle}">
+                                    <TextBlock Style="{StaticResource NoverCountryBadgeTextStyle}" Text="{x:Bind ViewModel.LocationBadge, Mode=OneWay}" />
+                                </Border>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource NoverSubtitleTextStyle}"
+                                    Text="{x:Bind ViewModel.LocationTitle, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="32">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Latency}" />
+                                    <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.LocationLatency, Mode=OneWay}" />
+                                </StackPanel>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Load}" />
+                                    <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.LocationLoad, Mode=OneWay}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <ComboBox
+                                Grid.Row="3"
+                                HorizontalAlignment="Stretch"
+                                Header="{l:Loc Key=Dashboard_Country}"
+                                ItemsSource="{x:Bind ViewModel.CountryOptions}"
+                                SelectedItem="{x:Bind ViewModel.SelectedCountry, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CountryOption">
+                                        <TextBlock Text="{x:Bind Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <HyperlinkButton
+                                Grid.Row="4"
+                                Command="{x:Bind Shell.ShowServersCommand}"
+                                Content="{l:Loc Key=Dashboard_AllServers}"
+                                Style="{StaticResource NoverLinkButtonStyle}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource NoverCardStyle}" Visibility="{x:Bind h:Ui.Collapsed(ViewModel.HasServers), Mode=OneWay}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Style="{StaticResource NoverSubtitleTextStyle}" Text="{x:Bind ViewModel.NoServersText, Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource NoverSecondaryTextStyle}" Text="{l:Loc Key=Dashboard_NoServersHint}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Connection details (all from noverd; "—" when unknown) -->
+                <Border Style="{StaticResource NoverCardStyle}">
+                    <StackPanel Spacing="18">
+                        <TextBlock Style="{StaticResource NoverSubtitleTextStyle}" Text="{l:Loc Key=Dashboard_Details}" />
+                        <Grid ColumnSpacing="24" RowSpacing="18">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Protection}" />
+                                <TextBlock
+                                    Foreground="{x:Bind h:Ui.Brush(ViewModel.ProtectionColor), Mode=OneWay}"
+                                    Style="{StaticResource NoverBodyTextStyle}"
+                                    Text="{x:Bind ViewModel.ProtectionText, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_KillSwitch}" />
+                                <TextBlock Style="{StaticResource NoverBodyTextStyle}" Text="{x:Bind ViewModel.KillSwitchText, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_ExitIp}" />
+                                <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.ExitIpText, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_TunnelIp}" />
+                                <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.TunnelIpText, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Received}" />
+                                <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.ReceivedText, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Sent}" />
+                                <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.SentText, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="3" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_LastHandshake}" />
+                                <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.LastHandshakeText, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Endpoint}" />
+                                <TextBlock Style="{StaticResource NoverMonoTextStyle}" Text="{x:Bind ViewModel.EndpointText, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Spacing="2">
+                                <TextBlock Style="{StaticResource NoverCaptionTextStyle}" Text="{l:Loc Key=Dashboard_Split}" />
+                                <TextBlock
+                                    Style="{StaticResource NoverBodyTextStyle}"
+                                    Text="{x:Bind ViewModel.SplitText, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </h:CenteredColumn>
+    </ScrollViewer>
+</UserControl>

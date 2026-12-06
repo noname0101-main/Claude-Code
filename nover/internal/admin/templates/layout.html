@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{.Title}} · NOVER Admin</title>
+<link rel="stylesheet" href="/admin/static/admin.css">
+<link rel="icon" href="/admin/static/mark.svg">
+</head>
+<body>
+{{if .User}}
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="/admin/"><img src="/admin/static/logo.svg" alt="NOVER" width="104" height="21"></a>
+    <p class="overline">Administration</p>
+    <nav>
+      <a href="/admin/" {{if eq .Nav "overview"}}aria-current="page"{{end}}>Overview</a>
+      <a href="/admin/users" {{if or (eq .Nav "users") (eq .Nav "user")}}aria-current="page"{{end}}>Users</a>
+      <a href="/admin/servers" {{if or (eq .Nav "servers") (eq .Nav "server") (eq .Nav "token")}}aria-current="page"{{end}}>Servers</a>
+      <a href="/admin/devices" {{if eq .Nav "devices"}}aria-current="page"{{end}}>Devices</a>
+      <a href="/admin/subscriptions" {{if eq .Nav "subscriptions"}}aria-current="page"{{end}}>Subscriptions</a>
+      <a href="/admin/payments" {{if eq .Nav "payments"}}aria-current="page"{{end}}>Payments</a>
+      <a href="/admin/plans" {{if or (eq .Nav "plans") (eq .Nav "plan")}}aria-current="page"{{end}}>Plans &amp; prices</a>
+      <a href="/admin/codes" {{if or (eq .Nav "codes") (eq .Nav "codebatch") (eq .Nav "codesnew")}}aria-current="page"{{end}}>Codes</a>
+      <a href="/admin/settings" {{if eq .Nav "settings"}}aria-current="page"{{end}}>Settings</a>
+      <a href="/admin/audit" {{if eq .Nav "audit"}}aria-current="page"{{end}}>Audit log</a>
+    </nav>
+    <div class="side-foot">
+      <p class="muted small">{{.User.Email}}</p>
+      <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn ghost small">Sign out</button></form>
+      <p class="muted small">{{.Env}} · {{.Version}}</p>
+    </div>
+  </aside>
+  <main class="main">
+    {{if ne .Env "production"}}<div class="banner warn">Development environment. Data here is not production data.</div>{{end}}
+    {{if .Flash}}<div class="banner ok" role="status">{{.Flash}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+</div>
+{{else}}
+<main class="center">{{template "content" .}}</main>
+{{end}}
+</body>
+</html>
