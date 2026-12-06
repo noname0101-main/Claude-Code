@@ -75,8 +75,9 @@ func OpenSession(c SessionConfig) (Session, error) {
 		return nil, fmt.Errorf("create the tunnel interface: %w", err)
 	}
 	var tun core.TUN = s.tdev
+	exempt := "" // the program the kill switch lets through
 	if len(c.SplitApps) > 0 {
-		if s.split, s.permit, err = openSplit(c, s.tdev); err != nil {
+		if s.split, exempt, err = openSplit(c, s.tdev); err != nil {
 			return nil, fmt.Errorf("split tunnelling: %w", err)
 		}
 		tun = s.split
@@ -91,7 +92,7 @@ func OpenSession(c SessionConfig) (Session, error) {
 	s.nc, err = netcfg.NewClient(netcfg.ClientSetup{
 		Interface: s.tdev.Name(), Addresses: c.Addresses, MTU: c.MTU, Routes: c.Routes, DNS: c.DNS,
 		Endpoint: c.Endpoint, FwMark: config.DefaultMark, Table: config.DefaultTable,
-		KillSwitch: c.KillSwitch, AllowLAN: c.AllowLAN, Log: c.Log,
+		KillSwitch: c.KillSwitch, KillSwitchExempt: exempt, AllowLAN: c.AllowLAN, Log: c.Log,
 	})
 	if err != nil {
 		return nil, err
@@ -128,10 +129,8 @@ type osSession struct {
 	nc   netcfg.Client
 	ncUp bool
 	dev  *core.Device
-	// With split tunnelling: the device between tdev and the engine, and
-	// the firewall exception for its connections.
-	split  core.TUN
-	permit io.Closer
+	// With split tunnelling: the device between tdev and the engine.
+	split core.TUN
 }
 
 func (s *osSession) Snapshot() SessionStats {
@@ -162,14 +161,6 @@ func (s *osSession) SplitApps() int {
 
 func (s *osSession) Close() error {
 	var first error
-	if s.permit != nil {
-		// First, so nothing of noverd's passes the firewall once the
-		// session ends.
-		if err := s.permit.Close(); err != nil {
-			s.log.Warn("split tunnel: firewall exception", "err", err)
-		}
-		s.permit = nil
-	}
 	if s.ncUp {
 		if err := s.nc.Down(); err != nil {
 			first = err

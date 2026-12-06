@@ -15,7 +15,10 @@
 // Decisions are made once per connection: a TCP connection by its SYN, a
 // UDP socket by its first datagram. Traffic that cannot be attributed to a
 // chosen program (unknown owner, a failed lookup, IP fragments, ICMP)
-// always goes through the tunnel.
+// always goes through the tunnel. So does DNS (port 53), whoever sends it:
+// names a chosen program looks up stay private, and the DNS leak
+// protection, which blocks port 53 outside the tunnel, never has to make
+// an exception.
 package splittun
 
 import (
@@ -83,6 +86,9 @@ const (
 	maxUDP        = 4096
 	maxTCPInFlite = 512
 )
+
+// dnsPort's traffic always uses the tunnel.
+const dnsPort = 53
 
 type flowKey struct {
 	proto    Proto
@@ -229,7 +235,7 @@ func (d *Device) Close() error {
 // memory is reused by the caller, so whatever is kept is copied.
 func (d *Device) divert(b []byte) bool {
 	p, ok := parse(b)
-	if !ok {
+	if !ok || p.dst.Port() == dnsPort {
 		return false
 	}
 	now := d.now()

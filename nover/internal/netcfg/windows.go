@@ -17,6 +17,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/noname0101-main/Claude-Code/nover/internal/wfp"
 )
 
 // Windows: addresses, MTU, routes and DNS via netsh on the Wintun adapter
@@ -268,7 +270,13 @@ func (c *windowsClient) SetEndpoint(ep netip.AddrPort) error {
 		c.epRoute = nil
 	}
 	if changed && c.ksOn {
-		if err := powershell(c.log, fmt.Sprintf("Set-NetFirewallRule -Name '%s' -RemoteAddress %s", fwKSName, psArray(c.ksRemote()))); err != nil {
+		var err error
+		if c.cfg.KillSwitchExempt != "" {
+			err = wfp.Set(c.wfpKillSwitch())
+		} else {
+			err = powershell(c.log, fmt.Sprintf("Set-NetFirewallRule -Name '%s' -RemoteAddress %s", fwKSName, psArray(c.ksRemote())))
+		}
+		if err != nil {
 			return err
 		}
 	}
@@ -309,7 +317,9 @@ func (c *windowsClient) Refresh() (bool, error) {
 
 // nonTunnelLocal lists local (source) addresses that are not the tunnel's
 // own, loopback, link-local or unspecified.
-func (c *windowsClient) nonTunnelLocal() []string {
+func (c *windowsClient) nonTunnelLocal() []string { return rangeList(c.nonTunnelLocalRanges()) }
+
+func (c *windowsClient) nonTunnelLocalRanges() []addrRange {
 	excl := []netip.Prefix{
 		netip.MustParsePrefix("0.0.0.0/32"), netip.MustParsePrefix("127.0.0.0/8"),
 		netip.MustParsePrefix("169.254.0.0/16"),
@@ -318,13 +328,15 @@ func (c *windowsClient) nonTunnelLocal() []string {
 	for _, a := range c.cfg.Addresses {
 		excl = append(excl, hostPrefix(a.Addr()))
 	}
-	return append(rangeList(complement(excl, false)), rangeList(complement(excl, true))...)
+	return append(complement(excl, false), complement(excl, true)...)
 }
 
 // ksRemote lists the destinations the kill switch blocks: everything except
 // the server endpoint, limited broadcast (DHCP), loopback, link-local
 // multicast and, with allow_lan, local networks.
-func (c *windowsClient) ksRemote() []string {
+func (c *windowsClient) ksRemote() []string { return rangeList(c.ksRemoteRanges()) }
+
+func (c *windowsClient) ksRemoteRanges() []addrRange {
 	excl := []netip.Prefix{
 		hostPrefix(c.cfg.Endpoint.Addr()),
 		netip.MustParsePrefix("255.255.255.255/32"), netip.MustParsePrefix("127.0.0.0/8"),
@@ -335,7 +347,21 @@ func (c *windowsClient) ksRemote() []string {
 			excl = append(excl, netip.MustParsePrefix(s))
 		}
 	}
-	return append(rangeList(complement(excl, false)), rangeList(complement(excl, true))...)
+	return append(complement(excl, false), complement(excl, true)...)
+}
+
+// wfpKillSwitch is the kill switch rule as WFP filters, for split
+// tunnelling.
+func (c *windowsClient) wfpKillSwitch() wfp.KillSwitch {
+	conv := func(rs []addrRange) []wfp.Range {
+		out := make([]wfp.Range, len(rs))
+		for i, r := range rs {
+			out[i] = wfp.Range{From: r.from, To: r.to}
+		}
+		return out
+	}
+	return wfp.KillSwitch{Program: c.cfg.KillSwitchExempt,
+		Local: conv(c.nonTunnelLocalRanges()), Remote: conv(c.ksRemoteRanges())}
 }
 
 func (c *windowsClient) killSwitchOn() error {
@@ -359,9 +385,16 @@ func (c *windowsClient) killSwitchOn() error {
 			return err
 		}
 	}
-	stmts := []string{
-		fmt.Sprintf("New-NetFirewallRule -Name '%s' -DisplayName 'NOVER kill switch' -Group '%s' -Direction Outbound -Action Block -Protocol Any -LocalAddress %s -RemoteAddress %s -Profile Any | Out-Null",
-			fwKSName, fwGroup, psArray(c.nonTunnelLocal()), psArray(c.ksRemote())),
+	var stmts []string
+	backend := "windows-firewall"
+	if c.cfg.KillSwitchExempt != "" {
+		backend = "wfp"
+		if err := wfp.Set(c.wfpKillSwitch()); err != nil {
+			return err
+		}
+	} else {
+		stmts = append(stmts, fmt.Sprintf("New-NetFirewallRule -Name '%s' -DisplayName 'NOVER kill switch' -Group '%s' -Direction Outbound -Action Block -Protocol Any -LocalAddress %s -RemoteAddress %s -Profile Any | Out-Null",
+			fwKSName, fwGroup, psArray(c.nonTunnelLocal()), psArray(c.ksRemote())))
 	}
 	if c.cfg.AllowLAN {
 		// LAN is allowed, but DNS to LAN resolvers would leak queries.
@@ -373,18 +406,25 @@ func (c *windowsClient) killSwitchOn() error {
 	if len(disabled) > 0 {
 		stmts = append(stmts, "Set-NetFirewallProfile -Profile "+strings.Join(disabled, ",")+" -Enabled True")
 	}
-	if err := powershell(c.log, stmts...); err != nil {
-		_ = removeFirewall(c.log)
-		return err
+	if len(stmts) > 0 {
+		if err := powershell(c.log, stmts...); err != nil {
+			_ = removeFirewall(c.log)
+			return err
+		}
 	}
 	c.ksOn = true
 	c.ks.push("kill switch", func() error { c.ksOn = false; return removeFirewall(c.log) })
-	c.log.Info("kill switch engaged", "backend", "windows-firewall")
+	c.log.Info("kill switch engaged", "backend", backend)
 	return nil
 }
 
-// removeFirewall deletes all NOVER rules and restores firewall profiles.
+// removeFirewall deletes all NOVER rules and WFP filters and restores
+// firewall profiles.
 func removeFirewall(log *slog.Logger) error {
+	wfpErr := wfp.Remove()
+	if wfpErr != nil {
+		log.Warn("remove the WFP kill switch", "err", wfpErr)
+	}
 	stmts := []string{fmt.Sprintf("Remove-NetFirewallRule -Group '%s' -ErrorAction SilentlyContinue", fwGroup)}
 	data, err := os.ReadFile(profileBackupFile())
 	if err == nil {
@@ -404,7 +444,7 @@ func removeFirewall(log *slog.Logger) error {
 	if err := os.Remove(profileBackupFile()); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	return nil
+	return wfpErr
 }
 
 func (c *windowsClient) Down() error {
@@ -419,8 +459,8 @@ func (c *windowsClient) Down() error {
 	return err
 }
 
-// CleanupClient removes leftover NOVER firewall rules (kill switch, DNS
-// leak protection) after a crash.
+// CleanupClient removes leftover NOVER firewall rules and WFP filters
+// (kill switch, DNS leak protection) after a crash.
 func CleanupClient(table int, log *slog.Logger) error {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)

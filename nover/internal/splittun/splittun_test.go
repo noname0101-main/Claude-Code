@@ -401,6 +401,34 @@ func TestOtherProgramsUseTheTunnel(t *testing.T) {
 	}
 }
 
+func TestDNSUsesTheTunnel(t *testing.T) {
+	h := newHarness(t)
+	// A chosen program's own DNS queries, over UDP and TCP.
+	local := netip.AddrPortFrom(tunIP4, 40020)
+	h.owner.set(local.Port(), `C:\Games\game.exe`)
+	c, err := gonet.DialUDP(h.app, &tcpip.FullAddress{NIC: 1, Addr: tcpip.AddrFromSlice(tunIP4.AsSlice()), Port: local.Port()}, nil, ipv4.ProtocolNumber)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	dns := netip.MustParseAddrPort("198.51.100.30:53")
+	c.WriteTo([]byte("q"), net.UDPAddrFromAddrPort(dns))
+	if !h.tunnelSaw(dns, 3*time.Second) {
+		t.Fatal("a chosen program's DNS over UDP did not use the tunnel")
+	}
+	local2 := netip.AddrPortFrom(tunIP4, 40021)
+	h.owner.set(local2.Port(), `C:\Games\game.exe`)
+	go h.dialTCP(local2, dns, 2*time.Second)
+	if !h.tunnelSaw(dns, 3*time.Second) {
+		t.Fatal("a chosen program's DNS over TCP did not use the tunnel")
+	}
+	h.dialer.mu.Lock()
+	defer h.dialer.mu.Unlock()
+	if len(h.dialer.dials) != 0 || h.dialer.listens != 0 {
+		t.Fatal("DNS went outside the tunnel:", h.dialer.dials, h.dialer.listens)
+	}
+}
+
 func TestRefusedConnectionIsReset(t *testing.T) {
 	h := newHarness(t)
 	local, remote := netip.AddrPortFrom(tunIP4, 40004), netip.MustParseAddrPort("198.51.100.13:9")

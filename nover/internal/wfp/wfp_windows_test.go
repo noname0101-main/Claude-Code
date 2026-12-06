@@ -4,10 +4,11 @@ package wfp_test
 
 import (
 	"context"
+	"net"
 	"net/netip"
 	"os"
 	"os/exec"
-	"strings"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -18,83 +19,107 @@ import (
 	"github.com/noname0101-main/Claude-Code/nover/internal/wfp"
 )
 
-func powershell(t *testing.T, script string) string {
-	t.Helper()
-	out, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput()
-	if err != nil {
-		t.Fatalf("powershell %q: %v\n%s", script, err, out)
+func dialWith(d func(context.Context, netip.AddrPort) (net.Conn, error), dst netip.AddrPort) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, err := d(ctx, dst)
+	if err == nil {
+		c.Close()
 	}
-	return strings.TrimSpace(string(out))
+	return err
 }
 
-// TestPermitProgramOverridesFirewallBlock is the split tunnel's situation
-// with the kill switch on: a Windows Defender Firewall rule blocks a
-// destination, and a socket bound to the physical interface (as for a
-// program that bypasses the tunnel) must still reach it while the permit
-// is open, and only then.
-func TestPermitProgramOverridesFirewallBlock(t *testing.T) {
+// TestKillSwitchExemptsProgram is the split tunnel's situation with the
+// kill switch on: connections from the computer's own address are blocked
+// for every program except noverd (here the test binary), including its
+// sockets bound to the physical interface, and only while the filters are
+// installed. Only the test destination is blocked, so the runner keeps
+// its connection.
+func TestKillSwitchExemptsProgram(t *testing.T) {
 	if !windows.GetCurrentProcessToken().IsElevated() {
 		t.Skip("needs administrator rights")
 	}
-	d := splittun.NewDialer(func(v6 bool) (uint32, error) { return netcfg.PhysicalInterface(v6, 0) })
-	dial := func(dst netip.AddrPort) error {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		c, err := d.DialTCP(ctx, dst)
-		if err == nil {
-			c.Close()
-		}
-		return err
+	sys, err := windows.GetSystemDirectory()
+	if err != nil {
+		t.Fatal(err)
 	}
+	curl := filepath.Join(sys, "curl.exe")
+	if _, err := os.Stat(curl); err != nil {
+		t.Skip("no curl.exe:", err)
+	}
+	// Another program's connection, made by curl.
+	other := func(dst netip.AddrPort) error {
+		return exec.Command(curl, "-sk", "-o", "NUL", "--connect-timeout", "5", "https://"+dst.String()+"/").Run()
+	}
+	var plain net.Dialer
+	own := func(ctx context.Context, dst netip.AddrPort) (net.Conn, error) {
+		return plain.DialContext(ctx, "tcp4", dst.String())
+	}
+	bound := splittun.NewDialer(func(v6 bool) (uint32, error) { return netcfg.PhysicalInterface(v6, 0) }).DialTCP
+
 	var target netip.AddrPort
 	for _, s := range []string{"1.1.1.1:443", "8.8.8.8:443", "9.9.9.9:443"} {
-		if dial(netip.MustParseAddrPort(s)) == nil {
-			target = netip.MustParseAddrPort(s)
+		ap := netip.MustParseAddrPort(s)
+		if dialWith(own, ap) == nil && other(ap) == nil {
+			target = ap
 			break
 		}
 	}
 	if !target.IsValid() {
 		t.Skip("no internet connection")
 	}
-
-	// Firewall rules only apply on profiles where the firewall is on.
-	disabled := powershell(t, "(Get-NetFirewallProfile | Where-Object { -not $_.Enabled } | ForEach-Object { $_.Name }) -join ','")
-	if disabled != "" {
-		powershell(t, "Set-NetFirewallProfile -Profile "+disabled+" -Enabled True")
-		t.Cleanup(func() { powershell(t, "Set-NetFirewallProfile -Profile "+disabled+" -Enabled False") })
+	t.Cleanup(func() {
+		if err := wfp.Remove(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := wfp.Remove(); err != nil {
+		t.Fatal("remove with nothing installed:", err)
 	}
-	powershell(t, "New-NetFirewallRule -Name 'NOVER-TEST-WFP' -DisplayName 'NOVER test (wfp)' -Direction Outbound -Action Block -Protocol Any -RemoteAddress "+
-		target.Addr().String()+" -Profile Any | Out-Null")
-	t.Cleanup(func() { powershell(t, "Remove-NetFirewallRule -Name 'NOVER-TEST-WFP' -ErrorAction SilentlyContinue") })
 
-	if dial(target) == nil {
-		t.Fatal("the firewall rule did not block the connection")
-	}
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := wfp.PermitProgram(exe, "NOVER test permit")
-	if err != nil {
+	r := func(from, to string) wfp.Range {
+		return wfp.Range{From: netip.MustParseAddr(from), To: netip.MustParseAddr(to)}
+	}
+	ks := wfp.KillSwitch{
+		Program: exe,
+		// Every local address but loopback.
+		Local: []wfp.Range{r("0.0.0.0", "126.255.255.255"), r("128.0.0.0", "255.255.255.255"),
+			r("::", "::"), r("::2", "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff")},
+		// The IPv6 range is a documentation address: the IPv6 filter is
+		// installed but blocks nothing real.
+		Remote: []wfp.Range{{From: target.Addr(), To: target.Addr()}, r("2001:db8::1", "2001:db8::1")},
+	}
+	for round := range 2 { // the second Set replaces the first
+		if err := wfp.Set(ks); err != nil {
+			t.Fatal(err)
+		}
+		if other(target) == nil {
+			t.Fatalf("round %d: another program got through the kill switch", round)
+		}
+		if err := dialWith(own, target); err != nil {
+			t.Fatalf("round %d: the exempt program was blocked: %v", round, err)
+		}
+		if err := dialWith(bound, target); err != nil {
+			t.Fatalf("round %d: the exempt program's socket on the physical interface was blocked: %v", round, err)
+		}
+	}
+	if err := wfp.Remove(); err != nil {
 		t.Fatal(err)
 	}
-	if err := dial(target); err != nil {
-		p.Close()
-		t.Fatal("blocked despite the permit:", err)
+	if err := other(target); err != nil {
+		t.Fatal("still blocked after Remove:", err)
 	}
-	if err := p.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if dial(target) == nil {
-		t.Fatal("the permit outlived Close")
+	if err := wfp.Remove(); err != nil {
+		t.Fatal("second remove:", err)
 	}
 }
 
-func TestPermitProgramRejectsMissingProgram(t *testing.T) {
-	if !windows.GetCurrentProcessToken().IsElevated() {
-		t.Skip("needs administrator rights")
-	}
-	if _, err := wfp.PermitProgram("", "x"); err == nil {
-		t.Fatal("no error for an empty path")
+func TestSetRejectsMissingProgram(t *testing.T) {
+	if err := wfp.Set(wfp.KillSwitch{}); err == nil {
+		t.Fatal("no error without a program")
 	}
 }

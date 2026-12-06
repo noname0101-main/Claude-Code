@@ -4,7 +4,6 @@ package daemon
 
 import (
 	"errors"
-	"io"
 
 	"github.com/noname0101-main/Claude-Code/nover/internal/core"
 	"github.com/noname0101-main/Claude-Code/nover/internal/tunnel"
@@ -20,8 +19,8 @@ func validSplitApps(in []string) ([]string, *Error) {
 	return nil, nil
 }
 
-func openSplit(SessionConfig, *tunnel.Device) (core.TUN, io.Closer, error) {
-	return nil, nil, errors.New("split tunnelling is only available on Windows")
+func openSplit(SessionConfig, *tunnel.Device) (core.TUN, string, error) {
+	return nil, "", errors.New("split tunnelling is only available on Windows")
 }
 
 func splitProtected() []string { return nil }

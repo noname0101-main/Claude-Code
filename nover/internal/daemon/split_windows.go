@@ -5,7 +5,6 @@ package daemon
 import (
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -17,7 +16,6 @@ import (
 	"github.com/noname0101-main/Claude-Code/nover/internal/netcfg"
 	"github.com/noname0101-main/Claude-Code/nover/internal/splittun"
 	"github.com/noname0101-main/Claude-Code/nover/internal/tunnel"
-	"github.com/noname0101-main/Claude-Code/nover/internal/wfp"
 )
 
 // Split tunnelling: programs the user chooses bypass the tunnel (see
@@ -68,21 +66,18 @@ func validSplitApps(in []string) ([]string, *Error) {
 }
 
 // openSplit puts the split tunnel between the tunnel device and the
-// engine, and lets noverd's connections for the chosen programs through
-// the kill switch while the session lasts.
-func openSplit(c SessionConfig, tdev *tunnel.Device) (core.TUN, io.Closer, error) {
+// engine. It returns the program the kill switch must let through:
+// noverd.exe, which opens the chosen programs' connections outside the
+// tunnel.
+func openSplit(c SessionConfig, tdev *tunnel.Device) (core.TUN, string, error) {
 	ifi, err := net.InterfaceByName(tdev.Name())
 	if err != nil {
-		return nil, nil, fmt.Errorf("tunnel interface: %w", err)
+		return nil, "", fmt.Errorf("tunnel interface: %w", err)
 	}
 	tunnelIndex := uint32(ifi.Index)
 	exe, err := os.Executable()
 	if err != nil {
-		return nil, nil, err
-	}
-	permit, err := wfp.PermitProgram(exe, "NOVER split tunnelling")
-	if err != nil {
-		return nil, nil, fmt.Errorf("firewall exception: %w", err)
+		return nil, "", err
 	}
 	dev, err := splittun.New(splittun.Options{
 		TUN: tdev, MTU: c.MTU, Rules: splittun.NewRules(c.SplitApps), Owner: splittun.NewOwner(),
@@ -90,9 +85,8 @@ func openSplit(c SessionConfig, tdev *tunnel.Device) (core.TUN, io.Closer, error
 		Log:    c.Log,
 	})
 	if err != nil {
-		permit.Close()
-		return nil, nil, err
+		return nil, "", err
 	}
 	c.Log.Info("split tunnel on", "rules", len(c.SplitApps))
-	return dev, permit, nil
+	return dev, exe, nil
 }

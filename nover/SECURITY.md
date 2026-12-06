@@ -100,9 +100,10 @@ apps, `noverd`, admin dashboard) follows below.
   the firewall service runs: NOVER enables any disabled firewall profile
   while connected and restores it afterwards. NOVER cannot enforce it
   against an administrator who changes firewall settings, or against software
-  that installs its own WFP filters. With split tunnelling on, NOVER adds
-  such a filter itself for the programs the user chose (see "Client service
-  and apps").
+  that installs its own WFP filters. With split tunnelling on, the kill
+  switch rule is a Windows Filtering Platform filter instead (see "Client
+  service and apps"); it does not depend on the firewall profiles, and it
+  is persistent like the firewall rules.
 * The macOS kill switch is a pf anchor under `com.apple/`. It depends on the
   stock `/etc/pf.conf` evaluating `com.apple/*` anchors, which is the default.
 
@@ -214,14 +215,21 @@ system routes; on desktop the kill switch blocks those.
   interface (`IP_UNICAST_IF`); its UDP is relayed through one such socket
   per program socket. This traffic is not encrypted, shows the user's own
   IP address and is not stopped by the kill switch; the app says so.
-  * To get past the kill switch's firewall rules, `noverd` adds a Windows
-    Filtering Platform "hard permit" for its own program, in a dynamic WFP
-    session that lives as long as the tunnel session (Windows removes it if
-    `noverd` exits). While the tunnel is up the routes still send
-    `noverd`'s own traffic (to the server and the API) through the tunnel;
-    the permit lets its sockets that are bound to the physical interface
-    out. It also overrides any firewall rule the user made against
-    `noverd.exe`.
+  * Nothing lets a connection past a Windows Defender Firewall block rule:
+    a WFP "hard permit" for `noverd.exe` in a higher sublayer did not (it
+    was tried on GitHub's Windows runner, and the firewall rule still
+    blocked). So while split tunnelling is on, the kill switch rule (the
+    same local and remote addresses) is a WFP block filter in NOVER's own
+    sublayer (`internal/wfp`), next to a higher-weight permit for
+    `noverd.exe` running as LocalSystem or as an elevated administrator; a
+    user's unelevated copy of `noverd.exe` does not match it. The filters
+    are persistent, like the firewall rules: if `noverd` dies they stay
+    until it starts again or `noverd cleanup` runs. While the tunnel is up
+    the routes still send `noverd`'s own traffic (to the server and the
+    API) through the tunnel; the permit lets its sockets that are bound to
+    the physical interface out. The DNS leak protection stays a firewall
+    rule, and DNS (port 53) always uses the tunnel, also for chosen
+    programs.
   * Anything that cannot be attributed to a chosen program stays in the
     tunnel: unknown owners, failed lookups, IP fragments, ICMP and IPv6
     packets with extension headers. Programs in the Windows folder (which
@@ -233,9 +241,9 @@ system routes; on desktop the kill switch blocks those.
     every 10 seconds, in case its port was reused by another program.
     Incoming connections to chosen programs are not forwarded, and a chosen
     program that connects over IPv6 needs IPv6 on the ordinary network.
-  * The process lookup and the firewall exception are tested on GitHub's
-    Windows runners; split tunnelling has not yet been tried on a Windows
-    desktop.
+  * The process lookup and the WFP kill switch with its `noverd`
+    exception are tested on GitHub's Windows runners; split tunnelling has
+    not yet been tried on a Windows desktop.
 * **Linux:** `noverd` runs as root; its socket is `0660` root:`nover`.
 * Anyone who may use the pipe or socket (any interactive user on Windows,
   members of `nover` on Linux) can connect, disconnect, sign in and sign

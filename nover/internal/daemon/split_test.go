@@ -8,6 +8,7 @@ import (
 
 func TestSplitAppsSetting(t *testing.T) {
 	e := newEnv(t)
+	e.call("subscribe", nil)
 	e.mustCall("register", map[string]any{"email": "split@example.com", "password": "a long password"})
 	if !splitSupported {
 		if _, er := e.call("settings_set", map[string]any{"split_apps": []string{`C:\Games`}}); er["code"] != "unsupported" {

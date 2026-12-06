@@ -113,8 +113,8 @@ tests and lint, and on a Windows runner the Go tests and `build.ps1
 * Split tunnelling on Windows (`internal/splittun`, `internal/wfp`): chosen
   programs and folders bypass the tunnel through `noverd` (process lookup,
   gVisor netstack for their TCP, a UDP relay, sockets bound to the physical
-  interface, a WFP permit past the kill switch); Settings → Split
-  tunnelling in the app.
+  interface; while it is on, the kill switch is a WFP filter with an
+  exception for `noverd`); Settings → Split tunnelling in the app.
 * Tests and CI as above; deployment files for the API, node, DNS resolver
   and `noverd`.
 

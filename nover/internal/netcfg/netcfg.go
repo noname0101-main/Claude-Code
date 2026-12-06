@@ -29,7 +29,13 @@ type ClientSetup struct {
 	Table      int    // Linux routing table for tunnel routes
 	KillSwitch bool
 	AllowLAN   bool
-	Log        *slog.Logger
+	// KillSwitchExempt is the full path of a program the kill switch lets
+	// through: noverd itself while split tunnelling is on, so it can open
+	// connections outside the tunnel for the programs the user chose.
+	// Windows only (the kill switch is then built with WFP filters, see
+	// internal/wfp).
+	KillSwitchExempt string
+	Log              *slog.Logger
 }
 
 // Client manages the client's OS network state.
