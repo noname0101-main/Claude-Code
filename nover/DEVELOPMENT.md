@@ -110,6 +110,11 @@ tests and lint, and on a Windows runner the Go tests and `build.ps1
   notifications, English and Danish. It controls `noverd` over the pipe and
   verifies the pipe server first. Installer script (Inno Setup) that
   installs or updates the service.
+* Split tunnelling on Windows (`internal/splittun`, `internal/wfp`): chosen
+  programs and folders bypass the tunnel through `noverd` (process lookup,
+  gVisor netstack for their TCP, a UDP relay, sockets bound to the physical
+  interface, a WFP permit past the kill switch); Settings → Split
+  tunnelling in the app.
 * Tests and CI as above; deployment files for the API, node, DNS resolver
   and `noverd`.
 
@@ -140,5 +145,10 @@ tests and lint, and on a Windows runner the Go tests and `build.ps1
 * On Android the kill switch is the system's "Block connections without
   VPN" setting; the app explains it and links to it, but cannot turn it on
   itself.
+* Windows split tunnelling decides per connection on its first packet, so
+  a change applies from the next connection. Fragmented UDP, ICMP and
+  incoming connections of chosen programs use the tunnel or are not
+  forwarded, and chosen programs that use IPv6 need IPv6 on the ordinary
+  network.
 * On Windows, `wintun.dll` is the Wintun driver from wintun.net, loaded
   through NOVER's own binding. Nothing else from that project is used.
