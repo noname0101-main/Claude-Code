@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Idéklods – AI-værkstedet til dine Roblox-spil</title>
+  <meta name="description" content="Få idéer, Luau-kode, navne, baner, butikker og historier til dine Roblox-spil med AI.">
+  <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16141c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='6' width='14' height='10' rx='3' fill='%23ffd23f' stroke='%2317141f' stroke-width='4'/%3E%3Crect x='36' y='6' width='14' height='10' rx='3' fill='%23ffd23f' stroke='%2317141f' stroke-width='4'/%3E%3Crect x='6' y='14' width='52' height='42' rx='8' fill='%23ffd23f' stroke='%2317141f' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <a class="spring" href="#hoved">Spring til indholdet</a>
+
+  <header class="top">
+    <div class="top-indre">
+      <a class="logo" href="#" data-vaerktoej="ide" aria-label="Idéklods – forsiden">
+        <svg class="logo-klods" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="14" y="6" width="14" height="10" rx="3"/>
+          <rect x="36" y="6" width="14" height="10" rx="3"/>
+          <rect x="6" y="14" width="52" height="42" rx="8"/>
+          <path class="logo-lys" d="M32 25c-5.5 0-9 4-9 8.6 0 3.2 1.8 5 3.3 6.5.9.9 1.7 1.8 1.7 3V45h8v-1.9c0-1.2.8-2.1 1.7-3 1.5-1.5 3.3-3.3 3.3-6.5 0-4.6-3.5-8.6-9-8.6z"/>
+        </svg>
+        <span class="logo-tekst">Idé<b>klods</b></span>
+      </a>
+      <p class="slogan">AI-værkstedet til dine Roblox-spil</p>
+      <div class="top-knapper">
+        <button type="button" class="chip" id="modelKnap" title="Skift model">
+          <span class="chip-prik" aria-hidden="true"></span><span id="modelNavn">…</span>
+        </button>
+        <button type="button" class="ikonknap" id="indstillingerKnap" aria-label="Indstillinger" title="Indstillinger">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="ramme">
+    <nav class="menu" aria-label="Værktøjer">
+      <p class="menu-titel">Værktøjer</p>
+      <ul id="vaerktoejsliste" class="menu-liste"></ul>
+      <p class="menu-titel">Dit arkiv</p>
+      <ul class="menu-liste">
+        <li>
+          <button type="button" class="menupunkt" data-vaerktoej="bank" style="--farve: var(--k-gul)">
+            <span class="menu-ikon" aria-hidden="true">⭐</span>
+            <span class="menu-navn">Idébank</span>
+            <span class="taeller" id="bankTaeller">0</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+    <main id="hoved" tabindex="-1">
+      <section id="noegleBanner" class="kort banner" hidden>
+        <div class="banner-tekst">
+          <h2>Kom i gang med en OpenRouter-nøgle</h2>
+          <p>Idéklods taler med AI'en gennem <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">OpenRouter</a>. Lav en nøgle på <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/settings/keys</a>, og sæt den ind her. Uden credits kan du bruge <b>Gratis model</b> under Indstillinger.</p>
+        </div>
+        <form id="bannerForm" class="banner-form">
+          <label class="skjult" for="bannerNoegle">OpenRouter-nøgle</label>
+          <input id="bannerNoegle" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…">
+          <button type="submit" class="knap knap-primaer">Gem nøglen</button>
+        </form>
+        <p class="lille">Nøglen bliver kun gemt i denne browser og sendt direkte til OpenRouter.</p>
+      </section>
+
+      <section id="vaerksted" class="kort formular-kort">
+        <form id="formular" novalidate>
+          <div class="formular-hoved">
+            <span class="stort-ikon" id="formIkon" aria-hidden="true"></span>
+            <div>
+              <h1 id="formTitel"></h1>
+              <p id="formTekst" class="daempet"></p>
+            </div>
+          </div>
+          <div id="felter" class="felter"></div>
+          <div id="eksempler" class="eksempler" hidden></div>
+          <p id="formFejl" class="formfejl" role="alert" hidden></p>
+          <div class="formular-fod">
+            <button type="button" id="overraskKnap" class="knap" hidden>🎲 Overrask mig</button>
+            <span class="lille daempet tastatur">Ctrl + Enter</span>
+            <button type="submit" id="lavKnap" class="knap knap-primaer"></button>
+          </div>
+        </form>
+      </section>
+
+      <section id="bank" class="bank" hidden>
+        <div class="bank-hoved">
+          <div>
+            <h1>⭐ Idébank</h1>
+            <p class="daempet">Svar, du har gemt. De ligger kun i denne browser.</p>
+          </div>
+          <div class="bank-knapper">
+            <button type="button" class="knap" id="bankDownload">Download alle</button>
+          </div>
+        </div>
+        <label class="skjult" for="bankSoeg">Søg i idébanken</label>
+        <input id="bankSoeg" class="soeg" type="search" placeholder="Søg i idébanken…">
+        <ul id="bankListe" class="bank-liste"></ul>
+        <div id="bankTom" class="tom" hidden>
+          <p class="tom-ikon" aria-hidden="true">⭐</p>
+          <p>Der er ingenting her endnu. Tryk på <b>Gem</b> under et svar, så havner det her.</p>
+        </div>
+      </section>
+
+      <section id="traad" class="traad" aria-live="polite"></section>
+
+      <form id="videre" class="kort videre" hidden>
+        <div id="videreForslag" class="forslag"></div>
+        <div class="videre-linje">
+          <label class="skjult" for="videreTekst">Byg videre på svaret</label>
+          <textarea id="videreTekst" rows="1" placeholder="Byg videre, fx &quot;Gør det sjovere&quot;"></textarea>
+          <button type="submit" id="videreKnap" class="knap knap-primaer">Send</button>
+        </div>
+        <div class="videre-fod">
+          <button type="button" class="linkknap" id="nyKnap">Start forfra</button>
+          <span class="lille daempet" id="samletPris"></span>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <dialog id="indstillinger" class="dialog" aria-labelledby="indstillingerTitel">
+    <form method="dialog" class="dialog-indre" id="indstillingerForm">
+      <div class="dialog-hoved">
+        <h2 id="indstillingerTitel">Indstillinger</h2>
+        <button type="submit" class="ikonknap" value="luk" aria-label="Luk">✕</button>
+      </div>
+
+      <fieldset class="felt">
+        <legend>Model</legend>
+        <div id="modelValg" class="modelvalg"></div>
+        <label class="felt-label" for="andenModel">Eller skriv et model-id fra <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">openrouter.ai/models</a></label>
+        <input id="andenModel" list="alleModeller" spellcheck="false" autocomplete="off" placeholder="fx google/gemma-4-31b-it:free">
+        <datalist id="alleModeller"></datalist>
+        <p class="lille daempet" id="modelPris"></p>
+      </fieldset>
+
+      <div class="to-felter">
+        <div class="felt">
+          <label class="felt-label" for="sprogValg">AI'en svarer på</label>
+          <select id="sprogValg">
+            <option value="da">Dansk</option>
+            <option value="en">Engelsk</option>
+          </select>
+        </div>
+        <div class="felt">
+          <label class="felt-label" for="fantasi">Fantasi:<span id="fantasiTekst" class="daempet"></span></label>
+          <input id="fantasi" type="range" min="0.2" max="1.3" step="0.1">
+        </div>
+      </div>
+
+      <fieldset class="felt" id="noegleFelt">
+        <legend>OpenRouter-nøgle</legend>
+        <p class="lille" id="noegleStatus"></p>
+        <div id="noegleInput" class="noegle-linje">
+          <label class="skjult" for="noegle">OpenRouter-nøgle</label>
+          <input id="noegle" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…">
+          <button type="button" class="knap" id="tjekNoegle">Tjek</button>
+        </div>
+        <p class="lille daempet" id="noegleHjaelp">Lav en nøgle på <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/settings/keys</a>. Den bliver kun gemt i denne browser.</p>
+      </fieldset>
+
+      <div class="dialog-fod">
+        <button type="button" class="linkknap farlig" id="glemNoegle">Glem nøglen</button>
+        <button type="submit" class="knap knap-primaer" value="gem">Færdig</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="besked" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="openrouter.js"></script>
+  <script src="markdown.js"></script>
+  <script src="vaerksted.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
