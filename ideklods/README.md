@@ -28,7 +28,7 @@ Under **Indstillinger** vælger du model og sprog (dansk eller engelsk). Der kan
 
 Du skal bruge en OpenRouter-nøgle. Lav en på <https://openrouter.ai/settings/keys>, og køb credits på <https://openrouter.ai/settings/credits>. Har du ingen credits, kan du vælge **Gratis model** under Indstillinger.
 
-Du kan bruge Idéklods på to måder.
+Du kan bruge Idéklods på tre måder.
 
 ### A. Med serveren (nøglen bliver på din computer)
 
@@ -55,6 +55,27 @@ IDEKLODS_MODEL="anthropic/claude-haiku-5.5" PORT=8080 npm start
 Åbn `public/index.html` direkte i browseren, eller læg mappen `public/` på en hjemmeside, fx GitHub Pages. Siden beder om din nøgle og gemmer den kun i din egen browser. Browseren sender den direkte til OpenRouter.
 
 Gør det kun på din egen computer. Alle, der bruger samme browser, kan se nøglen. Del aldrig din nøgle med andre.
+
+### C. På din egen VPS, så alle kan bruge den
+
+Har du en VPS med Ubuntu eller Debian, kan du lægge Idéklods på nettet med én kommando. Log ind på VPS'en med SSH (fx `ssh root@din-ip-adresse`), og kør:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/noname0101-main/Claude-Code/claude/jolly-clarke-7osb4r/ideklods/deploy/installer.sh | sudo bash
+```
+
+Scriptet installerer webserveren [Caddy](https://caddyserver.com), henter siden fra GitHub og sætter HTTPS op. Til sidst skriver det adressen, fx `https://203-0-113-7.sslip.io`, som er din IP-adresse med bindestreger. [sslip.io](https://sslip.io) sender den adresse videre til din IP, så siden kan få et HTTPS-certifikat uden et domæne.
+
+Har du et domæne, så lav en A-record, der peger på VPS'ens IP-adresse, og kør:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/noname0101-main/Claude-Code/claude/jolly-clarke-7osb4r/ideklods/deploy/installer.sh | sudo DOMAENE=ideklods.dk bash
+```
+
+- **Ingen nøgle på serveren:** Hver bruger skriver sin egen OpenRouter-nøgle. Den bliver gemt i brugerens browser og sendt direkte til OpenRouter, så det koster dig ikke noget, når andre bruger siden.
+- **Sikkerhed:** Caddy sender headere med, der kun lader siden hente sine egne filer og tale med OpenRouter. Det gør det svært for fremmed kode at stjæle en nøgle.
+- **Opdatering:** Kør den samme kommando igen, så henter den nyeste udgave.
+- **Siden svarer ikke:** Tjek, at port 80 og 443 er åbne i din VPS-udbyders firewall, og se Caddys log med `journalctl -u caddy -n 50`.
 
 ## Hvad koster det?
 
@@ -87,6 +108,7 @@ Når du trykker på knappen, bygger siden en besked ud fra felterne i formularen
 | `public/app.js` | Siden: formularer, svar, idébank og indstillinger |
 | `public/index.html`, `public/stil.css` | Udseendet: mørkt og enkelt, uden emojis, og det virker også på mobil. Ikonerne er små SVG-tegninger i `app.js`. |
 | `server.js` | Viser siden og sender beskeder videre til OpenRouter med nøglen |
+| `deploy/installer.sh` | Lægger siden på en Ubuntu- eller Debian-VPS med Caddy og HTTPS |
 | `test/` | Tests med en falsk OpenRouter, så de ikke koster noget |
 
 Idéer, tråde, indstillinger og nøgle (uden server) bliver gemt i browserens `localStorage`. Intet bliver gemt på serveren.
