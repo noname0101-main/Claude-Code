@@ -2,6 +2,8 @@
 
 En hjemmeside med en AI, der hjælper dig med at lave Roblox-spil. Den finder på idéer, skriver Luau-kode og forklarer, hvor koden skal ligge i Roblox Studio. Den kan også meget mere.
 
+![Idéklods med en spilidé om en slikfabrik på månen](skaermbillede.png)
+
 Idéklods bruger [OpenRouter](https://openrouter.ai), der giver adgang til hundredvis af AI-modeller gennem én nøgle. Som standard bruger den Claude Sonnet 5.5, men du kan vælge en billigere model eller en gratis.
 
 ## Det kan Idéklods
