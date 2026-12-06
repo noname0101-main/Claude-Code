@@ -1,0 +1,14 @@
+{
+  "name": "ideklods",
+  "version": "1.0.0",
+  "description": "Idéklods – en AI, der finder på idéer, kode og meget mere til Roblox-spil (via OpenRouter)",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
