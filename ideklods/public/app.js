@@ -18,6 +18,26 @@
   const $ = (id) => document.getElementById(id);
 
   // ════════════════════════════════════════════════════════════
+  //  Stregikoner (24 × 24, tegnes med currentColor)
+  // ════════════════════════════════════════════════════════════
+
+  const IKONER = {
+    paere: '<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.1.9 1.8v.5h6V16c0-.7.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5Z"/>',
+    kode: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+    maerkat: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r="1.25"/>',
+    kort: '<path d="M14.1 5.1 9.9 3a2 2 0 0 0-1.8 0L3.6 5.3a1 1 0 0 0-.6.9v13.2a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.3a1 1 0 0 0 .6-.9V4.6a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0Z"/><path d="M15 5.8v15M9 3.2v15"/>',
+    pose: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+    megafon: '<path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    bog: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2Z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7Z"/>',
+    insekt: '<path d="M8 2l1.9 1.9M14.1 3.9 16 2M9 7.1v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6ZM12 20v-9"/><path d="M6.5 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M21 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/>',
+    boble: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+    gemt: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16Z"/>',
+  };
+
+  /** HTML til et stregikon. Navnene kommer fra vores egen liste ovenfor. */
+  const ikon = (navn) => `<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true">${IKONER[navn] || IKONER.boble}</svg>`;
+
+  // ════════════════════════════════════════════════════════════
   //  Det, der er gemt i browseren
   // ════════════════════════════════════════════════════════════
 
@@ -52,12 +72,13 @@
   };
 
   const objekt = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const findesVaerktoej = (id) => V.VAERKTOEJER.some((v) => v.id === id);
 
   /** Ryder op i tråde fra sidste besøg, fx et svar, der blev afbrudt, da siden lukkede. */
   function rydOp(traade) {
     const ud = {};
     for (const [id, t] of Object.entries(objekt(traade))) {
-      if (!t || !Array.isArray(t.beskeder) || !V.VAERKTOEJER.some((v) => v.id === id)) continue;
+      if (!t || !Array.isArray(t.beskeder) || !findesVaerktoej(id)) continue;
       t.beskeder = t.beskeder.filter((b) => b && (b.role === 'user' || b.role === 'assistant') && typeof b.content === 'string' && (b.role === 'user' || b.content));
       for (const b of t.beskeder) {
         if (b.skriver) { b.skriver = false; b.stoppet = true; }
@@ -68,16 +89,19 @@
     return ud;
   }
 
+  const gemtBank = lager.hent('bank', []);
+
   const tilstand = {
     server: false, // kører siden fra server.js?
     serverNoegle: false, // har serveren en nøgle?
+    serverKendt: false, // har vi spurgt serveren endnu?
     serverModel: null,
     indstillinger: Object.assign({ model: null, sprog: 'da', fantasi: 0.9 }, objekt(lager.hent('indstillinger', {}))),
     noegle: String(lager.hent('noegle', '') || ''),
     felter: objekt(lager.hent('felter', {})),
     traade: rydOp(lager.hent('traade', {})),
-    bank: (Array.isArray(lager.hent('bank', [])) ? lager.hent('bank', []) : []).filter((p) => p && Array.isArray(p.beskeder)),
-    valgt: lager.hent('valgt', 'ide'),
+    bank: (Array.isArray(gemtBank) ? gemtBank : []).filter((p) => p && Array.isArray(p.beskeder)),
+    valgt: findesVaerktoej(lager.hent('valgt', 'ide')) ? lager.hent('valgt', 'ide') : 'ide',
     arbejde: null, // { traad, svar, styring }, mens AI'en skriver
     modeller: null, // alle modeller fra OpenRouter, når de er hentet
   };
@@ -94,7 +118,7 @@
   //  Små hjælpere
   // ════════════════════════════════════════════════════════════
 
-  /** Laver et element. "text" sætter teksten sikkert; "html" bruges kun til HTML, vi selv har escapet. */
+  /** Laver et element. "text" sætter teksten sikkert; "html" bruges kun til HTML, vi selv har lavet eller escapet. */
   function el(tag, egenskaber, ...boern) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(egenskaber || {})) {
@@ -117,7 +141,7 @@
     void b.offsetWidth; // start animationen forfra
     b.classList.add('vis');
     clearTimeout(beskedTimer);
-    beskedTimer = setTimeout(() => { b.hidden = true; }, 2800);
+    beskedTimer = setTimeout(() => { b.hidden = true; }, 2600);
   }
 
   async function kopier(tekst) {
@@ -155,6 +179,10 @@
   }
 
   const dato = (ms) => new Date(ms).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  function rulTil(element, blok = 'start') {
+    if (element) element.scrollIntoView({ behavior: 'smooth', block: blok });
+  }
 
   function traadTitel(traad) {
     const svar = traad.beskeder.find((b) => b.role === 'assistant' && b.content);
@@ -221,7 +249,7 @@
   function klarTilAtSende() {
     if (!direkte() || tilstand.noegle) return true;
     $('noegleBanner').hidden = false;
-    $('noegleBanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    rulTil($('noegleBanner'), 'center');
     $('bannerNoegle').focus({ preventScroll: true });
     visBesked('Sæt din OpenRouter-nøgle ind først.');
     return false;
@@ -237,16 +265,23 @@
     });
   }
 
-  const naerBunden = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 140;
+  /** Kan man se bunden af svaret (der hvor det vokser)? Så følger siden med, mens det bliver skrevet. */
+  const svaretSesNederst = () => {
+    const r = $('traad').getBoundingClientRect();
+    return r.bottom <= window.innerHeight + 160 && r.bottom > 0;
+  };
 
   function opdaterSvarMensDetSkrives() {
     const a = tilstand.arbejde;
     if (!a || tilstand.valgt !== a.traad.vaerktoej || tilstand.traade[a.traad.vaerktoej] !== a.traad) return;
     const krop = document.querySelector('.svar[data-skriver] .svar-krop');
     if (!krop) return;
-    const foelg = naerBunden();
+    const foelg = svaretSesNederst();
     udfyldSvarKrop(krop, a.svar);
-    if (foelg) window.scrollTo({ top: document.documentElement.scrollHeight });
+    if (foelg) {
+      const under = $('traad').getBoundingClientRect().bottom - (window.innerHeight - 48);
+      if (under > 0) window.scrollBy({ top: under, behavior: 'instant' });
+    }
   }
 
   async function send(traad) {
@@ -262,6 +297,7 @@
     tilstand.arbejde = { traad, svar, styring };
     visTraad();
     opdaterKnapper();
+    opdaterMenu();
 
     try {
       await stroem({ model, messages: beskeder, temperature: Number(tilstand.indstillinger.fantasi) || 0.9 }, styring.signal, (stykke) => {
@@ -304,50 +340,45 @@
   }
 
   // ════════════════════════════════════════════════════════════
-  //  Menu og formular
+  //  Værktøjer og formular
   // ════════════════════════════════════════════════════════════
 
-  function visMenu() {
+  function visVaerktoejer() {
     const ul = $('vaerktoejsliste');
     ul.textContent = '';
     for (const v of V.VAERKTOEJER) {
-      ul.append(el('li', null, el('button', { type: 'button', class: 'menupunkt', 'data-vaerktoej': v.id, style: `--farve: var(--k-${v.farve})` },
-        el('span', { class: 'menu-ikon', 'aria-hidden': 'true', text: v.ikon }),
-        el('span', { class: 'menu-navn', text: v.navn }),
-        el('span', { class: 'menu-prik', title: 'Har et svar', hidden: true }))));
+      ul.append(el('li', null, el('button', { type: 'button', class: 'kort vaerktoej', 'data-vaerktoej': v.id },
+        el('span', { class: 'ikonfelt', html: ikon(v.ikon) }),
+        el('span', { class: 'vaerktoej-navn', text: v.navn }),
+        el('span', { class: 'vaerktoej-tekst', text: v.kort }),
+        el('span', { class: 'vaerktoej-status', hidden: true }))));
     }
   }
 
   function opdaterMenu() {
-    for (const knap of document.querySelectorAll('.menupunkt')) {
+    for (const knap of document.querySelectorAll('.vaerktoej')) {
       const id = knap.dataset.vaerktoej;
-      if (id === tilstand.valgt) knap.setAttribute('aria-current', 'page');
-      else knap.removeAttribute('aria-current');
-      const prik = knap.querySelector('.menu-prik');
-      if (prik) {
-        prik.hidden = !tilstand.traade[id];
-        prik.classList.toggle('arbejder', !!(tilstand.arbejde && tilstand.arbejde.traad.vaerktoej === id));
-      }
+      knap.setAttribute('aria-pressed', id === tilstand.valgt ? 'true' : 'false');
+      const status = knap.querySelector('.vaerktoej-status');
+      const arbejder = !!(tilstand.arbejde && tilstand.arbejde.traad.vaerktoej === id);
+      status.hidden = !tilstand.traade[id] && !arbejder;
+      status.textContent = arbejder ? 'Skriver' : 'Har et svar';
+      status.classList.toggle('arbejder', arbejder);
     }
-    $('bankTaeller').textContent = String(tilstand.bank.length);
+    const n = tilstand.bank.length;
+    $('bankTaeller').hidden = n === 0;
+    $('bankTaeller').textContent = String(n);
   }
 
   function vaelg(id, { rul = false } = {}) {
-    if (id !== 'bank' && !V.VAERKTOEJER.some((v) => v.id === id)) id = 'ide';
+    if (!findesVaerktoej(id)) id = 'ide';
     tilstand.valgt = id;
     lager.gem('valgt', id);
-    $('vaerksted').hidden = id === 'bank';
-    $('bank').hidden = id !== 'bank';
-    if (id === 'bank') {
-      document.documentElement.style.setProperty('--aktiv', 'var(--k-gul)');
-      visBank();
-    } else {
-      visFormular();
-    }
+    visFormular();
     visTraad();
     opdaterMenu();
     opdaterKnapper();
-    if (rul) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (rul) rulTil($('vaerksted'));
   }
 
   let gemFelterTimer = null;
@@ -365,8 +396,7 @@
 
   function visFormular() {
     const v = V.find(tilstand.valgt);
-    document.documentElement.style.setProperty('--aktiv', `var(--k-${v.farve})`);
-    $('formIkon').textContent = v.ikon;
+    $('formIkon').innerHTML = ikon(v.ikon);
     $('formTitel').textContent = v.navn;
     $('formTekst').textContent = v.kort;
     $('formFejl').hidden = true;
@@ -405,9 +435,9 @@
     eksempler.textContent = '';
     eksempler.hidden = !v.eksempler;
     if (v.eksempler) {
-      eksempler.append(el('span', { class: 'eksempler-titel', text: 'Prøv fx:' }));
+      eksempler.append(el('span', { class: 'eksempler-titel', text: 'Prøv fx' }));
       v.eksempler.forEach((eks, i) => {
-        const tekst = V.forkort(eks[v.felter.find((f) => f.skal).id], 52);
+        const tekst = V.forkort(eks[v.felter.find((f) => f.skal).id], 48);
         eksempler.append(el('button', { type: 'button', class: 'eksempel', 'data-eksempel': i, text: tekst }));
       });
     }
@@ -453,17 +483,17 @@
     };
     tilstand.traade[v.id] = traad;
     send(traad);
-    const foerste = $('traad').firstElementChild;
-    if (foerste) foerste.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    rulTil($('traad'));
   }
 
   function opdaterKnapper() {
     const travl = !!tilstand.arbejde;
-    const v = tilstand.valgt !== 'bank' ? V.find(tilstand.valgt) : null;
+    const v = V.find(tilstand.valgt);
     const lav = $('lavKnap');
     lav.disabled = travl;
-    lav.textContent = travl ? 'AI\'en skriver…' : v ? v.knap : '';
+    lav.textContent = travl ? 'Skriver…' : v.knap;
     $('overraskKnap').disabled = travl;
+    $('heroOverrask').disabled = travl;
     $('videreKnap').disabled = travl;
   }
 
@@ -476,7 +506,7 @@
       krop.innerHTML = '';
       krop.append(el('p', { class: 'venter' },
         el('span', { class: 'prikker', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')),
-        svar.taenker ? 'AI\'en tænker…' : 'AI\'en går i gang…'));
+        svar.taenker ? 'Tænker' : 'Går i gang'));
       return;
     }
     krop.innerHTML = MD.markdown(svar.content);
@@ -492,19 +522,20 @@
     const krop = el('div', { class: 'svar-krop md' });
     udfyldSvarKrop(krop, svar);
     const meta = [OR.modelNavn(svar.model), OR.prisTekst(svar.pris)].filter(Boolean).join(' · ');
+    const knap = (handling, tekst, ekstra) => el('button', Object.assign({ type: 'button', class: 'pille pille-kant pille-lille', 'data-handling': handling, 'data-indeks': indeks, text: tekst }, ekstra));
     const knapper = svar.skriver
-      ? [el('button', { type: 'button', class: 'knap knap-lille', 'data-handling': 'stop' }, el('span', { class: 'stop-ikon', 'aria-hidden': 'true' }), 'Stop')]
+      ? [knap('stop', 'Stop')]
       : [
-        el('button', { type: 'button', class: 'knap knap-lille', 'data-handling': 'kopier', 'data-indeks': indeks, text: 'Kopiér' }),
-        el('button', { type: 'button', class: `knap knap-lille${traad.gemt ? ' gemt' : ''}`, 'data-handling': 'gem', text: traad.gemt ? '★ Gemt' : '☆ Gem' }),
-        el('button', { type: 'button', class: 'knap knap-lille', 'data-handling': 'download', 'data-indeks': indeks, text: 'Download' }),
-        sidste ? el('button', { type: 'button', class: 'knap knap-lille', 'data-handling': 'igen', title: 'Lav et nyt svar', text: '↻ Nyt svar' }) : null,
+        knap('kopier', 'Kopiér'),
+        knap('gem', traad.gemt ? 'Gemt' : 'Gem', traad.gemt ? { class: 'pille pille-kant pille-lille aktiv', 'aria-pressed': 'true' } : null),
+        knap('download', 'Download'),
+        sidste ? knap('igen', 'Nyt svar', { title: 'Lav et nyt svar på det samme' }) : null,
       ];
     return el('article', { class: 'kort svar', 'data-indeks': indeks, 'data-skriver': svar.skriver ? true : null, 'aria-busy': svar.skriver ? 'true' : null },
       krop,
       svar.stoppet ? el('p', { class: 'note', text: 'Du stoppede svaret her.' }) : null,
       svar.afskaaret ? el('p', { class: 'note', text: 'Svaret blev for langt og er skåret af. Skriv "Fortsæt" for at få resten.' }) : null,
-      svar.fejl ? el('p', { class: 'note advarsel', text: svar.fejl }) : null,
+      svar.fejl ? el('p', { class: 'note note-fejl', text: svar.fejl }) : null,
       el('footer', { class: 'svar-fod' },
         el('span', { class: 'svar-meta', text: meta }),
         el('div', { class: 'svar-knapper' }, knapper)));
@@ -513,7 +544,7 @@
   function visTraad() {
     const boks = $('traad');
     boks.textContent = '';
-    const traad = tilstand.valgt === 'bank' ? null : tilstand.traade[tilstand.valgt];
+    const traad = tilstand.traade[tilstand.valgt];
     const videre = $('videre');
     if (!traad) { videre.hidden = true; return; }
     const v = V.find(traad.vaerktoej);
@@ -522,10 +553,9 @@
 
     traad.beskeder.forEach((b, i) => {
       if (b.role === 'user' && b.bestilling) {
-        boks.append(el('div', { class: 'bestilling', style: `--farve: var(--k-${v.farve})` },
-          el('span', { class: 'bestilling-ikon', 'aria-hidden': 'true', text: v.ikon }),
+        boks.append(el('div', { class: 'bestilling' },
+          el('span', { class: 'ikonfelt ikonfelt-lille', html: ikon(v.ikon) }),
           el('div', { class: 'bestilling-tekst' },
-            el('span', { class: 'lille daempet', text: 'Du bad om' }),
             el('b', { text: traad.opsummering }),
             el('details', null,
               el('summary', { text: 'Se beskeden til AI\'en' }),
@@ -540,12 +570,13 @@
     if (traad.fejl) {
       const sidste = traad.beskeder[traad.beskeder.length - 1];
       boks.append(el('div', { class: 'kort fejlkort', role: 'alert' },
-        el('p', null, el('span', { 'aria-hidden': 'true', text: '⚠️ ' }), traad.fejl),
+        el('span', { class: 'status status-roed' }, el('i', { class: 'prik', 'aria-hidden': 'true' }), 'Fejl'),
+        el('p', { text: traad.fejl }),
         el('div', { class: 'fejl-knapper' },
-          el('button', { type: 'button', class: 'knap knap-primaer', 'data-handling': 'proev', text: 'Prøv igen' }),
+          el('button', { type: 'button', class: 'pille pille-lys pille-lille', 'data-handling': 'proev', text: 'Prøv igen' }),
           sidste && sidste.role === 'user' && !sidste.bestilling
-            ? el('button', { type: 'button', class: 'knap', 'data-handling': 'ret', text: 'Ret beskeden' }) : null,
-          el('button', { type: 'button', class: 'knap', 'data-handling': 'indstillinger', text: 'Indstillinger' }))));
+            ? el('button', { type: 'button', class: 'pille pille-kant pille-lille', 'data-handling': 'ret', text: 'Ret beskeden' }) : null,
+          el('button', { type: 'button', class: 'pille pille-kant pille-lille', 'data-handling': 'indstillinger', text: 'Indstillinger' }))));
     }
 
     const sidste = traad.beskeder[traad.beskeder.length - 1];
@@ -605,7 +636,8 @@
     traad.gemt = post.id;
     gemTraade();
     opdaterMenu();
-    if (!stille) visBesked('Gemt i idébanken ⭐');
+    visBank();
+    if (!stille) visBesked('Gemt i idébanken.');
   }
 
   function bankSomMarkdown(post) {
@@ -618,46 +650,51 @@
     const soeg = $('bankSoeg').value.trim().toLowerCase();
     const poster = tilstand.bank.filter((p) => !soeg || `${p.titel} ${p.opsummering} ${p.beskeder.map((b) => b.content).join(' ')}`.toLowerCase().includes(soeg));
     for (const p of poster) {
-      let v;
-      try { v = V.find(p.vaerktoej); } catch (e) { v = V.find('chat'); }
+      const v = findesVaerktoej(p.vaerktoej) ? V.find(p.vaerktoej) : V.find('chat');
       const svar = p.beskeder.find((b) => b.role === 'assistant');
-      const tekst = MD.renTekst(svar ? svar.content : '');
-      ul.append(el('li', null, el('article', { class: 'kort bankpost', style: `--farve: var(--k-${v.farve})` },
+      // Den første overskrift står allerede som titel, så den kommer ikke med i teksten
+      const tekst = MD.renTekst(svar ? svar.content.replace(/^\s*#{1,6}\s+.*(\n|$)/, '') : '').replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').trim();
+      ul.append(el('li', null, el('article', { class: 'kort bankpost' },
         el('div', { class: 'bankpost-top' },
-          el('span', { class: 'maerke' }, el('span', { 'aria-hidden': 'true', text: v.ikon + ' ' }), v.navn),
-          el('time', { class: 'lille daempet', datetime: new Date(p.gemt).toISOString(), text: dato(p.gemt) })),
-        el('h2', { text: p.titel }),
-        el('p', { class: 'daempet bankpost-tekst', text: V.forkort(tekst, 170) }),
+          el('span', { class: 'bankpost-vaerktoej', html: ikon(v.ikon) }, v.navn),
+          el('time', { datetime: new Date(p.gemt).toISOString(), text: dato(p.gemt) })),
+        el('h3', { text: p.titel }),
+        el('p', { class: 'bankpost-tekst', text: V.forkort(tekst, 150) }),
         el('div', { class: 'bankpost-knapper' },
-          el('button', { type: 'button', class: 'knap knap-lille knap-primaer', 'data-bank': 'aabn', 'data-id': p.id, text: 'Åbn og byg videre' }),
-          el('button', { type: 'button', class: 'knap knap-lille', 'data-bank': 'download', 'data-id': p.id, text: 'Download' }),
-          el('button', { type: 'button', class: 'knap knap-lille farlig', 'data-bank': 'slet', 'data-id': p.id, text: 'Slet' })))));
+          el('button', { type: 'button', class: 'pille pille-lys pille-lille', 'data-bank': 'aabn', 'data-id': p.id, text: 'Åbn' }),
+          el('button', { type: 'button', class: 'pille pille-kant pille-lille', 'data-bank': 'download', 'data-id': p.id, text: 'Download' }),
+          el('button', { type: 'button', class: 'linkknap farlig', 'data-bank': 'slet', 'data-id': p.id, text: 'Slet' })))));
     }
     $('bankTom').hidden = tilstand.bank.length > 0;
-    $('bankDownload').disabled = tilstand.bank.length === 0;
+    $('bankDownload').hidden = tilstand.bank.length === 0;
     $('bankSoeg').hidden = tilstand.bank.length < 4;
-    if (tilstand.bank.length && !poster.length) ul.append(el('li', { class: 'daempet', text: 'Ingen idéer passer til søgningen.' }));
+    if (tilstand.bank.length && !poster.length) ul.append(el('li', { class: 'ingen-fund', text: 'Ingen gemte svar passer til søgningen.' }));
   }
 
   // ════════════════════════════════════════════════════════════
-  //  Indstillinger
+  //  Indstillinger og status
   // ════════════════════════════════════════════════════════════
 
   function gemIndstillinger() {
     lager.gem('indstillinger', tilstand.indstillinger);
-    opdaterModelKnap();
+    opdaterStatus();
   }
 
-  function opdaterModelKnap() {
-    $('modelNavn').textContent = OR.modelNavn(aktivModel());
+  function opdaterStatus() {
+    const navn = OR.modelNavn(aktivModel());
     const mangler = direkte() && !tilstand.noegle;
+    $('modelNavn').textContent = navn;
     $('modelKnap').classList.toggle('mangler', mangler);
     $('modelKnap').title = mangler ? 'Mangler en OpenRouter-nøgle' : `Model: ${aktivModel()}`;
+    const status = $('status');
+    status.classList.toggle('status-groen', tilstand.serverKendt && !mangler);
+    status.classList.toggle('status-gul', tilstand.serverKendt && mangler);
+    $('statusTekst').textContent = !tilstand.serverKendt ? 'Forbinder' : mangler ? 'Mangler en OpenRouter-nøgle' : `Klar · ${navn}`;
   }
 
   function opdaterBanner() {
     $('noegleBanner').hidden = !(direkte() && !tilstand.noegle);
-    opdaterModelKnap();
+    opdaterStatus();
   }
 
   const fantasiNavn = (t) => (t < 0.5 ? 'rolig' : t < 0.85 ? 'normal' : t < 1.1 ? 'kreativ' : 'vild');
@@ -689,7 +726,7 @@
     if (pris === undefined) p.textContent = `OpenRouter kender ikke "${id}". Tjek stavningen på openrouter.ai/models.`;
     else if (pris === null) p.textContent = '';
     else p.textContent = pris === 0 ? `${OR.modelNavn(id)} er gratis.` : `Et typisk svar med ${OR.modelNavn(id)} koster ca. ${OR.prisTekst(pris)}.`;
-    p.classList.toggle('advarsel-tekst', pris === undefined);
+    p.classList.toggle('hjaelp-fejl', pris === undefined);
   }
 
   function visModelValg() {
@@ -698,14 +735,22 @@
     const nu = aktivModel();
     for (const m of OR.MODELLER) {
       const pris = prisFor(m.id);
-      const prisTekst = typeof pris === 'number' ? (pris === 0 ? ' · gratis' : ` · ca. ${OR.prisTekst(pris)} pr. svar`) : '';
+      const prisTekst = typeof pris === 'number' ? (pris === 0 ? 'gratis' : `ca. ${OR.prisTekst(pris)}`) : '';
       const radio = el('input', { type: 'radio', name: 'model', value: m.id });
       radio.checked = m.id === nu;
       boks.append(el('label', { class: 'modelpunkt' }, radio,
-        el('span', null, el('b', { text: m.navn }), el('small', { class: 'daempet', text: m.note + prisTekst }))));
+        el('span', { class: 'modelpunkt-tekst' }, el('b', { text: m.navn }), el('small', { text: m.note })),
+        el('span', { class: 'modelpunkt-pris', text: prisTekst })));
     }
     $('andenModel').value = OR.MODELLER.some((m) => m.id === nu) ? '' : nu;
     visModelPris();
+  }
+
+  function saetNoegleStatus(tekst, slags) {
+    const s = $('noegleStatus');
+    s.textContent = tekst;
+    s.classList.toggle('hjaelp-ok', slags === 'ok');
+    s.classList.toggle('hjaelp-fejl', slags === 'fejl');
   }
 
   function visNoegleFelt() {
@@ -714,9 +759,8 @@
     $('noegleHjaelp').hidden = harServer;
     $('glemNoegle').hidden = harServer || !tilstand.noegle;
     $('noegle').value = tilstand.noegle;
-    $('noegleStatus').textContent = harServer
-      ? '✅ Serveren har en nøgle, så du behøver ikke skrive en her.'
-      : tilstand.noegle ? 'Nøglen er gemt i denne browser.' : 'Du mangler en nøgle.';
+    if (harServer) saetNoegleStatus('Serveren har en nøgle, så du behøver ikke skrive en her.', 'ok');
+    else saetNoegleStatus(tilstand.noegle ? 'Nøglen er gemt i denne browser.' : 'Du mangler en nøgle.', tilstand.noegle ? null : 'fejl');
   }
 
   function aabnIndstillinger() {
@@ -738,23 +782,22 @@
 
   async function tjekNoegle() {
     const noegle = $('noegle').value.trim();
-    const status = $('noegleStatus');
-    if (!noegle) { status.textContent = 'Skriv en nøgle først.'; return; }
-    status.textContent = 'Tjekker…';
+    if (!noegle) { saetNoegleStatus('Skriv en nøgle først.', 'fejl'); return; }
+    saetNoegleStatus('Tjekker…');
     try {
       const res = await fetch(`${OR.API}/key`, { headers: { Authorization: `Bearer ${noegle}` } });
       if (!res.ok) {
         let besked = '';
         try { besked = ((await res.json()).error || {}).message || ''; } catch (e) { /* ikke JSON */ }
-        status.textContent = '❌ ' + OR.forklarStatus(res.status, besked, true);
+        saetNoegleStatus(OR.forklarStatus(res.status, besked, true), 'fejl');
         return;
       }
       const d = (await res.json()).data || {};
       const brugt = typeof d.usage === 'number' ? ` Brugt indtil nu: ${OR.prisTekst(d.usage) || '0 $'}.` : '';
       const graense = typeof d.limit_remaining === 'number' ? ` Tilbage: ${OR.prisTekst(d.limit_remaining) || '0 $'}.` : '';
-      status.textContent = `✅ Nøglen virker.${brugt}${graense}`;
+      saetNoegleStatus(`Nøglen virker.${brugt}${graense}`, 'ok');
     } catch (e) {
-      status.textContent = '❌ Kunne ikke få forbindelse til OpenRouter.';
+      saetNoegleStatus('Kunne ikke få forbindelse til OpenRouter.', 'fejl');
     }
   }
 
@@ -780,7 +823,7 @@
     if (kodeKnap) {
       const pre = kodeKnap.closest('.kodeblok').querySelector('pre');
       kopier(pre.textContent).then((ok) => {
-        kodeKnap.textContent = ok ? 'Kopieret ✓' : 'Kunne ikke kopiere';
+        kodeKnap.textContent = ok ? 'Kopieret' : 'Kunne ikke kopiere';
         setTimeout(() => { kodeKnap.textContent = 'Kopiér'; }, 1600);
       });
     }
@@ -791,11 +834,16 @@
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); start(); }
   });
 
-  $('overraskKnap').addEventListener('click', () => {
-    const vaerdier = V.tilfaeldigeVaerdier(tilstand.valgt);
-    if (!vaerdier) return;
-    udfyldFormular(vaerdier);
+  function overrask() {
+    if (!V.find(tilstand.valgt).tilfaeldig) vaelg('ide');
+    udfyldFormular(V.tilfaeldigeVaerdier(tilstand.valgt));
     start();
+  }
+  $('overraskKnap').addEventListener('click', overrask);
+  $('heroOverrask').addEventListener('click', () => {
+    if (tilstand.arbejde) { visBesked('Vent, til AI\'en er færdig med at skrive.'); return; }
+    vaelg('ide');
+    overrask();
   });
 
   $('eksempler').addEventListener('click', (e) => {
@@ -819,7 +867,7 @@
     if (handling === 'stop') {
       if (tilstand.arbejde) tilstand.arbejde.styring.abort();
     } else if (handling === 'kopier' && besked) {
-      visBesked(await kopier(besked.content) ? 'Kopieret ✓' : 'Kunne ikke kopiere');
+      visBesked(await kopier(besked.content) ? 'Kopieret.' : 'Kunne ikke kopiere.');
     } else if (handling === 'gem') {
       gemIBank(traad);
       visTraad();
@@ -861,7 +909,7 @@
     gemTraade();
     visTraad();
     opdaterMenu();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    rulTil($('vaerksted'));
     const foerste = document.querySelector('#felter input, #felter textarea, #felter select');
     if (foerste) foerste.focus({ preventScroll: true });
   });
@@ -873,16 +921,14 @@
     if (!post) return;
     if (knap.dataset.bank === 'aabn') {
       if (tilstand.arbejde) { visBesked('Vent, til AI\'en er færdig med at skrive.'); return; }
-      let vaerktoej = post.vaerktoej;
-      if (!V.VAERKTOEJER.some((v) => v.id === vaerktoej)) vaerktoej = 'chat';
+      const vaerktoej = findesVaerktoej(post.vaerktoej) ? post.vaerktoej : 'chat';
       tilstand.traade[vaerktoej] = {
         id: nyId(), vaerktoej, opsummering: post.opsummering, oprettet: post.oprettet, gemt: post.id, fejl: null,
         beskeder: post.beskeder.map((b) => Object.assign({}, b)),
       };
       gemTraade();
       vaelg(vaerktoej);
-      const traad = $('traad');
-      if (traad.firstElementChild) traad.firstElementChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      rulTil($('traad'));
     } else if (knap.dataset.bank === 'download') {
       download(filnavn(post.titel), bankSomMarkdown(post));
     } else if (knap.dataset.bank === 'slet') {
@@ -892,6 +938,7 @@
       for (const t of Object.values(tilstand.traade)) if (t.gemt === post.id) t.gemt = null;
       gemTraade();
       visBank();
+      visTraad();
       opdaterMenu();
     }
   });
@@ -907,7 +954,7 @@
     if (!noegle) { $('bannerNoegle').focus(); return; }
     saetNoegle(noegle);
     $('bannerNoegle').value = '';
-    visBesked('Nøglen er gemt ✓');
+    visBesked('Nøglen er gemt.');
   });
 
   $('modelKnap').addEventListener('click', aabnIndstillinger);
@@ -969,8 +1016,12 @@
     } catch (e) { /* ingen server: brug din egen nøgle */ }
   }
 
-  visMenu();
+  visVaerktoejer();
   vaelg(tilstand.valgt);
-  opdaterModelKnap();
-  tjekServer().then(opdaterBanner);
+  visBank();
+  opdaterStatus();
+  tjekServer().then(() => {
+    tilstand.serverKendt = true;
+    opdaterBanner();
+  });
 })();

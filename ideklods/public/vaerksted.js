@@ -34,13 +34,13 @@
    * bygger beskeden til AI'en, og forslag til at bygge videre på svaret.
    *
    * Felttyper: 'valg' (rulleliste), 'tekst' (én linje), 'langtekst' og 'kode'.
+   * Ikonet er navnet på et stregikon i app.js.
    */
   const VAERKTOEJER = [
     {
       id: 'ide',
       navn: 'Spilidé',
-      ikon: '💡',
-      farve: 'gul',
+      ikon: 'paere',
       kort: 'Få en idé til et nyt spil, med gameplay, funktioner og en plan.',
       knap: 'Find på en idé',
       felter: [
@@ -78,7 +78,7 @@
         } else {
           linjer.push(
             'Brug denne opbygning:',
-            '## 🎮 (spillets navn)',
+            '## (spillets navn)',
             'En pitch på én-to sætninger, der får folk til at ville spille det.',
             '## Hvorfor det er sjovt',
             '## Sådan spiller man (hvad man laver minut for minut: gameplay-loopet)',
@@ -98,8 +98,7 @@
     {
       id: 'script',
       navn: 'Luau-script',
-      ikon: '🧩',
-      farve: 'blaa',
+      ikon: 'kode',
       kort: 'Få kode til dit spil og en forklaring på, hvor den skal ligge i Studio.',
       knap: 'Skriv koden',
       felter: [
@@ -144,8 +143,7 @@
     {
       id: 'navn',
       navn: 'Navn og spilside',
-      ikon: '🏷️',
-      farve: 'pink',
+      ikon: 'maerkat',
       kort: 'Navne, beskrivelse, ikon og thumbnails, så folk får lyst til at trykke Play.',
       knap: 'Find på navne',
       felter: [
@@ -167,7 +165,7 @@
         ...punkter([['Stemning', v.stemning], ['Sprog på spilsiden', v.sideSprog]]),
         '',
         'Brug denne opbygning:',
-        '## Navne (10 forslag: korte, nemme at huske og at søge efter, højst ca. 25 tegn, hver med en kort grund; sæt ⭐ ved din favorit)',
+        '## Navne (10 forslag: korte, nemme at huske og at søge efter, højst ca. 25 tegn, hver med en kort grund; skriv (favorit) efter den, du bedst kan lide)',
         '## Beskrivelse til spilsiden (en kort på 1-2 linjer til toppen og en lang med emojis: hvad man kan, hvad der er nyt, og en opfordring til at like og favoritte. Skriv beskrivelserne på spilsidens sprog i en ```text-blok, så de er nemme at kopiere)',
         '## Ikon (3 idéer: motiv, farver og komposition)',
         '## Thumbnails (3 idéer til billederne på spilsiden)',
@@ -179,8 +177,7 @@
     {
       id: 'bane',
       navn: 'Bane og kort',
-      ikon: '🗺️',
-      farve: 'groen',
+      ikon: 'kort',
       kort: 'Design en bane eller et kort med områder, forhindringer og hemmeligheder.',
       knap: 'Design banen',
       felter: [
@@ -215,8 +212,7 @@
     {
       id: 'butik',
       navn: 'Gamepasses og butik',
-      ikon: '🛒',
-      farve: 'orange',
+      ikon: 'pose',
       kort: 'Gamepasses, Robux-priser og gratis belønninger, der er fair over for spillerne.',
       knap: 'Lav butikken',
       felter: [
@@ -248,8 +244,7 @@
     {
       id: 'opdatering',
       navn: 'Opdatering og events',
-      ikon: '🎉',
-      farve: 'lilla',
+      ikon: 'megafon',
       kort: 'Idéer til næste opdatering, et event, koder og en færdig opdateringslog.',
       knap: 'Planlæg opdateringen',
       felter: [
@@ -282,8 +277,7 @@
     {
       id: 'historie',
       navn: 'Historie og figurer',
-      ikon: '📜',
-      farve: 'turkis',
+      ikon: 'bog',
       kort: 'En verden med figurer, quests og dialog, der er klar til at sætte ind.',
       knap: 'Skriv historien',
       felter: [
@@ -313,8 +307,7 @@
     {
       id: 'fejl',
       navn: 'Fejlfinding',
-      ikon: '🛠️',
-      farve: 'roed',
+      ikon: 'insekt',
       kort: 'Sæt din kode og fejlbesked ind, så finder AI\'en fejlen og retter den.',
       knap: 'Find fejlen',
       felter: [
@@ -355,8 +348,7 @@
     {
       id: 'chat',
       navn: 'Spørg om alt',
-      ikon: '💬',
-      farve: 'graa',
+      ikon: 'boble',
       kort: 'Spørg om Roblox Studio, Luau eller hvordan du får flere spillere.',
       knap: 'Send',
       felter: [
@@ -392,6 +384,7 @@ Sådan arbejder du:
 - Brug de engelske navne fra Roblox Studio (Workspace, ServerScriptService, ReplicatedStorage, StarterPlayerScripts, StarterGui, RemoteEvent, DataStoreService, Gamepass, Developer Product osv.), så man kan finde dem.
 - Priser i Robux skal være realistiske for Roblox.
 - Skriv i Markdown med overskrifter (##), punktlister og fed tekst, så svaret er nemt at skimme. Gå direkte til sagen uden lang indledning.
+- Brug ikke emojis i overskrifter eller forklaringer. Emojis hører kun til i tekster, der skal stå på spilsiden, i opdateringsloggen eller inde i spillet.
 
 Når du skriver Luau-kode:
 - Brug moderne Luau: game:GetService(...), task.wait, task.spawn og task.delay (ikke wait og spawn) og typeannotationer, hvor de hjælper.

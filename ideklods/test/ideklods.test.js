@@ -15,7 +15,7 @@ test('alle værktøjer har det, siden skal bruge', () => {
   for (const v of V.VAERKTOEJER) {
     assert.ok(!ider.has(v.id), `dobbelt id: ${v.id}`);
     ider.add(v.id);
-    for (const noegle of ['navn', 'ikon', 'farve', 'kort', 'knap']) assert.ok(v[noegle], `${v.id} mangler ${noegle}`);
+    for (const noegle of ['navn', 'ikon', 'kort', 'knap']) assert.ok(v[noegle], `${v.id} mangler ${noegle}`);
     assert.ok(Array.isArray(v.felter) && v.felter.length, `${v.id} har ingen felter`);
     assert.ok(Array.isArray(v.videre));
     for (const f of v.felter) {

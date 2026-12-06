@@ -2,7 +2,7 @@
 
 En hjemmeside med en AI, der hjælper dig med at lave Roblox-spil. Den finder på idéer, skriver Luau-kode og forklarer, hvor koden skal ligge i Roblox Studio. Den kan også meget mere.
 
-![Idéklods med en spilidé om en slikfabrik på månen](skaermbillede.png)
+![Forsiden af Idéklods: mørk og enkel, med overskriften "Fra idé til spil i Roblox Studio"](skaermbillede.png)
 
 Idéklods bruger [OpenRouter](https://openrouter.ai), der giver adgang til hundredvis af AI-modeller gennem én nøgle. Som standard bruger den Claude Sonnet 5.5, men du kan vælge en billigere model eller en gratis.
 
@@ -10,19 +10,19 @@ Idéklods bruger [OpenRouter](https://openrouter.ai), der giver adgang til hundr
 
 | Værktøj | Hvad du får |
 | --- | --- |
-| 💡 **Spilidé** | En hel idé til et spil: gameplay, funktioner, progression, butik og de første 5 skridt i Studio. Eller tre korte idéer at vælge mellem. Tryk **🎲 Overrask mig**, hvis du ikke ved, hvad du vil lave. |
-| 🧩 **Luau-script** | Kode, der virker, en forklaring på hvad du skal oprette i Studio, og hvordan du tester det. Koden håndterer penge, point og køb på serveren, så den er svær at snyde i. |
-| 🏷️ **Navn og spilside** | 10 navne, en beskrivelse til spilsiden og idéer til ikon og thumbnails |
-| 🗺️ **Bane og kort** | Områder, forhindringer, et lille kort tegnet med tegn, lys og hemmeligheder |
-| 🛒 **Gamepasses og butik** | Gamepasses og Developer Products med Robux-priser, gratis belønninger og kode til MarketplaceService |
-| 🎉 **Opdatering og events** | Den næste store nyhed, et event, koder og en færdig opdateringslog |
-| 📜 **Historie og figurer** | En verden, NPC'er med replikker, quests og dialog |
-| 🛠️ **Fejlfinding** | Sæt din kode og fejlbesked ind, så finder AI'en fejlen og retter den |
-| 💬 **Spørg om alt** | Spørg om Roblox Studio, Luau, eller hvordan du får flere spillere |
+| **Spilidé** | En hel idé til et spil: gameplay, funktioner, progression, butik og de første 5 skridt i Studio. Eller tre korte idéer at vælge mellem. Tryk **Overrask mig**, hvis du ikke ved, hvad du vil lave. |
+| **Luau-script** | Kode, der virker, en forklaring på hvad du skal oprette i Studio, og hvordan du tester det. Koden håndterer penge, point og køb på serveren, så den er svær at snyde i. |
+| **Navn og spilside** | 10 navne, en beskrivelse til spilsiden og idéer til ikon og thumbnails |
+| **Bane og kort** | Områder, forhindringer, et lille kort tegnet med tegn, lys og hemmeligheder |
+| **Gamepasses og butik** | Gamepasses og Developer Products med Robux-priser, gratis belønninger og kode til MarketplaceService |
+| **Opdatering og events** | Den næste store nyhed, et event, koder og en færdig opdateringslog |
+| **Historie og figurer** | En verden, NPC'er med replikker, quests og dialog |
+| **Fejlfinding** | Sæt din kode og fejlbesked ind, så finder AI'en fejlen og retter den |
+| **Spørg om alt** | Spørg om Roblox Studio, Luau, eller hvordan du får flere spillere |
 
-Under hvert svar kan du **bygge videre** ("Gør den mere vild", "Skriv scriptet til hovedmekanikken") eller skrive din egen besked. Du kan også kopiere svaret, downloade det som en fil, eller gemme det i **⭐ Idébanken**, hvor du kan åbne det igen senere og arbejde videre.
+Under hvert svar kan du **bygge videre** ("Gør den mere vild", "Skriv scriptet til hovedmekanikken") eller skrive din egen besked. Du kan også kopiere svaret, downloade det som en fil, eller gemme det i **Idébanken**, hvor du kan åbne det igen senere og arbejde videre.
 
-Under ⚙️ **Indstillinger** vælger du model og sprog (dansk eller engelsk). Der kan du også bestemme, hvor meget **fantasi** AI'en skal bruge.
+Under **Indstillinger** vælger du model og sprog (dansk eller engelsk). Der kan du også bestemme, hvor meget **fantasi** AI'en skal bruge.
 
 ## Kom i gang
 
@@ -85,7 +85,7 @@ Når du trykker på knappen, bygger siden en besked ud fra felterne i formularen
 | `public/openrouter.js` | Modellerne, danske fejlbeskeder og læsning af svaret, mens det bliver skrevet |
 | `public/markdown.js` | Viser svarene pænt og farvelægger Luau-kode. Alt bliver escapet først, så et svar ikke kan indsætte HTML eller scripts. |
 | `public/app.js` | Siden: formularer, svar, idébank og indstillinger |
-| `public/index.html`, `public/stil.css` | Udseendet. Det virker også på mobil og i mørk tilstand. |
+| `public/index.html`, `public/stil.css` | Udseendet: mørkt og enkelt, uden emojis, og det virker også på mobil. Ikonerne er små SVG-tegninger i `app.js`. |
 | `server.js` | Viser siden og sender beskeder videre til OpenRouter med nøglen |
 | `test/` | Tests med en falsk OpenRouter, så de ikke koster noget |
 
