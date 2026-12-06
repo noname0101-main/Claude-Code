@@ -26,6 +26,20 @@ type Settings struct {
 	SplitApps []string `json:"split_apps"`
 }
 
+// MarshalJSON writes empty lists as [] rather than null: the apps read
+// these fields as lists.
+func (s Settings) MarshalJSON() ([]byte, error) {
+	type plain Settings
+	p := plain(s)
+	if p.CustomDNS == nil {
+		p.CustomDNS = []string{}
+	}
+	if p.SplitApps == nil {
+		p.SplitApps = []string{}
+	}
+	return json.Marshal(p)
+}
+
 // persisted is what noverd keeps on disk. Secret fields are sealed with
 // the platform's protection (DPAPI on Windows; on Linux the file itself is
 // root-only, mode 0600).

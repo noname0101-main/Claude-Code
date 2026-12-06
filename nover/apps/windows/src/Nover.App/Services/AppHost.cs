@@ -17,7 +17,7 @@ internal sealed class AppHost
     public AppHost(DispatcherQueue queue, FileLog log, Action quit, IIpcTransport? transport = null)
     {
         Log = log;
-        Dispatcher = new WinUiDispatcher(queue);
+        Dispatcher = new WinUiDispatcher(queue, log);
         SettingsStore = new JsonFileAppSettingsStore(AppPaths.AppSettingsFile, log);
 
         // The language is fixed for the lifetime of the process (Settings → Language asks for a restart).

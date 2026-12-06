@@ -60,3 +60,15 @@ func TestSplitAppsSetting(t *testing.T) {
 	e.call("disconnect", nil)
 	e.waitState("disconnected")
 }
+
+// The apps read the settings' lists as lists: a fresh service must send
+// [] for them, not null (the Windows app crashed on null).
+func TestSettingsListsAreNeverNull(t *testing.T) {
+	e := newEnv(t)
+	set := e.mustCall("settings_get", nil)
+	for _, k := range []string{"custom_dns", "split_apps"} {
+		if l, ok := set[k].([]any); !ok || len(l) != 0 {
+			t.Errorf("%s = %#v, want []", k, set[k])
+		}
+	}
+}

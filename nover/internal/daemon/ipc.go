@@ -261,6 +261,9 @@ func (d *Daemon) handle(ctx context.Context, method string, raw json.RawMessage)
 		if err != nil {
 			return nil, err
 		}
+		if list == nil {
+			list = []Device{} // [], not null
+		}
 		return map[string]any{"devices": list}, nil
 	case "device_remove":
 		p, err := decode[struct {

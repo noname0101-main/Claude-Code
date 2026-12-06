@@ -110,6 +110,20 @@ public sealed class SplitTunnelTests
     }
 
     [Fact]
+    public async Task A_service_that_sends_null_lists_shows_none()
+    {
+        // A fresh noverd sent "split_apps": null, and the dashboard's count of
+        // it closed the Windows app.
+        var settings = TestData.Settings();
+        settings["split_apps"] = null;
+        settings["custom_dns"] = null;
+        await using var host = await TestHost.StartAsync(new FakeDaemon { Settings = settings });
+        await host.WaitFor(() => host.Dashboard.SplitText == "Off", "no programs chosen");
+        Assert.False(await host.Ui.Get(() => host.Settings.HasSplitApps));
+        Assert.Empty(await host.Ui.Get(() => host.Settings.SplitApps.ToList()));
+    }
+
+    [Fact]
     public async Task Dashboard_says_what_bypasses_the_vpn()
     {
         var daemon = new FakeDaemon { Settings = TestData.Settings(false, "nover", null, @"C:\Games", @"D:\Tools\fetch.exe") };

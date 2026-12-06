@@ -107,6 +107,17 @@ public sealed class ModelTests
     }
 
     [Fact]
+    public void Null_lists_read_as_empty_lists()
+    {
+        // Go writes an empty slice as null; the Windows app closed on one.
+        var settings = JsonSerializer.Deserialize("""{"dns":"nover","custom_dns":null,"split_apps":null}""", Ctx.DaemonSettings)!;
+        Assert.Empty(settings.CustomDns);
+        Assert.Empty(settings.SplitApps);
+        Assert.Empty(JsonSerializer.Deserialize("""{"servers":null}""", Ctx.ServerList)!.Servers);
+        Assert.Empty(JsonSerializer.Deserialize("""{"devices":null}""", Ctx.DeviceList)!.Devices);
+    }
+
+    [Fact]
     public void Missing_and_null_fields_keep_safe_defaults()
     {
         var state = JsonSerializer.Deserialize("""{"state":"disconnected","server":null,"since":null,"load":null}""", Ctx.DaemonState)!;

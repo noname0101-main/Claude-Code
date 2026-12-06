@@ -83,7 +83,10 @@ public static class ServerStatuses
 
 public sealed class ServerList
 {
-    [JsonPropertyName("servers")] public List<ServerView> Servers { get; init; } = new();
+    private readonly List<ServerView> _servers = new();
+
+    /// <summary>Never null: a JSON <c>null</c> reads as an empty list.</summary>
+    [JsonPropertyName("servers")] public List<ServerView> Servers { get => _servers; init => _servers = value ?? new(); }
     [JsonPropertyName("updated_at"), JsonConverter(typeof(LenientTimestampConverter))] public DateTimeOffset? UpdatedAt { get; init; }
 }
 
@@ -145,7 +148,10 @@ public sealed class Device
 
 public sealed class DeviceList
 {
-    [JsonPropertyName("devices")] public List<Device> Devices { get; init; } = new();
+    private readonly List<Device> _devices = new();
+
+    /// <summary>Never null: a JSON <c>null</c> reads as an empty list.</summary>
+    [JsonPropertyName("devices")] public List<Device> Devices { get => _devices; init => _devices = value ?? new(); }
 }
 
 /// <summary>noverd settings (IPC.md "Settings").</summary>
@@ -155,11 +161,15 @@ public sealed class DaemonSettings
     [JsonPropertyName("kill_switch")] public bool KillSwitch { get; init; }
     [JsonPropertyName("allow_lan")] public bool AllowLan { get; init; }
     [JsonPropertyName("dns")] public string Dns { get; init; } = DnsModes.Nover;
-    [JsonPropertyName("custom_dns")] public List<string> CustomDns { get; init; } = new();
+    private readonly List<string> _customDns = new();
+    private readonly List<string> _splitApps = new();
+
+    /// <summary>Never null: a JSON <c>null</c> reads as an empty list.</summary>
+    [JsonPropertyName("custom_dns")] public List<string> CustomDns { get => _customDns; init => _customDns = value ?? new(); }
     [JsonPropertyName("last_server_id")] public string? LastServerId { get; init; }
     [JsonPropertyName("api_base")] public string? ApiBase { get; init; }
-    /// <summary>Programs (full .exe paths) and folders whose traffic bypasses the tunnel.</summary>
-    [JsonPropertyName("split_apps")] public List<string> SplitApps { get; init; } = new();
+    /// <summary>Programs (full .exe paths) and folders whose traffic bypasses the tunnel. Never null.</summary>
+    [JsonPropertyName("split_apps")] public List<string> SplitApps { get => _splitApps; init => _splitApps = value ?? new(); }
 }
 
 public static class DnsModes
