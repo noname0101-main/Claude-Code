@@ -1022,6 +1022,9 @@
   opdaterStatus();
   tjekServer().then(() => {
     tilstand.serverKendt = true;
+    if (tilstand.serverNoegle) {
+      $('noegleInfo').textContent = 'Siden bruger en OpenRouter-nøgle, der ligger på serveren. Din browser ser den aldrig, og du skal ikke selv skrive en nøgle.';
+    }
     opdaterBanner();
   });
 })();
