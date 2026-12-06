@@ -162,7 +162,7 @@ func readTable(k tableKind) ([]byte, error) {
 		buf := make([]byte, size)
 		r, _, _ := proc.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)), 0,
 			uintptr(af), uintptr(class), 0)
-		switch windows.Errno(r) {
+		switch code := windows.Errno(uint32(r)); code { // a DWORD: the low 32 bits
 		case 0:
 			n := int(binary.LittleEndian.Uint32(buf[0:4]))
 			if 4+n*rowSize > len(buf) {
@@ -172,7 +172,7 @@ func readTable(k tableKind) ([]byte, error) {
 		case windows.ERROR_INSUFFICIENT_BUFFER:
 			size += uint32(16 * rowSize) // the table may grow before the next call
 		default:
-			return nil, windows.Errno(r)
+			return nil, code
 		}
 	}
 	return nil, errors.New("connection table keeps growing")

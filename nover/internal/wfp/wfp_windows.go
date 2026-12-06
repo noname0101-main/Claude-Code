@@ -158,10 +158,12 @@ func init() {
 	}
 }
 
+// The functions return a DWORD, which arrives sign-extended in the
+// register (0x8032... as 0xffffffff8032...): only the low 32 bits count.
 func call(p *windows.LazyProc, args ...uintptr) error {
 	r, _, _ := p.Call(args...)
-	if r != 0 {
-		return fmt.Errorf("%s: %w", p.Name, windows.Errno(r))
+	if code := uint32(r); code != 0 {
+		return fmt.Errorf("%s: %w", p.Name, windows.Errno(code))
 	}
 	return nil
 }
@@ -305,14 +307,15 @@ func existing(engine windows.Handle) ([]*windows.GUID, bool, error) {
 func exists(p *windows.LazyProc, engine windows.Handle, key *windows.GUID, notFound windows.Handle) (bool, error) {
 	var obj unsafe.Pointer
 	r, _, _ := p.Call(uintptr(engine), uintptr(unsafe.Pointer(key)), uintptr(unsafe.Pointer(&obj)))
-	switch r {
+	switch code := uint32(r); code {
 	case 0:
 		procFwpmFreeMemory0.Call(uintptr(unsafe.Pointer(&obj)))
 		return true, nil
-	case uintptr(notFound):
+	case uint32(notFound):
 		return false, nil
+	default:
+		return false, fmt.Errorf("%s: %w", p.Name, windows.Errno(code))
 	}
-	return false, fmt.Errorf("%s: %w", p.Name, windows.Errno(r))
 }
 
 func addFilter(engine windows.Handle, key, layer windows.GUID, name string, act uint32, weight uint8, conds []condition) error {
