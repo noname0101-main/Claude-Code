@@ -238,6 +238,12 @@ jobs:
           name: nover-windows-x64
           path: nover/apps/windows/out/
           if-no-files-found: error
+      # The shipped app (the published build, not the screenshot build) must
+      # start and keep running; on failure the step prints the app's log and
+      # Windows' crash entries.
+      - name: Start the published app (smoke test)
+        shell: pwsh
+        run: ./apps/windows/smoke-test.ps1 -Exe apps/windows/out/app/Nover.exe
       # Pictures of the main screens for review: a separate screenshot build
       # (-p:NoverScreenshots=true) runs the real window against an in-memory
       # fake noverd with test data. It is not the shipped app.
@@ -320,6 +326,19 @@ jobs:
           name: nover-windows-installer
           path: nover/apps/windows/out/installer/*.exe
           if-no-files-found: error
+      # As a user would: a silent install (which also installs and starts
+      # NoverService), then the installed app must start and keep running.
+      - name: Install and start the app (smoke test)
+        if: env.NOVER_RELEASE_API_BASE != ''
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem apps/windows/out/installer/*.exe | Select-Object -First 1
+          $log = Join-Path $env:RUNNER_TEMP 'nover-setup.log'
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=$log" -PassThru -Wait
+          Get-Content $log -Tail 40
+          if ($p.ExitCode -ne 0) { throw "Setup ended with exit code $($p.ExitCode)." }
+          Get-Service NoverService | Format-List Name, Status, StartType
+          ./apps/windows/smoke-test.ps1 -Exe (Join-Path $env:ProgramFiles 'NOVER\Nover.exe')
 
   # The newest app builds as files anyone can download: the pre-release
   # "nover-nyeste", replaced on every run once all jobs have passed.
